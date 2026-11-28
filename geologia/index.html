@@ -33,7 +33,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline
 .col{max-width:440px;margin:0 auto 18px;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.st{padding:10px 14px;text-align:center;background:var(--bg);border-bottom:1.5px dashed var(--line)}.st:last-child{border-bottom:0}.st.me{background:var(--kobg)}.st.me .fossil{font-size:clamp(28px,5vw,40px);margin:0}
 .modes{display:grid;gap:10px;margin-top:8px}.mode{text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:12px 16px;font-size:18px}.mode:hover:not(:disabled){border-color:var(--blue)}.mode:disabled{opacity:.45;cursor:default}.mode small{display:block;font-size:14px;color:var(--soft)}.cnt{display:inline-block;background:var(--red);color:#fff;border-radius:20px;padding:0 9px;font-size:14px;margin-left:6px}.link{background:none;border:0;color:var(--blue);text-decoration:underline;min-height:0;padding:0;font-size:15px}
 .resp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px}.resp span{color:var(--soft);font-size:15px}.resp button{border:2px solid var(--blue);background:transparent;color:var(--blue);padding:6px 14px;font-weight:700;min-height:40px}.resp button[aria-pressed=true]{background:var(--blue);color:var(--selink)}
-.esc input{width:100%;font:22px/1.3 inherit;font-family:inherit;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:center}.esc input:focus{outline:3px solid var(--red);outline-offset:2px}.esc input.r-ok{border-color:var(--ok);background:var(--okbg)}.esc input.r-ko{border-color:var(--red);background:var(--kobg)}.sol-esc{text-align:center;color:var(--soft);margin-top:6px;min-height:1em}
+.esc input{width:100%;font-size:20px;line-height:1.3;font-family:inherit;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:center}.esc input:focus{outline:3px solid var(--red);outline-offset:2px}.esc input.r-ok{border-color:var(--ok);background:var(--okbg)}.esc input.r-ko{border-color:var(--red);background:var(--kobg)}.sol-esc{text-align:center;color:var(--soft);margin-top:6px;min-height:1em}
 .kind{text-align:center;color:var(--soft);margin:0 0 18px}
 .eras{display:grid;gap:12px}
 .era{border-radius:14px;padding:10px;background:var(--ebg)}
@@ -50,7 +50,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline
 .ghost{background:transparent;border:2px solid var(--line);color:var(--ink);padding:8px 18px}
 .fb{margin-top:16px;border-radius:14px;padding:14px 16px;display:none}
 .fb.ok{display:block;background:var(--okbg)}.fb.ko{display:block;background:var(--kobg)}
-.fb b{display:block;font-size:18px}
+.fb>b{display:block;font-size:18px}.fb li{margin:4px 0}
 .hint{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
 .sum ul{padding-left:20px}
 .picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:18px}
@@ -95,12 +95,17 @@ textarea{width:100%;min-height:70px;font:16px/1.5 inherit;font-family:inherit;bo
 </header>
 <div class="tabs" role="tablist">
 <button class="tab" role="tab" id="t-juego" aria-selected="true">Juego de fósiles guía</button>
+<button class="tab" role="tab" id="t-disc" aria-selected="false">Discontinuidades</button>
 <button class="tab" role="tab" id="t-cortes" aria-selected="false">Cortes para practicar</button>
 <button class="tab" role="tab" id="t-anexo" aria-selected="false">Anexo: fósiles guía</button>
 </div>
 
 <section id="v-juego">
 <div class="card" id="game"></div>
+</section>
+
+<section id="v-disc" hidden>
+<div class="card" id="dgame"></div>
 </section>
 
 <section id="v-anexo" hidden>
@@ -370,6 +375,145 @@ const CORTES = [
 ];
 if (typeof module !== 'undefined') module.exports = { CORTES, makeCorte };
 
+// 50 cortes para practicar discontinuidades (generados con semilla fija: siempre salen los mismos)
+const DUNITS = [
+  ["Cámbrico", ["arqueociatos"]], ["Ordovícico–Silúrico", ["graptolitos"]], ["Devónico", ["Calceola"]],
+  ["Carbonífero", ["Lepidodendron", "Sigillaria", "Calamites"]], ["Pérmico", ["fusulínidos"]], ["Triásico", ["Ceratites"]],
+  ["Cretácico", ["rudistas", "orbitolínidos"]], ["Paleógeno", ["Nummulites", "Alveolina"]], ["Neógeno", ["Hipparion"]],
+  ["Cuaternario", ["restos de mamut", "industria lítica"]]
+];
+// entre Triásico (5) y Cretácico (6) falta el Jurásico: ese salto nunca es continuo
+const DLITO = [["Calizas", "brick"], ["Areniscas", "dots"], ["Margas", "dash"], ["Lutitas", "dash"], ["Pizarras", "dash"], ["Conglomerados", "circles"]];
+const DCOL = ["#8fd0e0", "#f2d16b", "#f4b183", "#9ccc8b", "#b9a6d6", "#eaa3a3", "#d6c3a5"];
+const DTIPOS = { para: "Paraconformidad", dis: "Disconformidad", dang: "Discordancia angular", inc: "Inconformidad" };
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function genDisc(idx) {
+  for (let intento = 0; intento < 400; intento++) {
+    const r = rng(1000 + idx * 97 + intento * 7919), ri = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
+    const PLANT = [["dis"], ["para"], ["dang"], ["inc"], ["dis", "para"], ["dang", "dis"], ["dang", "para"], ["inc", "dis"], ["inc", "para"]];
+    const tipos = PLANT[idx % PLANT.length];
+    const hasD = tipos.includes("dang"), hasI = tipos.includes("inc");
+    // capas (de abajo arriba)
+    let lower = 0, upper, n;
+    if (hasD) { lower = ri(2, 4); upper = tipos.length > 1 ? ri(2, 3) : ri(1, 3); n = lower + upper; }
+    else { n = ri(4, 6); }
+    // contactos: tipo de cada límite b (entre capa b y b+1), b = 0..n-2
+    const lim = Array(n - 1).fill("cont");
+    if (hasD) lim[lower - 1] = "dang";
+    const libres = () => lim.map((t, b) => b).filter(b => lim[b] === "cont" && (!hasD || b >= lower));
+    let m = -1;
+    if (hasI) { m = ri(1, n - 3); } // la intrusión llega hasta la capa m (0-based), sin tocar la de encima
+    for (const t of tipos) if (t === "dis" || t === "para") { const L = libres(); if (!L.length) break; lim[pick(L)] = t; }
+    if (tipos.filter(t => t === "dis" || t === "para").some(t => !lim.includes(t))) continue;
+    // edades
+    const paso = lim.map(t => t === "cont" ? 1 : t === "para" ? 2 : ri(1, 2));
+    const span = paso.reduce((a, b) => a + b, 0); if (span > 9) continue;
+    const u0 = ri(0, 9 - span); const uni = [u0]; let ok = true;
+    for (let b = 0; b < n - 1; b++) { const a = uni[b], z = a + paso[b];
+      if (lim[b] === "cont" && a === 5) { ok = false; break; } // Triásico → Cretácico no puede ser continuo
+      if (lim[b] === "para" && !(z === a + 2 || (a === 5 && z === 6))) { ok = false; break; }
+      uni.push(lim[b] === "para" && a === 5 ? 6 : z); }
+    if (!ok || uni.some(u => u > 9)) continue;
+    // si un contacto "cont" o "para" cruzara el hueco del Jurásico ya está tratado; el "dis" puede saltar lo que sea
+    // geometría
+    const topo = 32 + ri(-3, 3); const fase = r() * 6;
+    const bases = Array(n).fill(0); let E = 0, s = 0;
+    if (hasD) {
+      E = upper === 1 ? ri(105, 120) : upper === 2 ? ri(135, 150) : ri(160, 175);
+      s = (r() < .5 ? -1 : 1) * (0.25 + r() * 0.15);
+      const th = (E - topo) / upper;
+      for (let j = 1; j < upper; j++) bases[lower + j] = E - th * j;
+      bases[lower] = E;
+      const cTop = E + ri(25, 40), esp = ri(42, 52);
+      for (let i = lower - 1; i >= 1; i--) bases[i] = cTop + esp * (lower - 1 - i);
+    } else {
+      let tot = 300 - topo, th = tot / n, y = 300;
+      for (let i = 1; i < n; i++) { y -= th * (0.85 + r() * 0.3); bases[i] = y; }
+    }
+    const ondaA = 6 + r() * 3, ondaP = 18 + r() * 14;
+    const fBase = i => {
+      if (hasD && i >= 1 && i < lower) return x => bases[i] + s * (x - 300);
+      const b = bases[i], t = lim[i - 1];
+      if (t === "dis") return x => b + ondaA * Math.sin(x / ondaP + fase) + 2.5 * Math.sin(x / 9 + fase);
+      if (t === "dang") return x => b + 2.5 * Math.sin(x / 40 + fase);
+      return () => b;
+    };
+    // intrusión
+    let intr = null;
+    if (hasI) {
+      const yLo = bases[m] || 300, yHi = bases[m + 1];
+      const yT = (Math.min(yLo, 300) + yHi) / 2 - 4;
+      if (r() < .55) { const cx = ri(170, 430), w = ri(120, 170); intr = { kind: "gra", cx, w, yT }; }
+      else { const x0 = ri(150, 450), x1 = x0 + ri(-70, 70); intr = { kind: "dique", x0, x1, yT }; }
+    }
+    // nombres y números desordenados
+    const total = n + (intr ? 1 : 0);
+    const nums = Array.from({ length: total }, (_, i) => i + 1).sort(() => r() - .5);
+    const units = {}, capa = [];
+    let prevCol = "";
+    for (let i = 0; i < n; i++) {
+      const [lit, tex] = uni[i] === 9 && r() < .6 ? DLITO[5] : pick(DLITO.slice(0, 5));
+      const libresC = DCOL.filter(c => !Object.values(units).some(u => u.c === c)); const col = pick(libresC.length ? libresC : DCOL);
+      const fos = pick(DUNITS[uni[i]][1]);
+      units[nums[i]] = { name: `${lit} con ${fos}`, c: col, t: tex };
+      capa.push({ num: nums[i], unit: uni[i] });
+    }
+    let iNum = null;
+    if (intr) { iNum = nums[n]; units[iNum] = intr.kind === "gra" ? { name: "Granito", c: "#f39a55", t: "cross" } : { name: "Dique (roca filoniana)", c: "#1d1d1d", t: "solid" }; }
+    // etiquetas: buscar dónde se ve cada capa
+    const visTop = x => topo + 4;
+    const labels = []; let malo = false;
+    const iX = intr ? (intr.kind === "gra" ? [intr.cx - intr.w / 2 - 18, intr.cx + intr.w / 2 + 18] : [Math.min(intr.x0, intr.x1) - 22, Math.max(intr.x0, intr.x1) + 22]) : null;
+    for (let i = 0; i < n; i++) {
+      const lo = i + 1 < n ? fBase(i + 1) : () => topo, hi = i === 0 ? () => 300 : fBase(i);
+      let best = null;
+      for (let x = 40; x <= 560; x += 8) {
+        if (iX && x > iX[0] && x < iX[1]) continue;
+        if (labels.some(l => Math.abs(l.x - x) < 26 && Math.abs(l.yy - 0) < 0)) continue;
+        let top = Math.max(lo(x), visTop(x)), bot = Math.min(hi(x), 294);
+        if (hasD && i < lower) top = Math.max(top, E + 3 + 2.5);
+        if (hasD && i >= lower && i === lower) bot = Math.min(bot, E - 3);
+        const th = bot - top; if (!best || th > best.th + 2) best = { x, th, y: (top + bot) / 2 };
+      }
+      if (!best || best.th < 22) { malo = true; break; }
+      labels.push({ n: nums[i], x: best.x, y: best.y });
+    }
+    if (malo) continue;
+    // que no se pisen etiquetas
+    for (let a = 0; a < labels.length; a++) for (let b = a + 1; b < labels.length; b++)
+      if (Math.abs(labels[a].x - labels[b].x) < 26 && Math.abs(labels[a].y - labels[b].y) < 26) labels[b].x = labels[b].x > 300 ? labels[b].x - 60 : labels[b].x + 60;
+    // respuestas
+    const sol = [];
+    for (let b = 0; b < n - 1; b++) {
+      if (lim[b] === "dis") sol.push({ t: "dis", req: [nums[b], nums[b + 1]], ok: [nums[b], nums[b + 1]] });
+      if (lim[b] === "para") sol.push({ t: "para", req: [nums[b], nums[b + 1]], ok: [nums[b], nums[b + 1]], falta: (() => { const f = []; for (let u = uni[b] + 1; u < uni[b + 1]; u++) f.push(DUNITS[u][0].replace("–", " y ")); if (uni[b] <= 5 && uni[b + 1] >= 6) f.splice(uni[b] === 5 ? 0 : f.length - (uni[b + 1] > 6 ? uni[b + 1] - 6 : 0), 0, "Jurásico"); return "el " + f.join(" y el ").replace(/ y el ([^y]+)$/, " y el $1"); })() });
+      if (lim[b] === "dang") sol.push({ t: "dang", req: [nums[b + 1]], ok: [...nums.slice(0, lower), nums[b + 1]], bajo: nums.slice(0, lower) });
+    }
+    if (intr) sol.push({ t: "inc", req: [iNum], ok: [iNum, ...nums.slice(0, m + 1)], corta: nums.slice(0, m + 1) });
+    const orden = ["dang", "inc", "dis", "para"]; sol.sort((a, b) => orden.indexOf(a.t) - orden.indexOf(b.t));
+    const def = {
+      id: "d" + idx, units, topo: x => topo + 3 * Math.sin(x / 70 + fase),
+      build(c) {
+        for (let i = 0; i < n; i++) {
+          c.layer(nums[i], i === 0 ? () => BOT : fBase(i));
+          if (intr && i === m) {
+            if (intr.kind === "gra") { const { cx, w, yT } = intr; c.body(iNum, [[cx - w / 2, 420], [cx - w / 2 + 6, yT + 55], [cx - w / 3, yT + 18], [cx - w / 8, yT + 2], [cx + w / 8, yT + 2], [cx + w / 3, yT + 18], [cx + w / 2 - 6, yT + 55], [cx + w / 2, 420]]); }
+            else c.dike(iNum, [intr.x0, 420], [intr.x1, intr.yT], 9);
+          }
+        }
+        for (const l of labels) c.label(l.n, l.x, l.y);
+        if (intr) { if (intr.kind === "gra") c.label(iNum, intr.cx, Math.max(intr.yT + 40, 70)); else { const ty = Math.min(intr.yT + 40, 280), tx = intr.x1 + (intr.x0 - intr.x1) * (ty - intr.yT) / (420 - intr.yT); c.label(iNum, tx + (tx > 300 ? -40 : 40), ty + 10, tx, ty); } }
+      }
+    };
+    return { def, sol, capa };
+  }
+  throw new Error("no se pudo generar " + idx);
+}
+const DISCS = Array.from({ length: 50 }, (_, i) => genDisc(i));
+if (typeof module !== "undefined") module.exports = { DISCS, DTIPOS };
+
 </script>
 <script>
 {
@@ -546,6 +690,62 @@ document.addEventListener("keydown",e=>{
   e.preventDefault();go.click();
 });
 
+// ---------- Juego de discontinuidades ----------
+const DK="disc-progreso-v1",DSK="disc-partida-v1";
+let DP={};try{DP=JSON.parse(localStorage.getItem(DK)||"{}")}catch(e){DP={}}
+const dSave=()=>{try{localStorage.setItem(DK,JSON.stringify(DP))}catch(e){}window.dispatchEvent(new Event("fosiles-cambio"))};
+let DG=null;
+const dSaveG=()=>{try{if(!DG||!DG.queue.length)localStorage.removeItem(DSK);else localStorage.setItem(DSK,JSON.stringify({...DG,checked:false,first:[...DG.first]}))}catch(e){}};
+const dLoadG=()=>{try{const s=JSON.parse(localStorage.getItem(DSK)||"null");if(!s||!s.queue.length)return null;s.first=new Set(s.first);return s}catch(e){return null}};
+const DNOMBRES={para:"paraconformidad",dis:"disconformidad",dang:"discordancia",inc:"inconformidad"};
+function dTipo(w){if(w.length<5)return null;let best=null,bd=9;for(const[k,n]of Object.entries(DNOMBRES)){const d=n.startsWith(w)?0:lev(w,n);if(d<bd){bd=d;best=k}}return bd<=3?best:null}
+function dLeer(txt){const segs=[];let pend=[];
+  const toks=txt.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().match(/[a-z]+|\d+/g)||[];
+  for(const t of toks){if(/^\d+$/.test(t)){const n=+t;(segs.length?segs[segs.length-1].nums:pend).push(n);continue}
+    const k=dTipo(t);if(k){segs.push({t:k,nums:pend.splice(0)})}}
+  for(const s of segs)s.nums=[...new Set(s.nums)];return segs}
+function dCorrige(sol,segs){const usados=new Set();
+  const res=sol.map(e=>{const i=segs.findIndex((s,j)=>!usados.has(j)&&s.t===e.t&&s.nums.length>=2&&e.req.every(n=>s.nums.includes(n))&&s.nums.every(n=>e.ok.includes(n))&&(e.t==="dang"?s.nums.some(n=>e.bajo.includes(n)):e.t==="inc"?s.nums.some(n=>e.corta.includes(n)):true));
+    if(i>=0)usados.add(i);return i>=0});
+  const sobra=segs.filter((_,j)=>!usados.has(j));return{res,sobra,ok:res.every(Boolean)&&!sobra.length}}
+function dTexto(e){const L=a=>a.join(", ").replace(/, (\d+)$/," y $1");
+  if(e.t==="dis")return`<b>Disconformidad entre ${e.req[0]} y ${e.req[1]}</b>: superficie de erosión (línea ondulada) entre estratos paralelos.`;
+  if(e.t==="para")return`<b>Paraconformidad entre ${e.req[0]} y ${e.req[1]}</b>: son paralelos y no hay erosión, pero falta ${esc(e.falta)} (lo dicen los fósiles).`;
+  if(e.t==="dang")return`<b>Discordancia angular entre ${L([...e.bajo,e.req[0]])}</b>: los de abajo están inclinados y cortados por la erosión; encima se depositó en horizontal.`;
+  return`<b>Inconformidad entre la intrusión (${e.req[0]}) y ${L(e.corta)}</b>, que son los estratos que atraviesa.`}
+function dMenu(){const g=$("#dgame"),ok=DISCS.filter((_,i)=>DP["d"+i]==="ok").length,ko=DISCS.filter((_,i)=>DP["d"+i]==="ko").length,sv=dLoadG();
+  const M=[["fallos","Practicar fallos","Los cortes que has fallado.",i=>DP["d"+i]==="ko"],["pend","Los que me faltan","Fallos y los que aún no has hecho.",i=>DP["d"+i]!=="ok"],["todas","Repaso general","Los 50 cortes.",()=>true]];
+  g.innerHTML=`<h2>Discontinuidades</h2><p class="tip" style="margin-top:6px">Te sale un corte y escribes qué discontinuidad hay y entre qué estratos. Puede haber una o dos. Llevas <b>${ok} de ${DISCS.length}</b> bien.</p><div class="prog"><i style="width:${ok/DISCS.length*100}%"></i></div>
+  ${sv?`<button class="main" id="dcont" style="width:100%;margin:6px 0 4px">Continuar partida (${sv.done} de ${sv.total})</button>`:""}
+  <div class="modes">${M.map(([k,t,d,f])=>{const n=DISCS.filter((_,i)=>f(i)).length;return`<button class="mode" data-dm="${k}" ${n?"":"disabled"}><b>${t}</b> <span class="cnt">${n}</span><small>${d}</small></button>`}).join("")}</div>`;
+  g.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>{const f=M.find(m=>m[0]===b.dataset.dm)[3];dNew(DISCS.map((_,i)=>i).filter(f))});
+  if(sv)$("#dcont").onclick=()=>{DG=sv;dRender()}}
+function dNew(list){DG={queue:shuffle(list.slice()),total:list.length,done:0,hits:0,fails:[],first:new Set(),checked:false};dRender()}
+function dRender(){const g=$("#dgame");dSaveG();
+  if(!DG.queue.length){g.innerHTML=`<h2>¡Terminado!</h2><p style="font-size:20px">Bien a la primera: <b>${DG.hits} de ${DG.total}</b></p><div class="actions">${DG.fails.length?'<button class="main" id="drep">Practicar estos fallos</button>':""}<button class="ghost" id="dmenu">Volver al menú</button></div>`;
+    $("#dmenu").onclick=dMenu;if($("#drep"))$("#drep").onclick=()=>dNew(DG.fails.slice());return}
+  const i=DG.queue[0],d=DISCS[i],nums=Object.keys(d.def.units).sort((a,b)=>a-b);
+  g.innerHTML=`<div class="bar"><span>Corte ${DG.done+1} de ${DG.total}</span><span>Bien: ${DG.hits} · <button class="link" id="dout">Salir al menú</button></span></div><div class="prog"><i style="width:${DG.done/DG.total*100}%"></i></div>
+  <div class="fig">${makeCorte(d.def)}</div>
+  <ul class="legend">${nums.map(n=>`<li>${swatch(d.def.id,n)}<span><b>${n}.</b> ${esc(d.def.units[n].name)}</span></li>`).join("")}</ul>
+  <div class="esc"><input id="dresp" type="text" autocomplete="off" spellcheck="false" placeholder="p. ej. disconformidad entre 3 y 5" aria-label="Tu respuesta"></div>
+  <p class="hint">Escribe el tipo y los números. Si hay dos, sepáralas: «discordancia angular entre 1, 2 y 4; paraconformidad entre 4 y 3». Pulsa <b>Enter</b>.</p>
+  <div class="fb" id="dfb"></div><div class="actions"><button class="main" id="dgo">Comprobar</button></div>`;
+  $("#dout").onclick=dMenu;$("#dgo").onclick=dCheck;$("#dresp").focus()}
+function dCheck(){const inp=$("#dresp"),fb=$("#dfb");
+  if(DG.checked){dNext();return}
+  const segs=dLeer(inp.value);
+  if(!segs.length){fb.className="fb ko";fb.innerHTML="<b>Escribe el tipo de discontinuidad</b>(paraconformidad, disconformidad, discordancia angular o inconformidad) y los estratos.";return}
+  const i=DG.queue[0],d=DISCS[i],r=dCorrige(d.sol,segs);
+  DG.checked=true;DG.lastOk=r.ok;inp.readOnly=true;inp.classList.add(r.ok?"r-ok":"r-ko");
+  if(!DG.first.has(i)){if(r.ok)DG.hits++;else DG.fails.push(i);DP["d"+i]=r.ok?"ok":"ko";dSave()}DG.first.add(i);
+  fb.className="fb "+(r.ok?"ok":"ko");
+  fb.innerHTML=`<b>${r.ok?"¡Correcto!":"No del todo."}</b><ul style="margin:6px 0 0;padding-left:20px">${d.sol.map((e,j)=>`<li>${r.res[j]?"✓":"✗"} ${dTexto(e)}</li>`).join("")}${r.sobra.map(s=>`<li>✗ Sobra: ${esc(DNOMBRES[s.t])}${s.nums.length?" "+s.nums.join(", "):""}</li>`).join("")}</ul>`;
+  $("#dgo").textContent="Siguiente";$("#dgo").focus()}
+function dNext(){const i=DG.queue.shift();if(!DG.lastOk)DG.queue.splice(Math.min(3,DG.queue.length),0,i);else DG.done++;DG.checked=false;dRender()}
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||$("#v-disc").hidden)return;const b=$("#dgo");if(!b)return;if(e.target.closest&&e.target.closest("#dout,.mode,#dcont,#drep,#dmenu"))return;e.preventDefault();b.click()});
+dMenu();
+
 // Cortes
 const QS=[["orden","1. Ordena de más antiguo a más moderno",""],["edad","2. Edad de cada estrato","Usa los fósiles de la leyenda."],["disc","3. Identifica las discontinuidades","Disconformidad, paraconformidad, discordancia o inconformidad, y entre qué estratos."],["proc","4. Procesos geológicos en orden","Lista con guiones: sedimentación, pliegue, falla, intrusión, erosión…"],["hist","5. Historia geológica","Redáctala con la plantilla: «En la base aparecen…, después se depositan…, se observa…, se produce… que queda cubierta por…, finalmente…»."]];
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -567,17 +767,17 @@ $("#picker").innerHTML=CORTES.map((d,i)=>`<button class="pick" data-i="${i}" ari
 $("#picker").querySelectorAll(".pick").forEach(b=>b.onclick=()=>showCorte(+b.dataset.i));
 showCorte(0);
 
-function tab(w){for(const k of ["juego","cortes","anexo"]){$("#v-"+k).hidden=k!==w;$("#t-"+k).setAttribute("aria-selected",k===w)}}
-for(const k of ["juego","cortes","anexo"])$("#t-"+k).onclick=()=>{tab(k);history.replaceState(null,"",k==="juego"?location.pathname:"#"+k)};
-const desdeHash=()=>{const h=location.hash.slice(1);tab(["cortes","anexo"].includes(h)?h:"juego")};desdeHash();addEventListener("hashchange",desdeHash);
+function tab(w){for(const k of ["juego","disc","cortes","anexo"]){$("#v-"+k).hidden=k!==w;$("#t-"+k).setAttribute("aria-selected",k===w)}}
+for(const k of ["juego","disc","cortes","anexo"])$("#t-"+k).onclick=()=>{tab(k);history.replaceState(null,"",k==="juego"?location.pathname:"#"+(k==="disc"?"discontinuidades":k))};
+const desdeHash=()=>{const h=location.hash.slice(1).replace("discontinuidades","disc");tab(["disc","cortes","anexo"].includes(h)?h:"juego")};desdeHash();addEventListener("hashchange",desdeHash);
 }
 </script>
 <script>document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a.vback1");if(!a)return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});</script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795880391";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795885726";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1795880391";
-copiaEnLaNube("fosiles", () => ["fosiles-progreso-v1", "fosiles-partida-v1", "fosiles-resp"]);
+import { iniciarLateral } from "../shared/lateral.js?v=1795885726";
+copiaEnLaNube("fosiles", () => ["fosiles-progreso-v1", "fosiles-partida-v1", "fosiles-resp", "disc-progreso-v1", "disc-partida-v1"]);
 let ult = "", t = null;
 function enviar() { const s = window.fosilesStats(), k = s.dom + "/" + s.total; if (k === ult) return; ult = k; guardarProgreso("fosiles", s.dom, s.total); }
 window.addEventListener("fosiles-cambio", enviar);

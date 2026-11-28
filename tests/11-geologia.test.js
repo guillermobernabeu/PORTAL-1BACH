@@ -15,6 +15,12 @@ module.exports = {
     await p.goto(A.url + "/geologia/#cortes"); await p.waitForTimeout(1200);
     assert.ok(await p.isVisible("#v-cortes"), "el enlace #cortes abre los cortes");
     assert.equal(await p.locator(".pick").count(), 6);
+    await p.goto(A.url + "/geologia/#discontinuidades"); await p.waitForTimeout(1200);
+    assert.ok(await p.isVisible("#v-disc"), "el enlace #discontinuidades abre el juego de discontinuidades");
+    await p.click('[data-dm="todas"]'); await p.waitForTimeout(200);
+    assert.equal(await p.locator("#dgame .fig svg").count(), 1);
+    await p.fill("#dresp", "disconformidad entre 1 y 2"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    assert.ok(await p.isVisible("#dfb"), "se corrige con Enter");
     await p.goto(A.url + "/geologia/#anexo"); await p.waitForTimeout(1200);
     assert.ok(await p.isVisible("#v-anexo"), "el enlace #anexo abre la tabla");
     assert.equal(await p.locator(".ft tbody tr").count(), 12);
