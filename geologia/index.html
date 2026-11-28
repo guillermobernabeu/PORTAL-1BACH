@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fósiles guía y cortes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cuaderno de estudio, claro y animado, sin ruido
+   IDEA: la hoja de apuntes de 1º Bach: tinta azul para la estructura, boli rojo para fósiles y correcciones
+   PICTURE: la tarjeta del fósil grande arriba y los cortes geológicos dibujados como en clase
+   COLOUR and TYPE: papel blanco, tinta azul #1f3a93, rojo boli #c0182f; Patrick Hand para títulos, Atkinson para leer
+   LAYOUT: pestañas Juego / Cortes; una columna tranquila, botones de periodos agrupados por era */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#141a2e);--card:light-dark(#ffffff,#1c2440);--ink:light-dark(#18223f,#e8ecf8);--soft:light-dark(#5d6787,#a9b2cf);--blue:light-dark(#1f3a93,#8eaaf5);--red:light-dark(#c0182f,#ff7d8c);--line:light-dark(#dfe3ee,#2f3a5e);--ok:light-dark(#11804a,#5fd69a);--okbg:light-dark(#e4f6ec,#153a2a);--kobg:light-dark(#fde8ea,#4a1c25);--sel:light-dark(#1f3a93,#8eaaf5);--selink:light-dark(#fff,#0f1530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Patrick Hand",cursive;font-weight:400;line-height:1.05;margin:0;color:var(--blue)}
+h1{font-size:clamp(34px,6vw,50px);text-wrap:balance}
+h2{font-size:32px}h3{font-size:24px}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 60px}
+header p{color:var(--soft);margin:6px 0 18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:44px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tab{border:2px solid var(--blue);background:transparent;color:var(--blue);padding:8px 18px;font-weight:700}
+.tab[aria-selected=true]{background:var(--blue);color:var(--selink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.prog{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 18px}.prog i{display:block;height:100%;background:var(--red);transition:width .3s}
+.fossil{font-family:"Patrick Hand",cursive;color:var(--red);font-size:clamp(32px,6vw,48px);line-height:1.1;text-align:center;margin:8px 0 4px;text-wrap:balance}
+.col{max-width:440px;margin:0 auto 18px;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.st{padding:10px 14px;text-align:center;background:var(--bg);border-bottom:1.5px dashed var(--line)}.st:last-child{border-bottom:0}.st.me{background:var(--kobg)}.st.me .fossil{font-size:clamp(28px,5vw,40px);margin:0}
+.modes{display:grid;gap:10px;margin-top:8px}.mode{text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:12px 16px;font-size:18px}.mode:hover:not(:disabled){border-color:var(--blue)}.mode:disabled{opacity:.45;cursor:default}.mode small{display:block;font-size:14px;color:var(--soft)}.cnt{display:inline-block;background:var(--red);color:#fff;border-radius:20px;padding:0 9px;font-size:14px;margin-left:6px}.link{background:none;border:0;color:var(--blue);text-decoration:underline;min-height:0;padding:0;font-size:15px}
+.kind{text-align:center;color:var(--soft);margin:0 0 18px}
+.eras{display:grid;gap:12px}
+.era{border-radius:14px;padding:10px;background:var(--ebg)}
+.era-h{display:block;width:100%;text-align:left;border:0;background:transparent;color:#1d2433;font-family:"Patrick Hand",cursive;font-size:22px;padding:2px 8px;min-height:40px;border-radius:9px}
+.era-h[aria-pressed=true]{background:var(--sel);color:var(--selink)}
+.pers{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.per{border:1.5px solid #0002;background:var(--pbg);color:#1d2433;padding:6px 14px;font-weight:700}
+.per[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.per.good,.per.good[aria-pressed=true]{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.per.bad{background:var(--kobg);border-color:var(--red);color:var(--red)}
+.era-h.good,.era-h.good[aria-pressed=true]{background:var(--okbg);color:var(--ok);outline:2px solid var(--ok)}.era-h.bad{background:var(--kobg);color:var(--red);outline:2px solid var(--red)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.main{background:var(--red);color:#fff;border:0;padding:10px 26px;font-weight:700}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);padding:8px 18px}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;display:none}
+.fb.ok{display:block;background:var(--okbg)}.fb.ko{display:block;background:var(--kobg)}
+.fb b{display:block;font-size:18px}
+.hint{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
+.sum ul{padding-left:20px}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:18px}
+.pick{border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left;padding:10px 12px}
+.pick small{display:block;color:var(--soft)}
+.pick[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.fig{background:#fff;border-radius:12px;border:1px solid var(--line);padding:6px}.fig svg{display:block;width:100%;height:auto}
+.legend{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.legend li{display:flex;gap:10px;align-items:center}.legend svg{flex:none;border:1px solid #333;border-radius:3px}
+.q{border-top:1.5px dashed var(--line);padding:14px 0}
+.q h3{font-size:22px}
+.q p{margin:4px 0 8px;color:var(--soft);font-size:15px}
+textarea{width:100%;min-height:70px;font:16px/1.5 inherit;font-family:inherit;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.sol{display:none;margin-top:10px;border-left:4px solid var(--red);padding:8px 14px;background:var(--kobg);border-radius:0 10px 10px 0}
+.sol.on{display:block}.sol ul,.sol ol{margin:4px 0;padding-left:20px}
+.q .ghost{margin-top:8px;min-height:40px}
+.tip{font-size:15px;color:var(--soft);margin:0 0 14px}
+.paper{background:#fff;color:#1d2433;border-radius:18px;border:1px solid var(--line);padding:clamp(14px,3vw,26px)}
+.paper h2{color:#1f3a93;margin-bottom:4px}.paper .sub{color:#5d6787;margin:0 0 16px;font-size:15px}
+.eb{border-radius:16px;padding:12px;margin-bottom:14px}
+.eh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 4px 10px}
+.eh h3{font-size:30px;color:#1d2433}
+.gen{font-size:15px}.gen mark{font-weight:700;padding:1px 7px;border-radius:6px;color:#1d2433}
+.ft{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:12px;overflow:hidden;font-size:16px}.ft thead th{background:#fff;color:#5d6787;font:700 13px/1.3 "Atkinson Hyperlegible",sans-serif;text-align:left;padding:8px 12px}.ft tbody th{font:400 21px/1.1 "Patrick Hand",cursive;color:#1d2433;text-align:left;padding:10px 12px;width:24%;border-top:1px solid #0000000f}.ft td{padding:10px 12px;border-top:1px solid #0000000f;vertical-align:middle}.ft td b{margin-right:10px;display:inline-block}.ft td.sh{background:#ffffffb3;width:28%}.np{color:#6b7280;font-style:italic;font-weight:400}
+.pr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;border-radius:12px;overflow:hidden;margin-top:8px;background:#fff;border:1px solid #0001}
+.pn{padding:12px 14px;font-family:"Patrick Hand",cursive;font-size:22px;color:#1d2433;display:flex;align-items:center}
+.pf{padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:17px}
+.pf b{font-weight:700}.pf .np{font-weight:400;color:#6b7280;font-style:italic}
+.notes{font-size:15px;color:#374151;margin-top:6px}.notes p{margin:6px 0}
+.prec{border:2px dashed #c9ced8;border-radius:14px;padding:12px 16px;color:#6b7280}
+@media(max-width:600px){.ft{font-size:14px}.ft tbody th{font-size:18px;padding:8px}.ft td{padding:8px}.ft thead th{font-size:11px;padding:6px 8px}}
+@media(max-width:600px){h2{font-size:28px}.per{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<p style="margin:0 0 10px"><a href="../#bio" class="vback1" style="color:var(--blue);font-weight:700;text-decoration:none">← Volver al portal</a></p>
+<h1>Fósiles guía y cortes geológicos</h1>
+<p>Examen de Biología y Geología · 1º Bachillerato</p>
+</header>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" id="t-juego" aria-selected="true">Juego de fósiles guía</button>
+<button class="tab" role="tab" id="t-cortes" aria-selected="false">Cortes para practicar</button>
+<button class="tab" role="tab" id="t-anexo" aria-selected="false">Anexo: fósiles guía</button>
+</div>
+
+<section id="v-juego">
+<div class="card" id="game"></div>
+</section>
+
+<section id="v-anexo" hidden>
+<div class="paper" id="anexo"></div>
+</section>
+
+<section id="v-cortes" hidden>
+<p class="tip">Responde en cada casilla como en el examen y luego mira la solución. Si quieres que te corrija, cópiame tus respuestas en el chat.</p>
+<div class="picker" id="picker"></div>
+<div class="card" id="corte"></div>
+</section>
+</div>
+<script>
+// Generador de cortes geológicos (SVG) — compartido por la página y por la comprobación en node
+const TEX = {
+  brick: [24, 12, '<path d="M0 .5H24M0 6.5H24M.5 0V6M12.5 6V12" stroke="#0007" stroke-width="1" fill="none"/>'],
+  dots: [10, 10, '<circle cx="3" cy="3" r="1.1" fill="#0008"/><circle cx="8" cy="8" r="1.1" fill="#0008"/>'],
+  circles: [16, 16, '<circle cx="5" cy="5" r="2.6" fill="none" stroke="#0009"/><circle cx="12" cy="12" r="2" fill="none" stroke="#0009"/>'],
+  dash: [16, 10, '<path d="M2 3H8M10 8H16" stroke="#0008" stroke-width="1.2"/>'],
+  cross: [18, 18, '<path d="M3 6H9M6 3V9M12 14H18M15 11V17" stroke="#000a" stroke-width="1.4"/>'],
+  vee: [14, 12, '<path d="M2 4L5 8L8 4" stroke="#000a" fill="none" stroke-width="1.2"/>'],
+  wave: [20, 10, '<path d="M0 5Q5 0 10 5T20 5" stroke="#0007" fill="none"/>'],
+  hatch: [6, 6, '<path d="M0 6L6 0" stroke="#222" stroke-width="1.3"/>'],
+  solid: [10, 10, '']
+};
+const X0 = -400, X1 = 1000, STEP = 5, TOP = -600, BOT = 1000;
+const bump = (c, s) => x => Math.exp(-(((x - c) / s) ** 2));
+
+function makeCorte(def) {
+  const P = 'c' + def.id + 'u';
+  let acc = '';
+  const labels = [];
+  const fill = n => `url(#${P}${n})`;
+  const curve = f => { const p = []; for (let x = X0; x <= X1; x += STEP) p.push([x, f(x)]); return p; };
+  const pathOf = pts => 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
+  const api = {
+    layer(n, f) { acc += `<path d="${pathOf([...curve(f), [X1, TOP], [X0, TOP]])}" fill="${fill(n)}" stroke="#222" stroke-width="1.2"/>`; },
+    body(n, pts, aure) {
+      const d = pathOf(pts);
+      if (aure) acc += `<path d="${d}" fill="${fill(aure.n)}" stroke="${fill(aure.n)}" stroke-width="${aure.w * 2}" stroke-linejoin="round"/>`;
+      acc += `<path d="${d}" fill="${fill(n)}" stroke="#222" stroke-width="1.3"/>`;
+    },
+    dike(n, a, b, w) { acc += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1d1d1d" stroke-width="${w}"/>`; },
+    raw(s) { acc += s; },
+    fault(a, b, side, dy) {
+      const xa = y => a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]);
+      const L = `${X0 * 2},${TOP} ${xa(TOP)},${TOP} ${xa(BOT)},${BOT} ${X0 * 2},${BOT}`;
+      const R = `${X1 * 2},${TOP} ${xa(TOP)},${TOP} ${xa(BOT)},${BOT} ${X1 * 2},${BOT}`;
+      const id = P + 'f' + Math.round(a[0]);
+      const mL = side === 'left' ? dy : 0, mR = side === 'right' ? dy : 0;
+      acc = `<clipPath id="${id}L"><polygon points="${L}"/></clipPath><clipPath id="${id}R"><polygon points="${R}"/></clipPath>` +
+        `<g clip-path="url(#${id}L)"><g transform="translate(0,${mL})">${acc}</g></g>` +
+        `<g clip-path="url(#${id}R)"><g transform="translate(0,${mR})">${acc}</g></g>` +
+        `<line x1="${xa(TOP)}" y1="${TOP}" x2="${xa(BOT)}" y2="${BOT}" stroke="#111" stroke-width="3"/>`;
+      for (const l of labels) { const right = l.x > xa(l.y); if (right === (side === 'right')) { l.y += dy; if (l.tx != null) l.ty += dy; } }
+      api.faultTag = [xa(def.faultTagY || 20) + 8, def.faultTagY || 20];
+    },
+    tilt(deg, cx, cy) {
+      acc = `<g transform="rotate(${deg} ${cx} ${cy})">${acc}</g>`;
+      const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      const rot = (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
+      for (const l of labels) { [l.x, l.y] = rot(l.x, l.y); if (l.tx != null) [l.tx, l.ty] = rot(l.tx, l.ty); }
+    },
+    label(n, x, y, tx, ty) { labels.push({ n, x, y, tx, ty }); }
+  };
+  def.build(api);
+  const W = 600, H = 300;
+  const topo = [...curve(def.topo).filter(p => p[0] >= -5 && p[0] <= 605), [605, H + 5], [-5, H + 5]];
+  let defs = '';
+  for (const [n, u] of Object.entries(def.units)) {
+    const [w, h, t] = TEX[u.t];
+    defs += `<pattern id="${P}${n}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${u.c}"/>${t}</pattern>`;
+  }
+  defs += `<clipPath id="${P}frame"><path d="${pathOf(topo)}"/></clipPath>`;
+  let lab = '';
+  for (const l of labels) {
+    if (l.tx != null) lab += `<line x1="${l.x}" y1="${l.y}" x2="${l.tx}" y2="${l.ty}" stroke="#111" stroke-width="1.4"/><circle cx="${l.tx}" cy="${l.ty}" r="2.4" fill="#111"/>`;
+    lab += `<circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="11" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="${l.x.toFixed(1)}" y="${(l.y + 4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" font-family="Arial,sans-serif" fill="#111">${l.n}</text>`;
+  }
+  const ft = api.faultTag ? `<text x="${api.faultTag[0]}" y="${api.faultTag[1] + 30}" font-size="14" font-weight="700" font-style="italic" font-family="Arial,sans-serif" fill="#111">F</text>` : '';
+  return `<svg viewBox="-12 -34 624 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte ${def.id}"><defs>${defs}</defs>` +
+    `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>` +
+    `<g clip-path="url(#${P}frame)"><g clip-path="url(#${P}box)">${acc}</g></g>` +
+    `<clipPath id="${P}box"><rect x="0" y="-60" width="${W}" height="${H + 60}"/></clipPath>` +
+    (def.after ? def.after(fill) : '') + ft + lab +
+    `<path d="M0 ${def.topo(0)}V${H}H${W}V${def.topo(W)}" fill="none" stroke="#111" stroke-width="1.6"/>` +
+    `<path d="${'M' + curve(def.topo).filter(p => p[0] >= 0 && p[0] <= 600).map(p => p[0] + ' ' + p[1].toFixed(1)).join('L')}" fill="none" stroke="#111" stroke-width="1.6"/>` +
+    `<text x="0" y="-14" font-size="16" font-weight="700" font-family="Arial,sans-serif" fill="#111">N</text>` +
+    `<text x="600" y="-14" text-anchor="end" font-size="16" font-weight="700" font-family="Arial,sans-serif" fill="#111">S</text></svg>`;
+}
+
+const U = {
+  piz: '#b9a6d6', are: '#f2d16b', cal: '#8fd0e0', cal2: '#eaa3a3', mar: '#f4b183', lut: '#9ccc8b',
+  con: '#f6e3a1', gra: '#f39a55', aur: '#cfcfcf', gne: '#d6a8d6', vol: '#d9534f'
+};
+
+const CORTES = [
+  {
+    id: 1, title: 'Disconformidades y una paraconformidad', level: 'Fácil',
+    units: {
+      1: { name: 'Calizas con Calceola', c: U.cal, t: 'brick' },
+      2: { name: 'Calizas con Ceratites', c: U.cal2, t: 'brick' },
+      3: { name: 'Conglomerados con restos de mamut e industria lítica', c: U.con, t: 'circles' },
+      4: { name: 'Pizarras con graptolitos', c: U.piz, t: 'dash' },
+      5: { name: 'Margas con rudistas', c: U.mar, t: 'dash' },
+      6: { name: 'Areniscas con Calamites y Lepidodendron', c: U.are, t: 'dots' }
+    },
+    topo: x => 38 + 5 * Math.sin(x / 90),
+    build(c) {
+      c.layer(4, () => BOT); c.layer(1, () => 250); c.layer(6, () => 200);
+      c.layer(2, x => 158 + 9 * Math.sin(x / 37) + 4 * Math.sin(x / 13));
+      c.layer(5, () => 112);
+      c.layer(3, x => 74 + 7 * Math.sin(x / 29 + 1) + 3 * Math.sin(x / 11));
+      c.label(4, 520, 278); c.label(1, 100, 226); c.label(6, 450, 182); c.label(2, 250, 133); c.label(5, 380, 93); c.label(3, 160, 56);
+    },
+    sol: {
+      orden: '4 → 1 → 6 → 2 → 5 → 3',
+      edad: ['4: Ordovícico–Silúrico (graptolitos)', '1: Devónico (Calceola)', '6: Carbonífero (Calamites y Lepidodendron)', '2: Triásico (Ceratites)', '5: Cretácico (rudistas)', '3: Cuaternario (restos de mamut e industria lítica)'],
+      disc: ['Disconformidad entre 6 y 2: superficie de erosión (ondulada) entre estratos paralelos. Además falta el Pérmico.', 'Paraconformidad entre 2 y 5: son paralelos y no se ve erosión, pero falta el Jurásico. Solo lo sabes por los fósiles (Triásico debajo, Cretácico encima).', 'Disconformidad entre 5 y 3: superficie de erosión; faltan el Paleógeno y el Neógeno.'],
+      proc: ['Sedimentación sucesiva de los estratos 4, 1 y 6', 'Erosión que afecta a 6', 'Sedimentación del estrato 2', 'Interrupción de la sedimentación (no hay depósitos del Jurásico)', 'Sedimentación del estrato 5', 'Erosión que afecta a 5', 'Sedimentación del estrato 3', 'Erosión actual'],
+      hist: 'En la base aparecen las pizarras con graptolitos (4), del Ordovícico–Silúrico. Después se depositan, por el principio de superposición, las calizas con Calceola (1), del Devónico, y las areniscas con Calamites y Lepidodendron (6), del Carbonífero. Se produce una erosión que genera una disconformidad, que queda cubierta por las calizas con Ceratites (2), del Triásico. Durante el Jurásico no hay sedimentación (paraconformidad) y después se depositan las margas con rudistas (5), del Cretácico. Una nueva erosión genera otra disconformidad, que queda cubierta por los conglomerados con restos de mamut e industria lítica (3), del Cuaternario. Finalmente, la erosión actual da forma al relieve.'
+    }
+  },
+  {
+    id: 2, title: 'Anticlinal, discordancia angular y falla', level: 'Medio',
+    units: {
+      1: { name: 'Calizas con fusulínidos y Pecopteris', c: U.cal, t: 'brick' },
+      2: { name: 'Margas con Nummulites', c: U.mar, t: 'dash' },
+      3: { name: 'Pizarras con trilobites y arqueociatos', c: U.piz, t: 'dash' },
+      4: { name: 'Calizas con ammonites y belemnites', c: U.cal2, t: 'brick' },
+      5: { name: 'Cuarcitas con graptolitos', c: U.are, t: 'dots' }
+    },
+    topo: x => 42 + 4 * Math.sin(x / 70),
+    build(c) {
+      const b = bump(300, 150);
+      c.layer(3, () => BOT); c.layer(5, x => 200 - 120 * b(x)); c.layer(1, x => 150 - 120 * b(x));
+      c.label(3, 300, 160); c.label(5, 150, 136); c.label(1, 60, 128);
+      c.layer(4, () => 110); c.layer(2, () => 78);
+      c.label(4, 230, 94); c.label(2, 150, 61);
+      c.fault([440, 0], [380, 300], 'right', -25);
+    },
+    sol: {
+      orden: '3 → 5 → 1 → 4 → 2 (y después la falla F)',
+      edad: ['3: Cámbrico (arqueociatos; los trilobites solo dicen Paleozoico)', '5: Ordovícico–Silúrico (graptolitos)', '1: Pérmico (fusulínidos + Pecopteris)', '4: Jurásico–Cretácico (ammonites y belemnites)', '2: Paleógeno (Nummulites)'],
+      disc: ['Paraconformidad entre 5 y 1: están paralelos, pero faltan el Devónico y el Carbonífero (lo dicen los fósiles).', 'Discordancia angular entre 3, 5, 1 (plegados en anticlinal) y 4 (horizontal): pliegue → erosión → nuevo depósito formando ángulo.', 'Falla normal F: el bloque que queda encima del plano (el de la izquierda) ha bajado. Corta a todos los estratos, así que es lo último antes de la erosión actual.'],
+      proc: ['Sedimentación sucesiva de 3 y 5', 'Interrupción de la sedimentación (faltan Devónico y Carbonífero)', 'Sedimentación del estrato 1', 'Plegamiento (anticlinal) que afecta a 3, 5 y 1', 'Erosión que afecta a 5 y 1', 'Sedimentación sucesiva de 4 y 2', 'Falla normal F que afecta a todos los estratos', 'Erosión actual'],
+      hist: 'En la base aparecen las pizarras con trilobites y arqueociatos (3), del Cámbrico. Después se depositan las cuarcitas con graptolitos (5), del Ordovícico–Silúrico. Falta el registro del Devónico y del Carbonífero (paraconformidad) y luego se depositan las calizas con fusulínidos y Pecopteris (1), del Pérmico. Se observa un pliegue anticlinal que afecta a 3, 5 y 1. Se produce una erosión, una discordancia angular, que queda cubierta por las calizas con ammonites y belemnites (4), del Jurásico–Cretácico, y por las margas con Nummulites (2), del Paleógeno. Después, una falla normal (F) corta y desplaza todos los estratos. Finalmente, la erosión actual da forma al relieve.'
+    }
+  },
+  {
+    id: 3, title: 'Intrusión, aureola y dique', level: 'Medio',
+    units: {
+      1: { name: 'Lutitas con Sigillaria y Calamites', c: U.lut, t: 'dash' },
+      2: { name: 'Pizarras con arqueociatos', c: U.piz, t: 'dash' },
+      3: { name: 'Aureola de metamorfismo de contacto', c: U.aur, t: 'hatch' },
+      4: { name: 'Calizas con Calceola', c: U.cal, t: 'brick' },
+      5: { name: 'Dique (roca filoniana)', c: '#1d1d1d', t: 'solid' },
+      6: { name: 'Areniscas con graptolitos', c: U.are, t: 'dots' },
+      7: { name: 'Granito', c: U.gra, t: 'cross' },
+      8: { name: 'Conglomerados con restos de mamut e industria lítica', c: U.con, t: 'circles' }
+    },
+    topo: x => 40 + 4 * Math.sin(x / 60),
+    build(c) {
+      c.layer(2, () => BOT); c.layer(6, () => 215); c.layer(4, () => 165); c.layer(1, () => 118);
+      c.body(7, [[140, 400], [150, 260], [175, 190], [215, 152], [265, 137], [315, 147], [355, 182], [380, 240], [390, 400]], { n: 3, w: 13 });
+      c.dike(5, [290, 420], [440, 40], 10);
+      c.layer(8, x => 80 + 7 * Math.sin(x / 31) + 3 * Math.sin(x / 9));
+      c.label(2, 60, 272); c.label(6, 530, 192); c.label(4, 70, 142); c.label(1, 530, 100); c.label(7, 255, 245);
+      c.label(3, 170, 118, 205, 147); c.label(5, 470, 118, 417, 128); c.label(8, 300, 60);
+    },
+    sol: {
+      orden: '2 → 6 → 4 → 1 → 7 y 3 → 5 → 8',
+      edad: ['2: Cámbrico (arqueociatos)', '6: Ordovícico–Silúrico (graptolitos)', '4: Devónico (Calceola)', '1: Carbonífero (Sigillaria y Calamites)', '7, 3 y 5: sin fósiles. El granito es posterior al Devónico (corta al 4) y el dique es posterior al Carbonífero (corta al 1); los dos son anteriores al Cuaternario', '8: Cuaternario (restos de mamut e industria lítica)'],
+      disc: ['Inconformidad entre el granito (7) y los estratos 2, 6 y 4, porque los atraviesa.', 'Inconformidad entre el dique (5) y los materiales que atraviesa (7, 2, 6, 4 y 1).', 'Disconformidad entre 1 y 8: superficie de erosión; el dique no llega al 8, así que es anterior a él.'],
+      proc: ['Sedimentación sucesiva de 2, 6, 4 y 1', 'Intrusión magmática del granito (7), que produce metamorfismo de contacto: aureola (3)', 'Intrusión del dique (5), que corta al granito, así que es posterior', 'Erosión que afecta a 1 y al dique', 'Sedimentación del estrato 8', 'Erosión actual'],
+      hist: 'En la base aparecen las pizarras con arqueociatos (2), del Cámbrico. Después se depositan las areniscas con graptolitos (6), del Ordovícico–Silúrico, las calizas con Calceola (4), del Devónico, y las lutitas con Sigillaria y Calamites (1), del Carbonífero. Se observa una intrusión magmática de granito (7) que atraviesa 2, 6 y 4 (inconformidad) y que, por metamorfismo de contacto, forma una aureola (3) a su alrededor. Después se produce la intrusión de un dique (5) que corta al granito y a todos los estratos hasta el 1. Se produce una erosión (disconformidad) que queda cubierta por los conglomerados con restos de mamut e industria lítica (8), del Cuaternario. Finalmente, la erosión actual da forma al relieve.'
+    }
+  },
+  {
+    id: 4, title: 'Sinclinal, falla inversa y discordancia', level: 'Medio',
+    units: {
+      1: { name: 'Margas con orbitolínidos y rudistas', c: U.mar, t: 'dash' },
+      2: { name: 'Arenas con Hipparion', c: U.are, t: 'dots' },
+      3: { name: 'Calizas con ammonites y belemnites', c: U.cal, t: 'brick' },
+      4: { name: 'Calizas con Nummulites y Alveolina', c: U.lut, t: 'brick' },
+      5: { name: 'Calizas con Ceratites', c: U.cal2, t: 'brick' }
+    },
+    topo: x => 40 + 4 * Math.sin(x / 80 + 2),
+    faultTagY: 120,
+    build(c) {
+      const b = bump(300, 170);
+      c.layer(5, () => BOT); c.layer(3, x => 40 + 170 * b(x)); c.layer(1, x => 170 * b(x));
+      c.label(5, 60, 220); c.label(3, 205, 145); c.label(1, 300, 140);
+      c.fault([200, 0], [280, 300], 'right', -30);
+      c.layer(4, () => 95); c.layer(2, () => 66);
+      c.label(4, 450, 81); c.label(2, 150, 54);
+    },
+    sol: {
+      orden: '5 → 3 → 1 → 4 → 2',
+      edad: ['5: Triásico (Ceratites)', '3: Jurásico–Cretácico (ammonites y belemnites)', '1: Cretácico (orbitolínidos y rudistas)', '4: Paleógeno (Nummulites y Alveolina)', '2: Neógeno (Hipparion)'],
+      disc: ['Discordancia angular entre 5, 3, 1 (plegados en sinclinal y fallados) y 4 (horizontal).', 'Falla inversa F: el bloque que queda encima del plano (el de la derecha) ha subido. Afecta a 5, 3 y 1, pero no a 4 ni a 2, así que es anterior a ellos.'],
+      proc: ['Sedimentación sucesiva de 5, 3 y 1', 'Plegamiento (sinclinal) que afecta a 5, 3 y 1', 'Falla inversa F que afecta a 5, 3 y 1', 'Erosión que afecta a 5, 3 y 1', 'Sedimentación sucesiva de 4 y 2', 'Erosión actual'],
+      hist: 'En la base aparecen las calizas con Ceratites (5), del Triásico. Después se depositan las calizas con ammonites y belemnites (3), del Jurásico–Cretácico, y las margas con orbitolínidos y rudistas (1), del Cretácico. Se observa un pliegue sinclinal que afecta a 5, 3 y 1, y después una falla inversa (F) que los corta. Se produce una erosión, una discordancia angular, que queda cubierta por las calizas con Nummulites y Alveolina (4), del Paleógeno. Finalmente se depositan las arenas con Hipparion (2), del Neógeno, y la erosión actual da forma al relieve.'
+    }
+  },
+  {
+    id: 5, title: 'Gneises, granito y volcán', level: 'Difícil',
+    units: {
+      1: { name: 'Aureola de metamorfismo de contacto', c: U.aur, t: 'hatch' },
+      2: { name: 'Piroclastos y lavas solidificadas', c: U.vol, t: 'vee' },
+      3: { name: 'Calizas con Nummulites', c: U.cal, t: 'brick' },
+      4: { name: 'Gneises', c: U.gne, t: 'wave' },
+      5: { name: 'Granito', c: U.gra, t: 'cross' },
+      6: { name: 'Arenas con Hipparion', c: U.are, t: 'dots' }
+    },
+    topo: () => 68,
+    build(c) {
+      c.layer(4, () => BOT);
+      let s = '';
+      for (let k = -3; k <= 5; k++) {
+        let d = 'M'; for (let x = -20; x <= 620; x += 6) d += x + ' ' + (200 + k * 28 + 22 * Math.sin(x / 26)).toFixed(1) + 'L';
+        s += `<path d="${d.slice(0, -1)}" fill="none" stroke="#6a3d6a" stroke-width="1.6"/>`;
+      }
+      c.raw(s);
+      c.body(5, [[330, 400], [338, 240], [360, 175], [400, 130], [450, 118], [495, 140], [520, 200], [530, 400]], { n: 1, w: 13 });
+      c.layer(3, x => 150 + 5 * Math.sin(x / 23));
+      c.layer(6, () => 110);
+      c.raw(`<rect x="198" y="40" width="15" height="400" fill="url(#c5u2)" stroke="#222" stroke-width="1.2"/>`);
+      c.label(4, 80, 245); c.label(5, 440, 250); c.label(1, 572, 180, 534, 215); c.label(3, 90, 131); c.label(6, 420, 89);
+      c.label(2, 205, 47);
+    },
+    after: fill => `<path d="M128 68L196 20Q205 15 214 20L282 68Z" fill="${fill(2)}" stroke="#222" stroke-width="1.3"/>`,
+    sol: {
+      orden: '4 → 5 y 1 → 3 → 6 → 2',
+      edad: ['4, 5 y 1: sin fósiles; anteriores al Paleógeno', '3: Paleógeno (Nummulites)', '6: Neógeno (Hipparion)', '2: posterior al Neógeno, porque atraviesa al 6 (actividad volcánica reciente)'],
+      disc: ['Discordancia angular entre los gneises plegados (4) y el estrato 3.', 'Inconformidad entre el granito (5) y los gneises que atraviesa (4), y entre el granito erosionado y el 3 que lo cubre.', 'Inconformidad entre la chimenea volcánica (2) y los materiales que atraviesa (4, 3 y 6). Ojo: acaba en un volcán, así que no es un dique.'],
+      proc: ['Sedimentación de un material que no podemos identificar', 'Plegamiento y metamorfismo regional: se forman los gneises (4)', 'Intrusión del granito (5) con metamorfismo de contacto: aureola (1)', 'Erosión que afecta a 4, 5 y 1', 'Sedimentación sucesiva de 3 y 6', 'Actividad volcánica: el magma atraviesa todo y forma un volcán de piroclastos y lavas (2)'],
+      hist: 'En la base aparecen los gneises (4): un material previo fue plegado y sufrió metamorfismo regional, por eso se ven los pliegues solo en ellos. Se observa una intrusión de granito (5) que atraviesa los gneises (inconformidad) y forma una aureola de metamorfismo de contacto (1). Se produce una erosión que arrasa gneises, granito y aureola, y que queda cubierta por las calizas con Nummulites (3), del Paleógeno. Después se depositan las arenas con Hipparion (6), del Neógeno. Finalmente, una intrusión magmática atraviesa todos los materiales y llega a la superficie, formando un volcán de piroclastos y lavas (2).'
+    }
+  },
+  {
+    id: 6, title: 'Basculamiento, paraconformidad y falla', level: 'Difícil',
+    units: {
+      1: { name: 'Lutitas con Pecopteris y fusulínidos', c: U.lut, t: 'dash' },
+      2: { name: 'Areniscas con graptolitos', c: U.are, t: 'dots' },
+      3: { name: 'Conglomerados con restos de mamut', c: U.con, t: 'circles' },
+      4: { name: 'Calizas con Calceola y ammonites', c: U.cal, t: 'brick' },
+      6: { name: 'Pizarras con trilobites y arqueociatos', c: U.piz, t: 'dash' }
+    },
+    topo: x => 45 + 4 * Math.sin(x / 75),
+    faultTagY: 120,
+    build(c) {
+      c.layer(6, () => BOT); c.layer(2, () => 230); c.layer(4, () => 180); c.layer(1, () => 130);
+      c.tilt(20, 300, 150);
+      c.fault([250, 0], [330, 300], 'right', 25);
+      c.layer(3, x => 90 + 6 * Math.sin(x / 27));
+      c.label(6, 60, 235); c.label(2, 90, 134); c.label(4, 180, 116); c.label(1, 455, 140); c.label(3, 160, 70);
+    },
+    sol: {
+      orden: '6 → 2 → 4 → 1 → 3',
+      edad: ['6: Cámbrico (arqueociatos)', '2: Ordovícico–Silúrico (graptolitos)', '4: Devónico (Calceola + ammonites: el único periodo donde están los dos)', '1: Pérmico (Pecopteris + fusulínidos)', '3: Cuaternario (restos de mamut)'],
+      disc: ['Paraconformidad entre 4 y 1: son paralelos, pero falta el Carbonífero (lo dicen los fósiles).', 'Discordancia angular entre 6, 2, 4, 1 (inclinados y fallados) y 3 (horizontal).', 'Falla normal F: el bloque que queda encima del plano (el de la derecha) ha bajado. No afecta al 3, así que es anterior a él.'],
+      proc: ['Sedimentación sucesiva de 6, 2 y 4', 'Interrupción de la sedimentación (falta el Carbonífero)', 'Sedimentación del estrato 1', 'Basculamiento: los estratos se inclinan (se depositaron horizontales)', 'Falla normal F que afecta a 6, 2, 4 y 1', 'Erosión que afecta a 6, 2, 4 y 1', 'Sedimentación del estrato 3', 'Erosión actual'],
+      hist: 'En la base aparecen las pizarras con trilobites y arqueociatos (6), del Cámbrico. Después se depositan las areniscas con graptolitos (2), del Ordovícico–Silúrico, y las calizas con Calceola y ammonites (4), del Devónico. Falta el registro del Carbonífero (paraconformidad) y luego se depositan las lutitas con Pecopteris y fusulínidos (1), del Pérmico. Se observa un basculamiento que inclina todos estos estratos y después una falla normal (F) que los corta. Se produce una erosión, una discordancia angular, que queda cubierta por los conglomerados con restos de mamut (3), del Cuaternario. Finalmente, la erosión actual da forma al relieve.'
+    }
+  }
+];
+if (typeof module !== 'undefined') module.exports = { CORTES, makeCorte };
+
+</script>
+<script>
+{
+const ERAS=[["Paleozoico",["Cámbrico","Ordovícico","Silúrico","Devónico","Carbonífero","Pérmico"]],["Mesozoico",["Triásico","Jurásico","Cretácico"]],["Cenozoico",["Paleógeno","Neógeno","Cuaternario"]]];
+// [fósil(es), respuestas válidas (cada una es un conjunto), explicación]
+const CARDS=[
+["Restos de mamut",[["Cuaternario"]],"Los restos de mamut son del Cuaternario."],
+["Industria lítica",[["Cenozoico"],["Cuaternario"]],"En tu tabla es un fósil guía de todo el Cenozoico (también vale Cuaternario, que es donde se concreta)."],
+["Puntas de flecha de sílex",[["Cenozoico"],["Cuaternario"]],"Son industria lítica (herramientas de piedra hechas por homínidos): Cenozoico (también vale Cuaternario)."],
+["Hachas de piedra (bifaces)",[["Cenozoico"],["Cuaternario"]],"Industria lítica: Cenozoico (también vale Cuaternario)."],
+["Raspadores y lascas de sílex",[["Cenozoico"],["Cuaternario"]],"Industria lítica: Cenozoico (también vale Cuaternario)."],
+["Pinturas rupestres",[["Cenozoico"],["Cuaternario"]],"Son restos de actividad humana, igual que la industria lítica: Cenozoico (también vale Cuaternario)."],
+["Puntas de flecha de sílex + restos de mamut",[["Cuaternario"]],"La industria lítica dice Cenozoico, pero el mamut lo concreta: Cuaternario."],
+["Hipparion",[["Neógeno"]],"Hipparion es el fósil guía del Neógeno."],
+["Nummulites",[["Paleógeno"]],"Nummulites: Paleógeno (sobre todo Eoceno)."],
+["Alveolina",[["Paleógeno"]],"Alveolina: Paleógeno."],
+["Foraminíferos planctónicos",[["Cenozoico"],["Paleógeno","Neógeno","Cuaternario"]],"En tu tabla van en todo el Cenozoico."],
+["Ammonites",[["Jurásico","Cretácico"]],"Hay ammonites desde el Devónico, pero solo son característicos del Jurásico y del Cretácico."],
+["Belemnites",[["Jurásico","Cretácico"]],"Belemnites: Jurásico y Cretácico."],
+["Orbitolínidos",[["Cretácico"]],"Orbitolínidos: Cretácico."],
+["Rudistas",[["Cretácico"]],"Rudistas: Cretácico. Sirven sobre todo para reconocer ambientes y asociaciones fósiles."],
+["Ceratites",[["Triásico"]],"Ceratites: Triásico."],
+["Fusulínidos",[["Pérmico"]],"En tu tabla, los fusulínidos van en el Pérmico."],
+["Pecopteris",[["Carbonífero","Pérmico"]],"Pecopteris aparece en el Carbonífero y en el Pérmico."],
+["Lepidodendron",[["Carbonífero"]],"Lepidodendron: Carbonífero."],
+["Sigillaria",[["Carbonífero"]],"Sigillaria: Carbonífero."],
+["Calamites",[["Carbonífero"]],"Calamites: Carbonífero."],
+["Helechos",[["Carbonífero"]],"En tu tabla, los helechos van en el Carbonífero."],
+["Calceola",[["Devónico"]],"Calceola: Devónico."],
+["Graptolitos",[["Ordovícico","Silúrico"]],"Graptolitos: Ordovícico y Silúrico."],
+["Arqueociatos",[["Cámbrico"]],"Arqueociatos: Cámbrico."],
+["Trilobites",[["Paleozoico"]],"Trilobites: Paleozoico. Para la edad exacta te fijas en los estratos de alrededor."],
+["Braquiópodos",[["Paleozoico"]],"Braquiópodos: Paleozoico."],
+["Calceola + ammonites",[["Devónico"]],"Ammonites hay en muchos periodos, pero la Calceola solo en el Devónico."],
+["Ceratites + ammonites",[["Triásico"]],"Los Ceratites fijan el Triásico (allí hay ammonites, aunque no son característicos)."],
+["Rudistas + ammonites",[["Cretácico"]],"Los rudistas fijan el Cretácico."],
+["Orbitolínidos + belemnites",[["Cretácico"]],"Los orbitolínidos fijan el Cretácico."],
+["Pecopteris + fusulínidos",[["Pérmico"]],"Pecopteris está en Carbonífero y Pérmico; los fusulínidos lo cierran en el Pérmico."],
+["Pecopteris + Lepidodendron",[["Carbonífero"]],"Lepidodendron fija el Carbonífero."],
+["Sigillaria + ammonites",[["Carbonífero"]],"Sigillaria fija el Carbonífero (en tu tabla hay ammonites, no característicos)."],
+["Fusulínidos + ammonites",[["Pérmico"]],"Los fusulínidos fijan el Pérmico."],
+["Ammonites + belemnites",[["Jurásico","Cretácico"]],"Los dos son característicos del Jurásico y del Cretácico."],
+["Graptolitos + trilobites",[["Ordovícico","Silúrico"]],"Los trilobites dicen Paleozoico; los graptolitos concretan Ordovícico y Silúrico."],
+["Arqueociatos + trilobites",[["Cámbrico"]],"Los arqueociatos fijan el Cámbrico."],
+["Nummulites + Alveolina",[["Paleógeno"]],"Los dos son del Paleógeno."],
+["Restos de mamut + industria lítica",[["Cuaternario"]],"Cuaternario."],
+["Calamites + braquiópodos",[["Carbonífero"]],"Los braquiópodos dicen Paleozoico; Calamites concreta el Carbonífero."],
+["Calceola + braquiópodos",[["Devónico"]],"La Calceola fija el Devónico."],
+["Graptolitos + braquiópodos",[["Ordovícico","Silúrico"]],"Los graptolitos concretan Ordovícico y Silúrico."],
+["Trilobites",[["Ordovícico","Silúrico"]],"Debajo hay Cámbrico (arqueociatos) y encima Devónico (Calceola), así que está en medio: Ordovícico–Silúrico. Con solo el de abajo no bastaría, porque también podría seguir siendo Cámbrico.",["Arqueociatos","Calceola"]],
+["Trilobites",[["Carbonífero"]],"Debajo Devónico (Calceola) y encima Pérmico (fusulínidos): en medio queda el Carbonífero.",["Calceola","Fusulínidos"]],
+["Braquiópodos",[["Pérmico"]],"Debajo Carbonífero (Lepidodendron) y encima Triásico (Ceratites): en medio queda el Pérmico.",["Lepidodendron","Ceratites"]],
+["Braquiópodos",[["Carbonífero"]],"Debajo Devónico (Calceola) y encima Pérmico (Pecopteris + fusulínidos): en medio queda el Carbonífero.",["Calceola","Pecopteris y fusulínidos"]],
+["Ammonites",[["Jurásico"]],"Debajo Triásico (Ceratites) y encima Cretácico (rudistas): en medio queda el Jurásico.",["Ceratites","Rudistas"]],
+["Ammonites",[["Carbonífero"]],"Debajo Devónico y encima Pérmico: Carbonífero. En tu tabla hay ammonites en el Carbonífero, aunque no son característicos.",["Calceola","Fusulínidos"]],
+["Belemnites",[["Jurásico"]],"Debajo Triásico (Ceratites) y encima Cretácico (orbitolínidos): Jurásico.",["Ammonites y Ceratites","Orbitolínidos"]],
+["Foraminíferos planctónicos",[["Neógeno"]],"Debajo Paleógeno (Nummulites) y encima Cuaternario (restos de mamut): en medio queda el Neógeno.",["Nummulites","Restos de mamut"]]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const COL={Paleozoico:"#fff3b3",Mesozoico:"#c8f1ea",Cenozoico:"#ffd9e6",
+"Pérmico":["#fff9dc"],"Carbonífero":["#fff4c2"],"Devónico":["#ffeea6"],"Silúrico":["#ffe68a"],"Ordovícico":["#ffdd6b"],"Cámbrico":["#ffd24d"],
+"Cretácico":["#e2f8f4"],"Jurásico":["#c3efe7"],"Triásico":["#a3e4d9"],
+"Cuaternario":["#ffeef4"],"Neógeno":["#ffdbe8"],"Paleógeno":["#ffc6da"]};
+const INK={Paleozoico:"#7a5600",Mesozoico:"#0a6a5e",Cenozoico:"#a3235a"};
+// [era, general, filas: [periodo, propios, compartidos(texto, filas que abarca) o null o "span"]]
+const TABLA=[
+["Cenozoico",["Industria lítica con restos de homínidos","Foraminíferos planctónicos"],[["Cuaternario",["Restos de mamut"]],["Neógeno",["Hipparion"]],["Paleógeno",["Nummulites","Alveolina"]]]],
+["Mesozoico",[],[["Cretácico",["Orbitolínidos","Rudistas*"],[["Ammonites","Belemnites"],2]],["Jurásico",[],"span"],["Triásico",["Ceratites","(Ammonites)"]]]],
+["Paleozoico",["Trilobites","Braquiópodos"],[["Pérmico",["Fusulínidos","(Ammonites)"],[["Pecopteris","Foraminíferos"],2]],["Carbonífero",["Helechos","Lepidodendron","Sigillaria","Calamites","(Ammonites)"],"span"],["Devónico",["Calceola","(Ammonites)"]],["Silúrico",[],[["Graptolitos"],2]],["Ordovícico",[],"span"],["Cámbrico",["Arqueociatos"]]]]];
+const fos=(f,ink)=>f.startsWith("(")?`<span class="np">${esc(f)}</span>`:`<b style="color:${ink}">${esc(f)}</b>`;
+$("#anexo").innerHTML=`<h2>Fósiles guía</h2><p class="sub">Del más moderno (arriba) al más antiguo (abajo). Cada era tiene un solo color; cuanto más oscuro, más antiguo. Si un fósil sirve para dos periodos, ocupa las dos filas.</p>`+
+TABLA.map(([e,gen,rows])=>{const ink=INK[e];return`<div class="eb" style="background:${COL[e]}"><div class="eh"><h3 style="color:${ink}">${e}</h3>${gen.length?`<span class="gen">En toda la era: ${gen.map(f=>`<mark style="background:#fff;color:${ink};box-shadow:inset 0 0 0 1.5px ${ink}">${esc(f)}</mark>`).join(" ")}</span>`:""}</div>
+<table class="ft"><thead><tr><th>Periodo</th><th>Fósiles guía propios</th><th>Comparten dos periodos</th></tr></thead><tbody>${rows.map(([pn,own,sh])=>`<tr style="background:${COL[pn][0]}"><th>${pn}</th><td>${own.length?own.map(f=>fos(f,ink)).join(" "):'<span class="np">—</span>'}</td>${sh==="span"?"":sh?`<td rowspan="${sh[1]}" class="sh" style="border-left:3px solid ${ink}">${sh[0].map(f=>fos(f,ink)).join("<br>")}</td>`:'<td class="sh"><span class="np">—</span></td>'}</tr>`).join("")}</tbody></table></div>`}).join("")+
+`<div class="prec"><b>Precámbrico / Proterozoico</b>: sin fósiles guía en tu tabla.</div>
+<div class="notes"><p><span class="np">(Ammonites)</span> = había, pero no son característicos de ese periodo. Solo lo son del Jurásico y del Cretácico.</p>
+<p><b>* Rudistas (Cretácico):</b> su principal utilidad es reconocer determinados ambientes y asociaciones fósiles, además de contribuir a la datación cuando se identifican taxones concretos.</p>
+<p><b>Industria lítica</b> = herramientas de piedra hechas por homínidos, como puntas de flecha de sílex, hachas (bifaces), raspadores o lascas. Las pinturas rupestres también son restos humanos. Si te sale cualquiera de ellas: Cenozoico (en concreto, Cuaternario).</p>
+<p><b>Cómo estudiarlo:</b> primero las 3 eras por su color; luego el orden de los periodos (oscuro abajo = antiguo); después tapa la columna de fósiles e intenta decirlos de memoria, y remata con el juego.</p></div>`;
+let G;
+const KEY="fosiles-progreso-v1";
+const ck=c=>c[0]+"|"+(c[3]?c[3].join("/"):"");
+let PROG={};try{PROG=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){PROG={}}
+const saveProg=()=>{try{localStorage.setItem(KEY,JSON.stringify(PROG))}catch(e){}window.dispatchEvent(new Event("fosiles-cambio"))};
+window.fosilesStats=()=>{const v=Object.values(PROG);return{dom:CARDS.filter(c=>PROG[ck(c)]==="ok").length,ctrl:CARDS.filter(c=>PROG[ck(c)]==="ko").length,total:CARDS.length}};
+const idx=f=>CARDS.map((c,i)=>i).filter(i=>f(PROG[ck(CARDS[i])]));
+const MODES={fallos:["Practicar fallos","Las que has fallado. Cuando las aciertas, salen de aquí.",s=>s==="ko"],pend:["Las que me faltan","Fallos y las que aún no has hecho. Las acertadas no se repiten.",s=>s!=="ok"],todas:["Repaso general","Todas las tarjetas, aunque ya las hayas acertado.",()=>true]};
+function menu(){
+  const n=k=>idx(MODES[k][2]).length,ok=idx(s=>s==="ok").length,sv=loadG();
+  $("#game").innerHTML=`<h2>¿Cómo quieres jugar?</h2><p class="tip" style="margin-top:6px">Llevas <b>${ok} de ${CARDS.length}</b> tarjetas dominadas.</p><div class="prog"><i style="width:${ok/CARDS.length*100}%"></i></div>
+  ${sv?`<button class="main" id="cont" style="width:100%;margin:6px 0 4px">Continuar partida (${sv.done} de ${sv.total})</button>`:""}<div class="modes">${Object.entries(MODES).map(([k,[t,d]])=>`<button class="mode" data-m="${k}" ${n(k)?"":"disabled"}><b>${t}</b> <span class="cnt">${n(k)}</span><small>${d}</small></button>`).join("")}</div>
+  <div class="actions"><button class="ghost" id="reset">Borrar mi progreso</button></div><div class="fb" id="rfb"></div>`;
+  $("#game").querySelectorAll(".mode").forEach(b=>b.onclick=()=>newGame(idx(MODES[b.dataset.m][2])));
+  if(sv)$("#cont").onclick=()=>{G=sv;render()};
+  $("#reset").onclick=()=>{const f=$("#rfb");if(f.dataset.ask){PROG={};saveProg();try{localStorage.removeItem(SKEY)}catch(e){}menu();return}f.dataset.ask=1;f.className="fb ko";f.innerHTML="<b>¿Seguro?</b>Pulsa otra vez «Borrar mi progreso» para confirmarlo."};
+}
+const SKEY="fosiles-partida-v1";
+function saveG(){try{if(!G||!G.queue.length){localStorage.removeItem(SKEY);return}localStorage.setItem(SKEY,JSON.stringify({...G,sel:[],checked:false,first:[],firstk:[...G.first].map(i=>ck(CARDS[i])),qk:G.queue.map(i=>ck(CARDS[i])),fk:G.fails.map(i=>ck(CARDS[i]))}))}catch(e){}}
+function loadG(){try{const s=JSON.parse(localStorage.getItem(SKEY)||"null");if(!s)return null;const m=new Map(CARDS.map((c,i)=>[ck(c),i]));s.queue=s.qk.map(k=>m.get(k)).filter(i=>i!=null);s.fails=s.fk.map(k=>m.get(k)).filter(i=>i!=null);s.sel=new Set();s.first=new Set((s.firstk||[]).map(k=>m.get(k)).filter(i=>i!=null));return s.queue.length?s:null}catch(e){return null}}
+function newGame(list){G={queue:shuffle(list.slice()),total:list.length,done:0,hits:0,fails:[],sel:new Set(),checked:false,first:new Set()};render()}
+function current(){return CARDS[G.queue[0]]}
+function render(){
+  const g=$("#game");saveG();
+  if(!G.queue.length){
+    const pct=Math.round(G.hits/G.total*100);
+    g.innerHTML=`<div class="sum"><h2>¡Terminado!</h2><p style="font-size:20px">Acertadas a la primera: <b>${G.hits} de ${G.total}</b> (${pct} %)</p>${G.fails.length?`<p>Para repasar:</p><ul>${G.fails.map(i=>`<li><b>${esc(CARDS[i][0])}</b>: ${esc(CARDS[i][1][0].join(" y "))}</li>`).join("")}</ul>`:"<p>Ningún fallo. Muy bien.</p>"}<div class="actions">${G.fails.length?'<button class="main" id="rep">Practicar estos fallos</button>':""}<button class="ghost" id="again">Volver al menú</button></div></div>`;
+    $("#again").onclick=menu;
+    if($("#rep"))$("#rep").onclick=()=>newGame(G.fails.slice());
+    return;
+  }
+  const c=current(),combo=c[0].includes("+"),ctx=c[3];
+  g.innerHTML=`<div class="bar"><span>Fósil ${G.done+1} de ${G.total}</span><span>Aciertos: ${G.hits} · <button class="link" id="out">Salir al menú</button></span></div><div class="prog"><i style="width:${G.done/G.total*100}%"></i></div>
+  <div class="kind">${ctx?"Fíjate en los estratos de alrededor (serie sin discontinuidades). ¿De qué periodo es el estrato del medio?":combo?"Un estrato tiene estos fósiles. ¿De qué periodo es?":"¿De qué periodo es este fósil guía?"}</div>
+  ${ctx?`<div class="col"><div class="st">Encima: <b>${esc(ctx[1])}</b></div><div class="st me"><span class="fossil">${esc(c[0])}</span></div><div class="st">Debajo: <b>${esc(ctx[0])}</b></div></div>`:`<div class="fossil">${esc(c[0])}</div>`}
+  <div class="eras">${ERAS.map(([e,ps])=>`<div class="era" style="--ebg:${COL[e]}"><button class="era-h" data-v="${e}" aria-pressed="${G.sel.has(e)}">${e}</button><div class="pers">${ps.map(p=>`<button class="per" style="--pbg:${COL[p][0]}" data-v="${p}" aria-pressed="${G.sel.has(p)}">${p}</button>`).join("")}</div></div>`).join("")}</div>
+  <p class="hint">Puedes marcar uno o varios periodos (o la era entera si no se puede concretar más). Pulsa <b>Enter</b> para corregir y otra vez <b>Enter</b> para pasar a la siguiente.</p>
+  <div class="fb" id="fb"></div>
+  <div class="actions"><button class="main" id="go">${G.checked?"Siguiente":"Comprobar"}</button></div>`;
+  $("#out").onclick=menu;
+  g.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{if(G.checked)return;const v=b.dataset.v;G.sel.has(v)?G.sel.delete(v):G.sel.add(v);b.setAttribute("aria-pressed",G.sel.has(v))});
+  $("#go").onclick=G.checked?next:check;
+}
+function check(){
+  if(!G.sel.size){$("#fb").className="fb ko";$("#fb").innerHTML="<b>Marca al menos un periodo.</b>";return}
+  const c=current(),i=G.queue[0];
+  const ok=c[1].some(set=>set.length===G.sel.size&&set.every(v=>G.sel.has(v)));
+  G.checked=true;G.lastOk=ok;
+  const want=ok?G.sel:new Set(c[1][0]);
+  document.querySelectorAll("#game [data-v]").forEach(b=>{const v=b.dataset.v;if(want.has(v))b.classList.add("good");else if(G.sel.has(v))b.classList.add("bad")});
+  if(ok&&!G.first.has(i))G.hits++;
+  if(!ok&&!G.first.has(i))G.fails.push(i);
+  if(!G.first.has(i)){PROG[ck(c)]=ok?"ok":"ko";saveProg()}
+  G.first.add(i);
+  const fb=$("#fb");fb.className="fb "+(ok?"ok":"ko");
+  fb.innerHTML=`<b>${ok?"¡Correcto!":"No es eso."}</b>${esc(c[2])}${!ok?`<br>Respuesta: <b>${esc(c[1][0].join(" y "))}</b>${c[1].length>1?` (también vale: ${esc(c[1].slice(1).map(s=>s.join(" y ")).join(" / "))})`:""}`:""}`;
+  $("#go").textContent="Siguiente";$("#go").onclick=next;$("#go").focus();
+}
+function next(){
+  const i=G.queue.shift();
+  if(!G.lastOk){G.queue.splice(Math.min(3,G.queue.length),0,i)}else G.done++;
+  G.sel=new Set();G.checked=false;render();
+}
+menu();
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||$("#v-juego").hidden)return;
+  const go=$("#go");if(!go)return;
+  if(e.target.closest&&e.target.closest("#out,.mode,#reset,#rep,#again"))return;
+  e.preventDefault();go.click();
+});
+
+// Cortes
+const QS=[["orden","1. Ordena de más antiguo a más moderno",""],["edad","2. Edad de cada estrato","Usa los fósiles de la leyenda."],["disc","3. Identifica las discontinuidades","Disconformidad, paraconformidad, discordancia o inconformidad, y entre qué estratos."],["proc","4. Procesos geológicos en orden","Lista con guiones: sedimentación, pliegue, falla, intrusión, erosión…"],["hist","5. Historia geológica","Redáctala con la plantilla: «En la base aparecen…, después se depositan…, se observa…, se produce… que queda cubierta por…, finalmente…»."]];
+const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let cur=0;
+function solHtml(k,s){const v=s[k];if(typeof v==="string")return`<p style="margin:0">${esc(v)}</p>`;return k==="proc"?`<ol>${v.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:`<ul>${v.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`}
+function swatch(id,n){return`<svg width="34" height="22" viewBox="0 0 34 22"><rect width="34" height="22" fill="url(#c${id}u${n})"/></svg>`}
+function showCorte(i){
+  cur=i;const d=CORTES[i];
+  $("#picker").querySelectorAll(".pick").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+  const nums=Object.keys(d.units).sort((a,b)=>a-b);
+  $("#corte").innerHTML=`<h2>Corte ${d.id}: ${esc(d.title)}</h2><p class="tip" style="margin-top:4px">Nivel: ${esc(d.level)}</p>
+  <div class="fig">${makeCorte(d)}</div>
+  <ul class="legend">${nums.map(n=>`<li>${swatch(d.id,n)}<span><b>${n}.</b> ${esc(d.units[n].name)}</span></li>`).join("")}</ul>
+  ${QS.map(([k,t,p])=>`<div class="q"><h3>${t}</h3>${p?`<p>${esc(p)}</p>`:""}<textarea id="a-${k}" aria-label="${esc(t)}">${esc(store.get(`corte${d.id}-${k}`))}</textarea><button class="ghost" data-k="${k}">Ver solución</button><div class="sol" id="s-${k}">${solHtml(k,d.sol)}</div></div>`).join("")}`;
+  $("#corte").querySelectorAll("textarea").forEach(t=>t.oninput=()=>store.set(`corte${d.id}-${t.id.slice(2)}`,t.value));
+  $("#corte").querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const s=$("#s-"+b.dataset.k);s.classList.toggle("on");b.textContent=s.classList.contains("on")?"Ocultar solución":"Ver solución"});
+}
+$("#picker").innerHTML=CORTES.map((d,i)=>`<button class="pick" data-i="${i}" aria-pressed="false"><b>Corte ${d.id}</b><small>${esc(d.title)} · ${esc(d.level)}</small></button>`).join("");
+$("#picker").querySelectorAll(".pick").forEach(b=>b.onclick=()=>showCorte(+b.dataset.i));
+showCorte(0);
+
+function tab(w){for(const k of ["juego","cortes","anexo"]){$("#v-"+k).hidden=k!==w;$("#t-"+k).setAttribute("aria-selected",k===w)}}
+for(const k of ["juego","cortes","anexo"])$("#t-"+k).onclick=()=>{tab(k);history.replaceState(null,"",k==="juego"?location.pathname:"#"+k)};
+const desdeHash=()=>{const h=location.hash.slice(1);tab(["cortes","anexo"].includes(h)?h:"juego")};desdeHash();addEventListener("hashchange",desdeHash);
+}
+</script>
+<script>document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a.vback1");if(!a)return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});</script>
+<script type="module">
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795878809";
+exigirCuenta();
+import { iniciarLateral } from "../shared/lateral.js?v=1795878809";
+copiaEnLaNube("fosiles", () => ["fosiles-progreso-v1", "fosiles-partida-v1"]);
+let ult = "", t = null;
+function enviar() { const s = window.fosilesStats(), k = s.dom + "/" + s.total; if (k === ult) return; ult = k; guardarProgreso("fosiles", s.dom, s.total); }
+window.addEventListener("fosiles-cambio", enviar);
+alCambiarSesion(u => { clearInterval(t); if (u) { ult = ""; enviar(); t = setInterval(enviar, 8000); } });
+iniciarLateral({ recurso: "p-bio-fosiles", stats: () => window.fosilesStats() });
+</script>
+</body>
+</html>

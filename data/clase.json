@@ -98,6 +98,15 @@
    "titulo": "Tema 4 · Trigonometría",
    "tri": 1,
    "id": "m4"
+  },
+  {
+   "asig": "bio",
+   "estado": "sin",
+   "nota": "Fósiles guía e historias geológicas (cortes)",
+   "orden": 1,
+   "titulo": "Geología: fósiles guía y cortes geológicos",
+   "tri": 1,
+   "id": "b-geo"
   }
  ],
  "recursos": [
@@ -312,6 +321,22 @@
    "nota": "PDF de 10 páginas, ordenado y corregido, con ilustraciones y la chuleta de fórmulas como anexo",
    "url": "mates/tema4-trigonometria.pdf",
    "nuevo": 1795373717844
+  },
+  {
+   "id": "p-bio-fosiles",
+   "asig": "bio",
+   "tri": 1,
+   "tema": "b-geo",
+   "tipo": "app",
+   "cat": "App",
+   "claude": true,
+   "destacado": true,
+   "titulo": "🦴 Fósiles guía y cortes geológicos",
+   "nota": "Juego de fósiles guía, 6 cortes para practicar con solución y la tabla de fósiles por colores",
+   "url": "geologia/",
+   "app": "fosiles",
+   "pub": 1795878808904,
+   "nuevo": 1795878808904
   }
  ],
  "examenes": [
@@ -470,7 +495,9 @@
    "titulo": "Global de Biología",
    "alcance": "",
    "hecho": false,
-   "temas": [],
+   "temas": [
+    "b-geo"
+   ],
    "nota": null
   },
   {
