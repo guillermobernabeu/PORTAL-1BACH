@@ -20,4 +20,15 @@ module.exports = {
     assert.equal(await p.locator(".ft tbody tr").count(), 12);
     assert.deepEqual(errores, []);
   },
+  "geología: modo escribir el periodo (sin opciones), con tildes y erratas": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.gon, datos: base() });
+    await p.goto(A.url + "/geologia/"); await p.waitForTimeout(1500);
+    await p.click('[data-r="escribir"]'); await p.click('[data-m="todas"]'); await p.waitForTimeout(200);
+    assert.equal(await p.locator(".per").count(), 0, "no hay botones de periodos");
+    await p.fill("#resp", "ordovisico, silurico"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    assert.match(await p.textContent("#solesc"), /Ordovícico y Silúrico/);
+    await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    await p.fill("#resp", "patata"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    assert.match(await p.textContent("#fb"), /No reconozco/);
+  },
 };
