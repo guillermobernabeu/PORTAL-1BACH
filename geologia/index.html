@@ -381,6 +381,13 @@ const CARDS=[
 ["Raspadores y lascas de sílex",[["Cenozoico"],["Cuaternario"]],"Industria lítica: Cenozoico (también vale Cuaternario)."],
 ["Pinturas rupestres",[["Cenozoico"],["Cuaternario"]],"Son restos de actividad humana, igual que la industria lítica: Cenozoico (también vale Cuaternario)."],
 ["Puntas de flecha de sílex + restos de mamut",[["Cuaternario"]],"La industria lítica dice Cenozoico, pero el mamut lo concreta: Cuaternario."],
+["Restos de dinosaurios",[["Mesozoico"],["Triásico","Jurásico","Cretácico"]],"Cualquier resto de dinosaurio es del Mesozoico (del Triásico al Cretácico)."],
+["Huellas de dinosaurio",[["Mesozoico"],["Triásico","Jurásico","Cretácico"]],"Las huellas también son restos de dinosaurio: Mesozoico."],
+["Huevos de dinosaurio",[["Mesozoico"],["Triásico","Jurásico","Cretácico"]],"Restos de dinosaurio: Mesozoico."],
+["Restos de dinosaurios + Ceratites",[["Triásico"]],"Los dinosaurios dicen Mesozoico; los Ceratites lo concretan: Triásico."],
+["Huellas de dinosaurio + rudistas",[["Cretácico"]],"Los dinosaurios dicen Mesozoico; los rudistas lo concretan: Cretácico."],
+["Restos de dinosaurios + ammonites y belemnites",[["Jurásico","Cretácico"]],"Mesozoico por los dinosaurios; ammonites y belemnites: Jurásico y Cretácico."],
+["Restos de dinosaurios",[["Jurásico"]],"Debajo Triásico (Ceratites) y encima Cretácico (orbitolínidos): Jurásico.",["Ceratites","Orbitolínidos"]],
 ["Hipparion",[["Neógeno"]],"Hipparion es el fósil guía del Neógeno."],
 ["Nummulites",[["Paleógeno"]],"Nummulites: Paleógeno (sobre todo Eoceno)."],
 ["Alveolina",[["Paleógeno"]],"Alveolina: Paleógeno."],
@@ -437,7 +444,7 @@ const INK={Paleozoico:"#7a5600",Mesozoico:"#0a6a5e",Cenozoico:"#a3235a"};
 // [era, general, filas: [periodo, propios, compartidos(texto, filas que abarca) o null o "span"]]
 const TABLA=[
 ["Cenozoico",["Industria lítica con restos de homínidos","Foraminíferos planctónicos"],[["Cuaternario",["Restos de mamut"]],["Neógeno",["Hipparion"]],["Paleógeno",["Nummulites","Alveolina"]]]],
-["Mesozoico",[],[["Cretácico",["Orbitolínidos","Rudistas*"],[["Ammonites","Belemnites"],2]],["Jurásico",[],"span"],["Triásico",["Ceratites","(Ammonites)"]]]],
+["Mesozoico",["Restos de dinosaurios"],[["Cretácico",["Orbitolínidos","Rudistas*"],[["Ammonites","Belemnites"],2]],["Jurásico",[],"span"],["Triásico",["Ceratites","(Ammonites)"]]]],
 ["Paleozoico",["Trilobites","Braquiópodos"],[["Pérmico",["Fusulínidos","(Ammonites)"],[["Pecopteris","Foraminíferos"],2]],["Carbonífero",["Helechos","Lepidodendron","Sigillaria","Calamites","(Ammonites)"],"span"],["Devónico",["Calceola","(Ammonites)"]],["Silúrico",[],[["Graptolitos"],2]],["Ordovícico",[],"span"],["Cámbrico",["Arqueociatos"]]]]];
 const fos=(f,ink)=>f.startsWith("(")?`<span class="np">${esc(f)}</span>`:`<b style="color:${ink}">${esc(f)}</b>`;
 $("#anexo").innerHTML=`<h2>Fósiles guía</h2><p class="sub">Del más moderno (arriba) al más antiguo (abajo). Cada era tiene un solo color; cuanto más oscuro, más antiguo. Si un fósil sirve para dos periodos, ocupa las dos filas.</p>`+
@@ -446,6 +453,7 @@ TABLA.map(([e,gen,rows])=>{const ink=INK[e];return`<div class="eb" style="backgr
 `<div class="prec"><b>Precámbrico / Proterozoico</b>: sin fósiles guía en tu tabla.</div>
 <div class="notes"><p><span class="np">(Ammonites)</span> = había, pero no son característicos de ese periodo. Solo lo son del Jurásico y del Cretácico.</p>
 <p><b>* Rudistas (Cretácico):</b> su principal utilidad es reconocer determinados ambientes y asociaciones fósiles, además de contribuir a la datación cuando se identifican taxones concretos.</p>
+<p><b>Dinosaurios</b>: cualquier resto de dinosaurio (huesos, huellas, huevos) es del Mesozoico, del Triásico al Cretácico.</p>
 <p><b>Industria lítica</b> = herramientas de piedra hechas por homínidos, como puntas de flecha de sílex, hachas (bifaces), raspadores o lascas. Las pinturas rupestres también son restos humanos. Si te sale cualquiera de ellas: Cenozoico (en concreto, Cuaternario).</p>
 <p><b>Cómo estudiarlo:</b> primero las 3 eras por su color; luego el orden de los periodos (oscuro abajo = antiguo); después tapa la columna de fósiles e intenta decirlos de memoria, y remata con el juego.</p></div>`;
 let G;
@@ -547,9 +555,9 @@ const desdeHash=()=>{const h=location.hash.slice(1);tab(["cortes","anexo"].inclu
 </script>
 <script>document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a.vback1");if(!a)return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});</script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795878809";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795879169";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1795878809";
+import { iniciarLateral } from "../shared/lateral.js?v=1795879169";
 copiaEnLaNube("fosiles", () => ["fosiles-progreso-v1", "fosiles-partida-v1"]);
 let ult = "", t = null;
 function enviar() { const s = window.fosilesStats(), k = s.dom + "/" + s.total; if (k === ult) return; ult = k; guardarProgreso("fosiles", s.dom, s.total); }

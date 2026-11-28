@@ -11,7 +11,7 @@ module.exports = {
     await p.click('[data-v="Pérmico"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
     assert.ok(await p.isVisible("#fb"), "se corrige con Enter");
     const s = await p.evaluate(() => window.fosilesStats());
-    assert.equal(s.dom + s.ctrl, 1); assert.equal(s.total, 51);
+    assert.equal(s.dom + s.ctrl, 1); assert.equal(s.total, 58);
     await p.goto(A.url + "/geologia/#cortes"); await p.waitForTimeout(1200);
     assert.ok(await p.isVisible("#v-cortes"), "el enlace #cortes abre los cortes");
     assert.equal(await p.locator(".pick").count(), 6);
