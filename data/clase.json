@@ -107,6 +107,15 @@
    "titulo": "Geología: fósiles guía y cortes geológicos",
    "tri": 1,
    "id": "b-geo"
+  },
+  {
+   "asig": "lengua",
+   "estado": "sin",
+   "nota": "",
+   "orden": 1,
+   "titulo": "Global: comunicación, morfología, sintaxis y Coplas de Manrique",
+   "tri": 1,
+   "id": "l-global"
   }
  ],
  "recursos": [
@@ -337,6 +346,22 @@
    "app": "fosiles",
    "pub": 1795878808904,
    "nuevo": 1795878808904
+  },
+  {
+   "id": "p-len-minijuegos",
+   "asig": "lengua",
+   "tri": 1,
+   "tema": "l-global",
+   "tipo": "app",
+   "cat": "App",
+   "claude": true,
+   "destacado": true,
+   "titulo": "🎮 Minijuegos de Lengua",
+   "nota": "Modalidad, conectores, emisor y receptor, sinónimos, valores del «se» y tópicos de Manrique, con teoría y repaso de fallos",
+   "url": "lengua/",
+   "app": "lengua",
+   "pub": 1795983607396,
+   "nuevo": 1795983607396
   }
  ],
  "examenes": [
@@ -485,7 +510,9 @@
    "titulo": "Global de Lengua",
    "alcance": "",
    "hecho": false,
-   "temas": [],
+   "temas": [
+    "l-global"
+   ],
    "nota": null
   },
   {

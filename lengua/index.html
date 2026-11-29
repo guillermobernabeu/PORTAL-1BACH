@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minijuegos de Lengua</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cuaderno de estudio, cercano y con energía de juego
+   IDEA: la libreta cuadriculada del alumno con rotulador fluorescente
+   PICTURE: la tarjeta de juego es el centro; el texto se subraya como con marcador
+   COLOUR: papel blanco cuadriculado, tinta azul marino, rotulador amarillo, rojo corrector
+   TYPE: Patrick Hand para títulos a mano + Nunito; LAYOUT: pestañas arriba, juego en una columna */
+:root{color-scheme:light dark;--bg:light-dark(#fbfcff,#14172a);--grid:light-dark(#e4ebf7,#1f2440);--ink:light-dark(#1b2550,#e8ecff);--soft:light-dark(#5d6690,#a5acd0);--card:light-dark(#ffffff,#1b2038);--line:light-dark(#d6ddef,#2e3557);--mk:light-dark(#ffe45c,#f5d33a);--mkink:#2b2300;--ok:light-dark(#1d9e6a,#4fd39b);--okbg:light-dark(#e3f6ec,#173a2c);--bad:light-dark(#d93a52,#ff7a8c);--badbg:light-dark(#fde7eb,#45202a);--acc:light-dark(#2f5bd8,#8fb0ff);--accbg:light-dark(#e8eefc,#232c55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 48px}
+h1{font:400 clamp(32px,6vw,46px)/1.05 'Patrick Hand',cursive;margin:6px 0 2px}
+h1 span{background:linear-gradient(transparent 55%,var(--mk) 55%,var(--mk) 92%,transparent 92%);padding:0 6px}
+.sub{color:var(--soft);margin:0 0 14px}
+.games{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.games button{flex:none}
+button{font:700 15px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;transition:transform .12s}
+button:hover{border-color:var(--acc)}button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:14px 0 10px}
+.tabs button{border-radius:12px 12px 4px 4px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);box-shadow:0 6px 0 var(--line)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:var(--soft);font-weight:700;font-size:14px}
+.prog{flex:1;min-width:120px;height:10px;background:var(--grid);border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .3s}
+.q{font:400 25px/1.15 'Patrick Hand',cursive;margin:0 0 10px}
+.txt{font-size:17px;line-height:1.75;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;white-space:pre-line}
+.txt b{background:var(--mk);color:var(--mkink);padding:0 4px;border-radius:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.opts button{text-align:left;font-weight:600}
+.opts button.ok,.tk.ok{background:var(--okbg);border-color:var(--ok);color:var(--ink)}
+.opts button.bad{background:var(--badbg);border-color:var(--bad)}
+.fb{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:15px;display:none}
+.fb.show{display:block}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb b{font-weight:800}
+.nav{display:flex;justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap}
+.nav .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tk{cursor:pointer;border-radius:5px;padding:1px 2px;border:1px solid transparent}
+.tk:hover{background:var(--accbg)}
+.tk.found{background:var(--okbg);border-color:var(--ok);font-weight:800}
+.tk.found sup{font-size:11px;color:var(--ok);margin-left:2px}
+.tk.miss{background:var(--badbg);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.picker{display:none;background:var(--accbg);border-radius:12px;padding:12px;margin-bottom:10px}
+.picker.show{display:block}
+.picker p{margin:0 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.end{text-align:center;padding:10px 0}
+.end .big{font:400 64px/1 'Patrick Hand',cursive}
+.th h3{font:400 24px 'Patrick Hand',cursive;margin:16px 0 6px}
+.th h3:first-child{margin-top:0}
+.th table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 10px}
+.th th{text-align:left;background:var(--ink);color:var(--bg);padding:7px 9px;font-weight:700}
+.th td{border-bottom:1px solid var(--line);padding:7px 9px;vertical-align:top}
+.th td:first-child{font-weight:800}
+.mk{background:var(--mk);color:var(--mkink);padding:0 4px;border-radius:4px}
+.tip{background:var(--accbg);border-radius:12px;padding:10px 14px;margin:8px 0}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+@media(max-width:600px){.th table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft);font-weight:700}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 10px"><a href="../#lengua" class="vback1" style="color:var(--acc);font-weight:700;text-decoration:none">← Volver al portal</a></p>
+<h1><span>Minijuegos</span> de Lengua</h1>
+<p class="sub">Para el global: practica cada cosa por separado. En cada juego tienes la pestaña de teoría. Atajos: <b>1-9</b> para elegir y <b>Enter</b> para corregir o seguir.</p>
+<div class="games" id="games"></div>
+<div class="tabs"><button id="tJ" class="on">🎮 Juego</button><button id="tT">📘 Teoría</button><button id="tF">🔁 Repasar fallos</button></div>
+<div class="card" id="main"></div>
+<p class="note">Tus fallos se guardan en este navegador: el número rojo te dice cuántos te quedan por corregir en cada juego. Los textos de práctica están escritos para este juego; no son noticias reales.</p>
+</div>
+<script>
+{
+const MODS=['Narración','Descripción','Diálogo','Exposición','Argumentación'];
+const TIPOS=['Adición','Oposición','Causa','Consecuencia','Orden'];
+const T=[
+{m:'Narración',t:'El sábado por la mañana, Marta salió temprano hacia la estación. [[Sin embargo|Oposición]], el tren llevaba una hora de retraso, [[así que|Consecuencia]] decidió desayunar en una cafetería cercana. [[Después|Orden]], cuando por fin subió al vagón, descubrió que había olvidado la maleta en el bar.',e:'El narrador de un relato → los lectores del relato',w:'descubrió',ok:'se dio cuenta de',d:['inventó','escondió','recordó a propósito']},
+{m:'Narración',t:'Un incendio forestal arrasó ayer más de 200 hectáreas en la sierra. Las llamas comenzaron a mediodía [[a causa de|Causa]] una chispa de una máquina agrícola. [[Además|Adición]], el fuerte viento dificultó el trabajo de los bomberos, [[por lo que|Consecuencia]] tuvieron que desalojar dos pueblos.',e:'Un periodista → los lectores del periódico (público general)',w:'arrasó',ok:'destruyó',d:['rodeó','iluminó','atravesó']},
+{m:'Narración',t:'Hoy ha sido un día extraño. [[En primer lugar|Orden]], me he despertado sin alarma y he llegado tarde a clase. [[Luego|Orden]], en el examen de Matemáticas, me he quedado en blanco [[porque|Causa]] no había dormido nada. [[Aun así|Oposición]], al salir, mis amigos me han animado y hemos acabado riéndonos.',e:'Un adolescente que escribe su diario → él mismo',w:'animado',ok:'dado ánimos',d:['criticado','castigado','ignorado']},
+{m:'Narración',t:'En 1492, las naves de Colón partieron del puerto de Palos rumbo a las Indias. La travesía fue larga y difícil; [[incluso|Adición]] algunos marineros quisieron regresar. [[Finalmente|Orden]], el 12 de octubre avistaron tierra, [[pero|Oposición]] no era Asia, sino un continente desconocido para los europeos.',e:'El autor de un libro de texto de Historia → estudiantes',w:'avistaron',ok:'divisaron',d:['abandonaron','conquistaron','temieron']},
+{m:'Narración',t:'Mi abuelo siempre cuenta que, de joven, cruzó a nado el río del pueblo para ganar una apuesta. Llegó a la otra orilla agotado; [[sin embargo|Oposición]], nunca cobró el premio, [[ya que|Causa]] su amigo había desaparecido. [[Por eso|Consecuencia]], desde entonces, no apuesta nunca.',e:'Un nieto que cuenta una anécdota familiar → amigos que le escuchan',w:'agotado',ok:'exhausto',d:['contento','mojado','perdido']},
+{m:'Descripción',t:'La casa de mi tía es pequeña, blanca y luminosa. Tiene un patio lleno de macetas con geranios rojos y, [[además|Adición]], un limonero que perfuma todo el jardín. Las habitaciones son estrechas; [[en cambio|Oposición]], la cocina es enorme y siempre huele a pan recién hecho.',e:'Un alumno en una redacción escolar → su profesor',w:'luminosa',ok:'clara',d:['oscura','antigua','ruidosa']},
+{m:'Descripción',t:'Cudillero es un pueblo marinero de casas de colores colgadas sobre el mar. Sus calles son empinadas y estrechas, [[pero|Oposición]] desde lo alto se contemplan unas vistas espectaculares del puerto. [[También|Adición]] destacan sus restaurantes, donde se sirve el pescado más fresco de la costa.',e:'Una oficina de turismo → turistas y visitantes',w:'empinadas',ok:'inclinadas',d:['llanas','anchas','sucias']},
+{m:'Descripción',t:'Don Julián era un hombre alto y delgado, de mirada triste y manos enormes. Hablaba poco, [[porque|Causa]] desconfiaba de casi todo el mundo; [[sin embargo|Oposición]], con los niños se volvía alegre y paciente.',e:'El narrador de una novela → los lectores de la novela',w:'desconfiaba',ok:'recelaba',d:['se reía','hablaba','dependía']},
+{m:'Descripción',t:'El nuevo patinete Volt X es ligero, plegable y resistente. Pesa solo 12 kilos, [[por lo tanto|Consecuencia]] podrás llevarlo a cualquier parte. [[Además|Adición]], su batería dura hasta 40 kilómetros y se carga en dos horas.',e:'Una empresa (publicidad) → posibles compradores',w:'resistente',ok:'sólido',d:['frágil','caro','moderno']},
+{m:'Descripción',t:'El lince ibérico es un felino de tamaño mediano, con orejas acabadas en pinceles negros y una barba característica. Su pelaje, pardo con manchas oscuras, le permite camuflarse entre los matorrales. [[Además|Adición]], tiene unas patas largas y potentes; [[por eso|Consecuencia]] es un cazador muy ágil.',e:'Un libro de Ciencias Naturales → estudiantes',w:'ágil',ok:'ligero',d:['torpe','grande','lento']},
+{m:'Diálogo',t:'—¿Has terminado el trabajo de Historia?\n—Todavía no, [[porque|Causa]] me faltan las fotos.\n—[[Pues|Consecuencia]] date prisa, que se entrega mañana.\n—Ya lo sé, [[pero|Oposición]] hoy tengo entreno.',e:'Dos compañeros de clase → el otro compañero (registro coloquial)',w:'entrega',ok:'presenta',d:['compra','borra','olvida']},
+{m:'Diálogo',t:'—¿Cuándo empezó a escribir?\n—Desde niña. [[En primer lugar|Orden]], escribía cuentos para mis hermanos; [[después|Orden]], publiqué en la revista del instituto.\n—¿Y qué consejo daría a los jóvenes?\n—Que lean mucho, [[ya que|Causa]] leer es la mejor escuela del escritor.',e:'Una periodista y una escritora (entrevista) → los lectores de la revista',w:'consejo',ok:'recomendación',d:['crítica','pregunta','premio']},
+{m:'Diálogo',t:'—Buenos días, ¿tienen estas zapatillas en la talla 42?\n—Lo siento, [[pero|Oposición]] solo nos quedan en la 41. [[Sin embargo|Oposición]], mañana nos llega un pedido.\n—Perfecto, [[entonces|Consecuencia]] vuelvo mañana.',e:'Un cliente y una dependienta → el uno al otro',w:'pedido',ok:'encargo',d:['regalo','descuento','cliente']},
+{m:'Diálogo',t:'—Mamá, ¿puedo quedarme a dormir en casa de Leo?\n—Hoy no, [[porque|Causa]] mañana madrugas. [[Además|Adición]], tienes que recoger tu cuarto.\n—Vale, [[pero|Oposición]] el sábado sí, ¿no?',e:'Un hijo y su madre → el uno al otro (registro coloquial)',w:'madrugas',ok:'te levantas temprano',d:['te acuestas tarde','trabajas','viajas']},
+{m:'Diálogo',t:'—Doctora, me duele la garganta desde hace tres días.\n—Abra la boca, por favor… Tiene una infección; [[por consiguiente|Consecuencia]], le recetaré un antibiótico. [[Además|Adición]], beba mucha agua y descanse.\n—¿Puedo ir a trabajar?\n—Mejor no, [[ya que|Causa]] podría contagiar a sus compañeros.',e:'Un paciente y su doctora → el uno al otro (registro formal, usted)',w:'contagiar',ok:'transmitir la enfermedad a',d:['curar a','avisar a','molestar a']},
+{m:'Exposición',t:'La fotosíntesis es el proceso por el que las plantas fabrican su alimento a partir de la luz del sol. [[En primer lugar|Orden]], las hojas absorben dióxido de carbono y agua. [[A continuación|Orden]], gracias a la clorofila, transforman esas sustancias en glucosa y oxígeno. [[Por tanto|Consecuencia]], las plantas son imprescindibles para la vida en la Tierra.',e:'El autor de un libro de texto → estudiantes',w:'imprescindibles',ok:'indispensables',d:['peligrosas','innecesarias','abundantes']},
+{m:'Exposición',t:'El reciclaje reduce la cantidad de basura que llega a los vertederos. [[Además|Adición]], ahorra energía y materias primas, [[ya que|Causa]] fabricar con material reciclado consume menos recursos. [[No obstante|Oposición]], solo funciona si los ciudadanos separan bien los residuos.',e:'Un ayuntamiento (folleto informativo) → los ciudadanos',w:'ahorra',ok:'economiza',d:['gasta','produce','destruye']},
+{m:'Exposición',t:'El castellano nació en la Edad Media en una pequeña zona del norte de la península. [[Después|Orden]], con la Reconquista, se extendió hacia el sur. [[Más tarde|Orden]], a partir de 1492, llegó a América, [[por lo que|Consecuencia]] hoy es una de las lenguas más habladas del mundo.',e:'El autor de un manual de Lengua → estudiantes',w:'se extendió',ok:'se expandió',d:['se redujo','desapareció','se dividió']},
+{m:'Exposición',t:'El triatlón es un deporte que combina tres pruebas: natación, ciclismo y carrera a pie. Los deportistas las realizan seguidas y sin descanso, [[así que|Consecuencia]] necesitan una gran resistencia. [[Aunque|Oposición]] es una disciplina dura, cada año atrae a más aficionados.',e:'Una enciclopedia → público general',w:'resistencia',ok:'aguante',d:['velocidad','altura','suerte']},
+{m:'Exposición',t:'El cambio climático es el aumento de la temperatura media del planeta. Se produce, sobre todo, [[porque|Causa]] los gases de efecto invernadero retienen el calor en la atmósfera. [[Como consecuencia|Consecuencia]], los polos se derriten y sube el nivel del mar. [[Asimismo|Adición]], son cada vez más frecuentes las sequías y las olas de calor.',e:'Un divulgador científico → público general',w:'retienen',ok:'atrapan',d:['expulsan','enfrían','crean']},
+{m:'Argumentación',t:'Creo que el uniforme escolar debería ser obligatorio. [[En primer lugar|Orden]], evita las comparaciones por la ropa de marca. [[En segundo lugar|Orden]], ahorra tiempo cada mañana. Es cierto que limita la libertad, [[pero|Oposición]] la igualdad entre alumnos es más importante. [[Por tanto|Consecuencia]], los institutos deberían implantarlo.',e:'El autor de un artículo de opinión → los lectores (comunidad educativa)',w:'implantarlo',ok:'establecerlo',d:['prohibirlo','venderlo','olvidarlo']},
+{m:'Argumentación',t:'Muchos piensan que los videojuegos son una pérdida de tiempo. [[Sin embargo|Oposición]], varios estudios señalan que mejoran los reflejos y la capacidad de resolver problemas. [[Además|Adición]], muchos de ellos fomentan el trabajo en equipo. [[Así pues|Consecuencia]], el problema no son los videojuegos, sino su abuso.',e:'Un columnista → los lectores del periódico (padres y jóvenes)',w:'fomentan',ok:'favorecen',d:['impiden','prohíben','critican']},
+{m:'Argumentación',t:'Señor director: le escribo para quejarme del estado del parque de mi barrio. Los columpios están rotos desde hace meses y, [[además|Adición]], no hay papeleras. [[Por consiguiente|Consecuencia]], el suelo está lleno de basura. Pido al Ayuntamiento que actúe, [[puesto que|Causa]] los niños merecen un lugar seguro para jugar.',e:'Un vecino (carta al director) → el director del periódico y sus lectores',w:'merecen',ok:'son dignos de',d:['rechazan','temen','venden']},
+{m:'Argumentación',t:'¿Cansado de llegar tarde? Con la app MoviBus sabrás en cada momento cuándo llega tu autobús. [[Además|Adición]], es gratuita y muy fácil de usar. [[Así que|Consecuencia]] no lo pienses más: descárgala hoy y olvídate de esperar.',e:'Una empresa (publicidad) → usuarios del transporte público',w:'gratuita',ok:'gratis',d:['cara','lenta','nueva']},
+{m:'Argumentación',t:'Leer no debería ser una obligación, sino un placer. Cuando un libro se impone, el alumno lo asocia al aburrimiento; [[en cambio|Oposición]], cuando lo elige él mismo, disfruta y aprende. [[Por eso|Consecuencia]], los institutos deberían dejar que los alumnos escojan sus lecturas, [[ya que|Causa]] así se formarán lectores para toda la vida.',e:'Un profesor de Literatura (artículo de opinión) → los lectores, sobre todo la comunidad educativa',w:'escojan',ok:'elijan',d:['compren','rechacen','resuman']}
+];
+const EV={0: ["salió", "decidió", "subió", "descubrió", "llevaba"], 1: ["arrasó", "comenzaron", "dificultó", "tuvieron"], 2: ["despertado", "llegado", "quedado", "animado", "acabado"], 3: ["partieron", "fue", "quisieron", "avistaron", "1492"], 4: ["cruzó", "llegó", "cobró", "desaparecido", "cuenta"], 5: ["pequeña", "blanca", "luminosa", "estrechas", "enorme", "rojos"], 6: ["empinadas", "estrechas", "espectaculares", "fresco", "colores", "colgadas"], 7: ["alto", "delgado", "triste", "enormes", "alegre", "paciente"], 8: ["ligero", "plegable", "resistente", "pesa"], 9: ["mediano", "negros", "característica", "pardo", "oscuras", "largas", "potentes", "ágil"], 10: [], 11: [], 12: [], 13: [], 14: [], 15: ["proceso", "dióxido", "clorofila", "glucosa", "oxígeno", "fabrican"], 16: ["reduce", "ahorra", "consume", "vertederos", "residuos"], 17: ["lenguas", "reconquista", "1492", "habladas", "nació"], 18: ["combina", "natación", "ciclismo", "deporte", "pruebas"], 19: ["aumento", "temperatura", "efecto", "invernadero", "atmósfera", "polos"], 20: ["creo", "debería", "deberían", "importante", "cierto"], 21: ["piensan", "pérdida", "problema", "abuso", "señalan"], 22: ["quejarme", "pido", "merecen", "escribo"], 23: ["cansado", "descárgala", "olvídate", "pienses", "sabrás"], 24: ["debería", "deberían", "placer", "obligación"]};
+const WHY={'Narración':'cuenta hechos en orden con verbos de acción en pasado','Descripción':'presenta cómo es algo o alguien con muchos adjetivos','Diálogo':'reproduce un intercambio entre interlocutores en estilo directo, con guiones','Exposición':'explica información objetiva con datos y términos precisos','Argumentación':'el emisor defiende una opinión con argumentos y valoraciones'};
+const ART={'Narración':'la narración','Descripción':'la descripción','Diálogo':'el diálogo','Exposición':'la exposición','Argumentación':'la argumentación'};
+const MODTIP={'Narración':'cuenta hechos en orden, con verbos de acción en pasado, personajes, tiempo y lugar.','Descripción':'dice cómo es algo o alguien: muchos adjetivos, verbos ser/estar/tener, enumeraciones.','Diálogo':'intercambio entre interlocutores, con guiones o estilo directo y preguntas y respuestas.','Exposición':'explica información objetiva: 3.ª persona, presente, datos, definiciones, tecnicismos.','Argumentación':'defiende una opinión (tesis) con argumentos: 1.ª persona, valoraciones, conectores de causa y consecuencia.'};
+const SEV=['CI (variante de le)','Reflexivo','Recíproco','Pronominal','Dativo de interés','Pasiva refleja','Impersonal','Voz media'];
+const SEW={'CI (variante de le)':'va delante de lo/la/los/las (le lo → se lo): SN/CI.','Reflexivo':'el sujeto hace la acción sobre sí mismo.','Recíproco':'sujeto plural; se hacen la acción el uno al otro.','Pronominal':'el verbo no existe sin el pronombre; suele llevar C. Régimen.','Dativo de interés':'se puede quitar y significa lo mismo (DI).','Pasiva refleja':'no hay agente y el verbo concuerda con un SN sujeto paciente (MPR).','Impersonal':'no hay sujeto; el verbo va en 3.ª singular y no se puede pasar a plural (MSI).','Voz media':'acción involuntaria o accidental: al sujeto le pasa (MVM).'};
+const SE=[
+['Se lo dije ayer a mi madre.',0,''],['El camarero se la sirvió al cliente.',0,''],['¿Se las has devuelto ya a tus primos?',0,''],['Se lo regalaron por su cumpleaños.',0,''],['Ya se lo he explicado dos veces.',0,''],['Se los presté a Luis la semana pasada.',0,''],
+['Ana se maquilla delante del espejo.',1,'Es CD: no hay otro CD.'],['El niño se lava los dientes.',1,'Es CI: ya hay un CD ("los dientes").'],['Mi padre se afeita cada mañana.',1,'Es CD: no hay otro CD.'],['Lucía se mira en el escaparate.',1,'Es CD: no hay otro CD.'],['Pedro se puso la chaqueta.',1,'Es CI: ya hay un CD ("la chaqueta").'],['El gato se lame las patas.',1,'Es CI: ya hay un CD ("las patas").'],
+['Los dos hermanos se abrazaron en el aeropuerto.',2,'Es CD: no hay otro CD.'],['Ana y Luis se escriben mensajes todos los días.',2,'Es CI: ya hay un CD ("mensajes").'],['Los jugadores se felicitaron tras el partido.',2,'Es CD: no hay otro CD.'],['Mis vecinas se saludan cada mañana.',2,'Es CD: no hay otro CD.'],['Los novios se regalaron flores.',2,'Es CI: ya hay un CD ("flores").'],['Los dos equipos se estrecharon la mano.',2,'Es CI: ya hay un CD ("la mano").'],
+['Mi hermana se arrepintió de su decisión.',3,'"Arrepentirse de": C. Régimen.'],['El preso se fugó de la cárcel.',3,'"Fugarse" no existe sin "se".'],['Siempre se queja del ruido.',3,'"Quejarse de": C. Régimen.'],['Mi abuelo se acuerda de todo.',3,'"Acordarse de": C. Régimen.'],['Laura se atrevió a saltar desde el trampolín.',3,'"Atreverse a" no existe sin "se".'],['Los alumnos se dieron cuenta del error.',3,'"Darse cuenta de": va siempre con el pronombre.'],['Mi tía se desmayó en el concierto.',3,'"Desmayarse" se usa con el pronombre.'],
+['Mi primo se comió tres hamburguesas.',4,'Sin "se": comió tres hamburguesas.'],['Mi hermano se bebió toda la leche.',4,'Sin "se": bebió toda la leche.'],['Se leyó el libro en una tarde.',4,'Sin "se": leyó el libro en una tarde.'],['Mi hermana se vio la serie entera en un día.',4,'Sin "se": vio la serie entera.'],['El niño se terminó el puré sin protestar.',4,'Sin "se": terminó el puré.'],['Se tomó un café con calma.',4,'Sin "se": tomó un café.'],
+['Se venden pisos en el centro.',5,'Concuerda: se vende un piso / se venden pisos.'],['Se alquila apartamento en la playa.',5,'Concuerda: se alquilan apartamentos.'],['Se construyeron dos hospitales nuevos.',5,'Concuerda: se construyó un hospital.'],['Se necesitan camareros para el verano.',5,'Concuerda: se necesita un camarero.'],['Se publicaron los resultados del examen.',5,'Concuerda: se publicó el resultado.'],['Se buscan voluntarios para la carrera solidaria.',5,'Concuerda: se busca un voluntario.'],
+['Se vive bien en esta ciudad.',6,'Sin sujeto y no se puede pasar a plural.'],['Se trabaja mucho en esta empresa.',6,'Sin sujeto: *se trabajan.'],['Se habla de política en las cenas familiares.',6,'"De política" es C. Régimen, no sujeto.'],['Se busca a los culpables del robo.',6,'"A los culpables" es CD (a + persona): no concuerda.'],['Se come muy bien en ese restaurante.',6,'Sin sujeto: *se comen bien.'],['Se avisó a los vecinos del corte de agua.',6,'"A los vecinos" es CD: impersonal.'],['Se respeta a los mayores en esta casa.',6,'"A los mayores" es CD: no concuerda.'],
+['La puerta se cerró de golpe.',7,'La puerta no hace nada: le pasa.'],['El vaso se rompió al caer.',7,'Accidental: el vaso no actúa.'],['El niño se cayó del columpio.',7,'Involuntario: se cayó sin querer.'],['La ropa se secó con el sol.',7,'Le pasa a la ropa.'],['El hielo se derritió enseguida.',7,'Proceso que le ocurre al hielo.'],['El barco se hundió en la tormenta.',7,'Accidental: le pasa al barco.']
+];
+const TOP=[
+{n:'Tempus fugit',d:'El tiempo pasa muy deprisa y la vida es breve.',ej:'"cómo se pasa la vida, / cómo se viene la muerte / tan callando" (I)',kw:[['tiempo','vida'],['pasa','huye','rapid','fug','vuela','corre','breve','deprisa','prisa']]},
+{n:'Memento mori',d:'Recuerda que vas a morir: hay que tener siempre presente la muerte.',ej:'"Recuerde el alma dormida" (I)',kw:[['recuerd','acuerd','presente','consciente','olvid','record'],['muer','morir','mortal']]},
+{n:'Vita flumen',d:'La vida es como un río que desemboca en el mar, que es la muerte.',ej:'"Nuestras vidas son los ríos / que van a dar en la mar, / qu\'es el morir" (III)',kw:[['vida'],['rio','agua','corriente','fluye']]},
+{n:'Omnia mors aequat',d:'La muerte iguala a todos: ricos y pobres, reyes y campesinos.',ej:'"allegados, son iguales / los que viven por sus manos / y los ricos" (III)',kw:[['muerte','morir','mueren'],['igual','todos','ricos','pobres','nadie','cualquiera']]},
+{n:'Homo viator',d:'La vida del ser humano es un viaje o un camino.',ej:'"Este mundo es el camino / para el otro" (V)',kw:[['vida','hombre','humano','existencia','persona'],['viaje','camino','peregrin','caminante','trayecto','recorrido']]},
+{n:'Contemptus mundi',d:'Desprecio de los bienes, riquezas y placeres del mundo, porque son pasajeros.',ej:'Los lujos de la corte que se pierden (XVI, XVII)',kw:[['desprecio','despreci','rechaz','menosprecio','desprec'],['mundo','placer','riqueza','bien','material','terrenal','lujo']]},
+{n:'Ubi sunt?',d:'¿Dónde están? Se pregunta por personas y glorias del pasado que ya han desaparecido.',ej:'"¿Qué se hizo el rey don Juan?" (XVI)',kw:[['donde','que fue','que se hizo','pregunt'],['pasado','murieron','desaparec','ya no','muertos','antes','antiguo']]},
+{n:'Vanitas vanitatum',d:'Vanidad de vanidades: todo lo mundano es vano, vacío y no tiene valor.',ej:'Relacionado con el contemptus mundi',kw:[['vanidad','vano','inutil','vaci','sin valor','sin importancia']]},
+{n:'Fortuna mutabile',d:'La fortuna es cambiante: su rueda da y quita la suerte y el poder sin avisar.',ej:'La Fortuna derriba a los poderosos (1.ª parte)',kw:[['fortuna','suerte','destino'],['cambi','mudable','rueda','variable','inestable','gira']]},
+{n:'Las tres vidas',d:'Hay tres vidas: la terrenal, que se acaba; la de la fama, que perdura en el recuerdo; y la eterna, en el cielo.',ej:'"otra vida más larga / de fama tan gloriosa" (XXXV)',kw:[['terrenal','corporal','fisica','tierra','terrena'],['fama','honor','memoria','recuerdo'],['eterna','cielo','celestial','divina']]}
+];
+const deac=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain=t=>t.replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g,'$1');
+const norm=w=>w.toLowerCase().replace(/[¿?¡!,.;:«»"()]/g,'').replace(/^—/,'');
+const isEv=(k,w)=>T[k].m==='Diálogo'?w.trim().startsWith('—'):EV[k].includes(norm(w));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const GAMES=[
+{id:'mod',name:'Modalidad',n:T.length},
+{id:'con',name:'Conectores',n:T.length},
+{id:'emi',name:'Emisor y receptor',n:T.length},
+{id:'sin',name:'Sinónimos',n:T.length},
+{id:'se',name:'Valores del "se"',n:SE.length},
+{id:'top',name:'Tópicos',n:20}];
+let G='mod',tab='J',st={};
+let FAILS={};try{FAILS=JSON.parse(localStorage.getItem('mjl-fails')||'{}')||{}}catch(_){FAILS={}}
+let OKS={};try{OKS=JSON.parse(localStorage.getItem('mjl-ok')||'{}')||{}}catch(_){OKS={}}
+const TOTAL=T.length*4+SE.length+20;
+window.lenguaStats=()=>({dom:Object.values(OKS).reduce((a,v)=>a+v.length,0),ctrl:0,total:TOTAL});
+const saveF=()=>{try{localStorage.setItem('mjl-fails',JSON.stringify(FAILS));localStorage.setItem('mjl-ok',JSON.stringify(OKS))}catch(_){}window.dispatchEvent(new Event('lengua-cambio'))};
+const addF=(g,k)=>{if(OKS[g])OKS[g]=OKS[g].filter(x=>x!==k);FAILS[g]=FAILS[g]||[];if(!FAILS[g].includes(k))FAILS[g].push(k);saveF()};
+const clrF=(g,k)=>{OKS[g]=OKS[g]||[];if(!OKS[g].includes(k))OKS[g].push(k);if(FAILS[g])FAILS[g]=FAILS[g].filter(x=>x!==k);saveF()};
+const nF=g=>(FAILS[g]||[]).length;
+function start(id,only){const g=GAMES.find(x=>x.id===id);const idx=only||[...Array(g.n).keys()];st[id]={order:shuf(idx),i:0,score:0,fails:[],done:false,lock:false,extra:null,review:!!only}}
+const main=document.getElementById('main');
+function drawGames(){document.getElementById('games').innerHTML=GAMES.map(g=>`<button data-g="${g.id}" class="${g.id===G?'on':''}">${esc(g.name)}${nF(g.id)?` <span style="background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px">${nF(g.id)}</span>`:''}</button>`).join('')}
+function bar(s,g){const tot=s.order.length;return `<div class="bar"><span>${s.review?'🔁 Repaso · ':''}${g.id==='se'?'Frase':g.id==='top'?'Pregunta':'Texto'} ${Math.min(s.i+1,tot)} / ${tot}</span><div class="prog"><i style="width:${s.i/tot*100}%"></i></div><span>✔ ${s.score}</span></div>`}
+function endScreen(s){const tot=s.order.length;if(s.review)return `<div class="end"><div class="big">${s.score} / ${tot}</div><p>${nF(G)?'Te quedan <b>'+nF(G)+'</b> fallos por corregir en este juego.':'¡Has corregido todos tus fallos de este juego!'}</p><div class="nav" style="justify-content:center">${nF(G)?'<button class="go" data-act="rev">Repasar los que quedan</button>':''}<button data-act="restart">Jugar completo</button></div></div>`;return `<div class="end"><div class="big">${s.score} / ${tot}</div><p>${s.score===tot?'¡Perfecto! Esto ya lo dominas.':s.score>=tot*0.7?'¡Muy bien! Repasa los fallos y a por el 10.':'Vuelve a la teoría y repite: cada vuelta se te quedará mejor.'}</p><div class="nav" style="justify-content:center">${s.fails.length?`<button class="go" data-act="fails">Repetir los ${s.fails.length} fallos</button>`:''}<button data-act="restart">Empezar de nuevo</button></div></div>`}
+function render(){
+ drawGames();document.getElementById('tJ').className=tab==='J'?'on':'';document.getElementById('tT').className=tab==='T'?'on':'';const tf=document.getElementById('tF');tf.textContent='🔁 Repasar fallos ('+nF(G)+')';tf.className=(st[G]&&st[G].review&&tab==='J')?'on':'';
+ if(tab==='T'){main.innerHTML='<div class="th">'+document.getElementById('th-'+G).innerHTML+'</div>';return}
+ if(!st[G])start(G);const s=st[G],g=GAMES.find(x=>x.id===G);
+ if(s.i>=s.order.length){main.innerHTML=endScreen(s);return}
+ const k=s.order[s.i];let h=bar(s,g);
+ if(G==='mod'){if(!s.extra||s.extra.k!==k)s.extra={k,phase:1,found:[],err:0};
+  if(s.extra.phase===1){h+=`<p class="q">¿Qué modalidad discursiva predomina?</p><div class="txt">${esc(plain(T[k].t))}</div><div class="opts">${MODS.map((m,i)=>`<button data-a="${m}"><small style="opacity:.5">${i+1}</small> ${m}</button>`).join('')}</div>`}
+  else{const need=2;const tx=plain(T[k].t).split(/(\s+)/).map(w=>/\S/.test(w)?`<span class="tk ${s.extra.found.includes(w)?'found':''}" data-e="${esc(w)}">${esc(w)}</span>`:w).join('');
+   h+=`<p class="q">Es <span class="mk">${T[k].m}</span>. Ahora justifícalo: toca ${need} pistas del texto que lo demuestren</p><div class="txt">${tx}</div><div class="bar" style="margin:0"><span>Pistas: ${s.extra.found.length} / ${need}</span><span id="errc">Fallos: ${s.extra.err}</span></div>`;
+   if(s.extra.found.length>=need){h+=`<div class="fb show ok"><b>¡Bien justificado!</b> Así lo escribes: «La modalidad predominante es ${ART[T[k].m]}, porque ${WHY[T[k].m]}, como se ve en ${s.extra.found.map(w=>'"'+esc(T[k].m==='Diálogo'?w.replace(/[,.;:]$/,''):norm(w))+'"').join(' y ')}.»</div><div class="nav"><button class="go" id="next">Siguiente →</button></div>`;main.innerHTML=h;return}}
+ }
+ if(G==='emi'){if(!s.extra||s.extra.k!==k){const others=shuf(T.filter((x,i)=>i!==k).map(x=>x.e)).filter((e,i,a)=>a.indexOf(e)===i&&e!==T[k].e).slice(0,3);s.extra={k,opts:shuf([T[k].e,...others])}}
+  h+=`<p class="q">¿Quién es el emisor y quién el receptor?</p><div class="txt">${esc(plain(T[k].t))}</div><div class="opts" style="grid-template-columns:1fr">${s.extra.opts.map((o,i)=>`<button data-a="${esc(o)}"><small style="opacity:.5">${i+1}</small> ${esc(o)}</button>`).join('')}</div>`}
+ if(G==='sin'){if(!s.extra||s.extra.k!==k)s.extra={k,opts:shuf([T[k].ok,...T[k].d])};
+  const tx=esc(plain(T[k].t)).replace(esc(T[k].w),'<b>'+esc(T[k].w)+'</b>');
+  h+=`<p class="q">Sinónimo contextual de «${esc(T[k].w)}»</p><div class="txt">${tx}</div><div class="opts">${s.extra.opts.map((o,i)=>`<button data-a="${esc(o)}"><small style="opacity:.5">${i+1}</small> ${esc(o)}</button>`).join('')}</div>`}
+ if(G==='se'){const f=SE[k][0];const tx=esc(f).replace(/(^|\s|¿)(se|Se)(?=\s)/,'$1<b>$2</b>');
+  h+=`<p class="q">¿Qué valor tiene el «se»?</p><div class="txt" style="font-size:20px">${tx}</div><div class="opts">${SEV.map((v,i)=>`<button data-a="${esc(v)}"><small style="opacity:.5">${i+1}</small> ${esc(v)}</button>`).join('')}</div>`}
+ if(G==='top'){if(k<10){h+=`<p class="q">¿Qué tópico es? Escríbelo</p><div class="txt" style="font-size:19px">${esc(TOP[k].d)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="defi" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px;font:16px Nunito,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px" placeholder="Nombre del tópico (en latín)"><button class="go" id="chk" style="background:var(--acc);color:#fff;border-color:var(--acc)">Corregir</button></div>`}
+  else{const t=TOP[k-10];h+=`<p class="q">Define el tópico <span class="mk">${esc(t.n)}</span></p><p style="margin:0 0 8px;color:var(--soft)">Escríbelo con tus palabras, como en el examen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="defi" autocomplete="off" style="flex:1;min-width:220px;font:16px Nunito,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px" placeholder="El tópico significa que…"><button class="go" id="chk" style="background:var(--acc);color:#fff;border-color:var(--acc)">Corregir</button></div>`}}
+ if(G==='con'){if(!s.extra||s.extra.k!==k)s.extra={k,found:{},err:0,sel:null};
+  const parts=T[k].t.split(/(\[\[[^\]]+\]\])/);let ci=0;
+  const tx=parts.map(p=>{const m=p.match(/^\[\[([^|]+)\|([^\]]+)\]\]$/);if(m){const id=ci++;const f=s.extra.found[id];return `<span class="tk ${f?'found':''}" data-c="${id}">${esc(m[1])}${f?`<sup>${esc(m[2])}</sup>`:''}</span>`}
+   return p.split(/(\s+)/).map(w=>/\S/.test(w)?`<span class="tk" data-w="1">${esc(w)}</span>`:w).join('')}).join('');
+  const total=(T[k].t.match(/\[\[/g)||[]).length;s.extra.total=total;
+  h+=`<p class="q">Toca los ${total} conectores y di de qué tipo son</p><div class="picker" id="pk"><p id="pkq"></p><div class="chips">${TIPOS.map((t,i)=>`<button data-tipo="${t}"><small style="opacity:.5">${i+1}</small> ${t}</button>`).join('')}</div></div><div class="txt">${tx}</div><div class="bar" style="margin:0"><span>Encontrados: ${Object.keys(s.extra.found).length} / ${total}</span><span id="errc">Fallos: ${s.extra.err}</span></div>`}
+ h+=`<div class="fb" id="fb"></div><div class="nav"><button class="go" id="next" style="display:none">Siguiente →</button></div>`;
+ main.innerHTML=h;const di=document.getElementById('defi');if(di)di.focus();
+}
+function answer(btn,ok,okText,expl){const s=st[G];if(s.lock)return;s.lock=true;
+ main.querySelectorAll('.opts button').forEach(b=>{if(b.dataset.a===okText)b.classList.add('ok')});if(!ok)btn.classList.add('bad');
+ if(ok){s.score++;clrF(G,s.order[s.i])}else{s.fails.push(s.order[s.i]);addF(G,s.order[s.i])}
+ const fb=document.getElementById('fb');fb.className='fb show '+(ok?'ok':'bad');fb.innerHTML=(ok?'<b>¡Correcto!</b> ':'<b>No.</b> Era <b>'+esc(okText)+'</b>. ')+expl;
+ document.getElementById('next').style.display='';}
+main.addEventListener('click',e=>{
+ const b=e.target.closest('button');const s=st[G];
+ if(b&&b.dataset.act){start(G,b.dataset.act==='fails'?s.fails:b.dataset.act==='rev'?[...(FAILS[G]||[])]:null);render();return}
+ if(b&&b.id==='next'){if(b.dataset.just){s.extra.phase=2;s.lock=false;render();return}s.i++;s.lock=false;render();return}
+ if(G==='top'&&b&&b.id==='chk'&&s.order[s.i]<10){if(s.lock)return;const k=s.order[s.i],t=TOP[k],v=document.getElementById('defi').value.trim();const fb=document.getElementById('fb');
+  if(v.length<3){fb.className='fb show bad';fb.innerHTML='Escribe el nombre del tópico primero.';return}
+  const cl=x=>deac(x).replace(/[^a-z ]/g,'').replace(/^las /,'').replace(/\s+/g,' ').trim();
+  const lev=(a,c)=>{const d=[...Array(c.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=c.length;j++){const t2=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===c[j-1]?0:1));p=t2}}return d[c.length]};
+  const dist=lev(cl(v),cl(t.n));s.lock=true;b.disabled=true;
+  if(dist===0){s.score++;clrF(G,k);fb.className='fb show ok';fb.innerHTML='<b>¡Correcto!</b> '+esc(t.n)+'. Ejemplo: '+esc(t.ej)}
+  else if(dist<=2){s.score++;clrF(G,k);fb.className='fb show ok';fb.innerHTML='<b>¡Correcto!</b> Ojo a cómo se escribe: <b>'+esc(t.n)+'</b>. Ejemplo: '+esc(t.ej)}
+  else{s.fails.push(k);addF(G,k);fb.className='fb show bad';fb.innerHTML='<b>No.</b> Era <b>'+esc(t.n)+'</b>. Ejemplo: '+esc(t.ej)}
+  document.getElementById('next').style.display='';return}
+ if(G==='top'&&b&&b.id==='chk'){if(s.lock)return;const k=s.order[s.i],t=TOP[k-10],v=document.getElementById('defi').value.trim();const fb=document.getElementById('fb');
+  if(v.length<4){fb.className='fb show bad';fb.innerHTML='Escribe una definición primero.';return}
+  const tx=deac(v);const miss=t.kw.filter(g=>!g.some(w=>tx.includes(deac(w))));s.lock=true;b.disabled=true;
+  if(!miss.length){s.score++;clrF(G,k);fb.className='fb show ok';fb.innerHTML='<b>¡Correcto!</b> Definición modelo: '+esc(t.d)+'<br>Ejemplo: '+esc(t.ej)}
+  else{s.fails.push(k);addF(G,k);fb.className='fb show bad';fb.innerHTML='<b>Te falta alguna idea clave.</b> Definición modelo: '+esc(t.d)+'<br>Ejemplo: '+esc(t.ej)+'<div class="nav" style="justify-content:flex-start"><button id="selfok">Lo he dicho igual con otras palabras ✔</button></div>'}
+  document.getElementById('next').style.display='';return}
+ if(G==='top'&&b&&b.id==='selfok'){s.score++;clrF(G,s.order[s.i]);s.fails.pop();b.parentNode.innerHTML='<b>Marcado como correcto.</b>';return}
+ if(G==='mod'&&s.extra&&s.extra.phase===2){const tk=e.target.closest('.tk');if(!tk)return;const k=s.order[s.i],w=tk.dataset.e;if(s.extra.found.includes(w))return;
+  if(isEv(k,w)){s.extra.found.push(w);render()}else{s.extra.err++;tk.classList.remove('miss');void tk.offsetWidth;tk.classList.add('miss');document.getElementById('errc').textContent='Fallos: '+s.extra.err;const fb=document.getElementById('fb');fb.className='fb show bad';fb.innerHTML='«'+esc(w)+'» no demuestra '+ART[T[k].m]+'. Busca palabras que '+WHY[T[k].m]+'.'}
+  return}
+ if(G==='con'){const k=s.order[s.i];if(s.lock)return;
+  const tk=e.target.closest('.tk');
+  if(tk&&tk.dataset.w){tk.classList.remove('miss');void tk.offsetWidth;tk.classList.add('miss');s.extra.err++;document.getElementById('errc').textContent='Fallos: '+s.extra.err;const fb=document.getElementById('fb');fb.className='fb show bad';fb.innerHTML='<b>«'+esc(tk.textContent)+'»</b> no es un conector. Busca palabras que <b>unan</b> ideas: además, pero, porque, por tanto, después…';return}
+  if(tk&&tk.dataset.c!==undefined&&!s.extra.found[tk.dataset.c]){s.extra.sel=+tk.dataset.c;document.getElementById('pk').classList.add('show');document.getElementById('pkq').textContent='¿De qué tipo es «'+tk.textContent+'»?';return}
+  if(b&&b.dataset.tipo&&s.extra.sel!==null){const cons=[...T[k].t.matchAll(/\[\[([^|]+)\|([^\]]+)\]\]/g)];const c=cons[s.extra.sel];
+   const fb=document.getElementById('fb');
+   if(b.dataset.tipo===c[2]){s.extra.found[s.extra.sel]=1;s.extra.sel=null;
+    if(Object.keys(s.extra.found).length===s.extra.total){const perfect=s.extra.err===0;if(perfect){s.score++;clrF(G,k)}else{s.fails.push(k);addF(G,k)}s.lock=true;render();const f2=document.getElementById('fb');f2.className='fb show '+(perfect?'ok':'bad');f2.innerHTML=perfect?'<b>¡Perfecto!</b> Todos los conectores, sin fallos.':'<b>Completado</b> con '+s.extra.err+' fallo(s). Lo repetirás en "fallos".';document.getElementById('next').style.display='';document.getElementById('pk').classList.remove('show')}
+    else{render()}}
+   else{s.extra.err++;document.getElementById('errc').textContent='Fallos: '+s.extra.err;b.classList.add('bad');fb.className='fb show bad';fb.innerHTML='No es de <b>'+esc(b.dataset.tipo)+'</b>. Piensa: ¿suma, contrapone, da el motivo, da el resultado u ordena?'}
+  }
+  return}
+ if(!b||b.dataset.a===undefined)return;const k=s.order[s.i];
+ if(G==='mod'){answer(b,b.dataset.a===T[k].m,T[k].m,ART[T[k].m].replace(/^./,c=>c.toUpperCase())+' '+MODTIP[T[k].m]);const nx=document.getElementById('next');nx.textContent='Justificar →';nx.dataset.just='1';}
+ if(G==='emi')answer(b,b.dataset.a===T[k].e,T[k].e,'Fíjate en el tipo de texto, en el registro (formal o coloquial) y en a quién se dirige.');
+ if(G==='sin')answer(b,b.dataset.a===T[k].ok,T[k].ok,'Comprueba sustituyéndolo en la frase: tiene que mantener el sentido y la categoría gramatical.');
+ if(G==='top'&&k<10){answer(b,b.dataset.a===TOP[k].n,TOP[k].n,'<b>'+esc(TOP[k].n)+'</b>: '+esc(TOP[k].d)+' Ej.: '+esc(TOP[k].ej));return}
+ if(G==='se'){const v=SEV[SE[k][1]];answer(b,b.dataset.a===v,v,'<b>'+esc(v)+'</b>: '+SEW[v]+' '+esc(SE[k][2]))}
+});
+document.getElementById('games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G=b.dataset.g;tab='J';try{localStorage.setItem('mjl-g',G)}catch(_){};render()});
+document.getElementById('tJ').onclick=()=>{tab='J';if(st[G]&&st[G].review)start(G);render()};
+document.getElementById('tF').onclick=()=>{tab='J';if(!nF(G)){main.innerHTML='<div class="end"><div class="big">0</div><p>No tienes fallos guardados en este juego. ¡Juega y, si fallas algo, lo podrás repasar aquí!</p></div>';return}start(G,[...FAILS[G]]);render()};document.getElementById('tT').onclick=()=>{tab='T';render()};
+document.addEventListener('keydown',e=>{if(e.target.id==='defi'&&e.key==='Enter'){e.preventDefault();const c=document.getElementById('chk');if(c&&!c.disabled)c.click();else{const n=document.getElementById('next');if(n&&n.offsetParent)n.click()}return}
+ if(e.target.closest('input,textarea'))return;
+ if(e.key==='Enter'){const n=document.getElementById('next');if(n&&n.offsetParent){e.preventDefault();n.click()}return}
+ const d=parseInt(e.key,10);if(d>=1&&d<=9){const pk=document.getElementById('pk');const list=pk&&pk.classList.contains('show')?pk.querySelectorAll('button'):main.querySelectorAll('.opts button');if(list[d-1]){e.preventDefault();list[d-1].click()}}});
+try{const g=localStorage.getItem('mjl-g');if(g&&GAMES.some(x=>x.id===g))G=g}catch(_){}
+render();
+}
+</script>
+
+<template id="th-mod"><h3>La modalidad discursiva</h3>
+<table class="stack"><thead><tr><th>Modalidad</th><th>Qué hace</th><th>Cómo se reconoce</th></tr></thead><tbody>
+<tr><td>Narración</td><td>Relata acciones de personajes en un tiempo y un lugar</td><td>Verbos de acción en <span class="mk">pasado</span>, fechas, personajes</td></tr>
+<tr><td>Descripción</td><td>Representa cómo son seres, objetos o lugares</td><td><span class="mk">Adjetivos</span>, verbos ser/estar/tener, enumeraciones</td></tr>
+<tr><td>Diálogo</td><td>Intercambio de información entre interlocutores</td><td>Guiones o comillas, <span class="mk">estilo directo</span>, preguntas y respuestas</td></tr>
+<tr><td>Exposición</td><td>Explica información <b>objetiva</b> con claridad</td><td>3.ª persona, presente, <span class="mk">datos</span>, definiciones, tecnicismos</td></tr>
+<tr><td>Argumentación</td><td>Defiende una <b>tesis</b> con argumentos</td><td>1.ª persona, <span class="mk">opiniones</span>, valoraciones, causa y consecuencia</td></tr>
+</tbody></table>
+<div class="tip">Los textos suelen ser <b>mixtos</b>: en el examen di la que <b>predomina</b>, justifícala con <b>ejemplos y su línea</b> y nombra la secundaria si aparece.</div>
+<h3>Exposición vs. argumentación</h3>
+<table class="stack"><thead><tr><th></th><th>Exposición</th><th>Argumentación</th></tr></thead><tbody>
+<tr><td>Finalidad</td><td>Explicar con claridad</td><td>Convencer razonadamente</td></tr>
+<tr><td>Parte de</td><td>Un tema o pregunta</td><td>Una tesis debatible</td></tr>
+<tr><td>Desarrollo</td><td>Datos, definiciones, ejemplos</td><td>Argumentos, pruebas, refutación</td></tr>
+<tr><td>Tono</td><td>Objetivo e informativo</td><td>Valorativo, pero riguroso</td></tr>
+<tr><td>Cierre</td><td>Síntesis</td><td>Conclusión que reafirma la tesis</td></tr>
+</tbody></table></template>
+
+<template id="th-con"><h3>Conectores o marcadores del discurso</h3>
+<p>Indican la relación entre enunciados. En el examen: <span class="mk">conector + (línea) + tipo + qué une</span>, y de <b>tres tipos distintos</b>.</p>
+<table class="stack"><thead><tr><th>Tipo</th><th>Conectores</th><th>Qué relación establecen</th></tr></thead><tbody>
+<tr><td>Adición</td><td>además, incluso, aparte, también, asimismo</td><td>Suman una idea nueva a la anterior</td></tr>
+<tr><td>Oposición</td><td>pero, sin embargo, en cambio, no obstante, aun así, aunque</td><td>Contraponen dos ideas</td></tr>
+<tr><td>Causa</td><td>porque, ya que, puesto que, a causa de</td><td>Introducen el motivo de algo</td></tr>
+<tr><td>Consecuencia</td><td>por tanto, por consiguiente, así que, por eso, por lo que</td><td>Introducen el resultado de lo anterior</td></tr>
+<tr><td>Orden</td><td>en primer lugar, después, a continuación, finalmente</td><td>Organizan las partes del texto</td></tr>
+</tbody></table>
+<div class="tip"><b>Ejemplo de respuesta:</b> «"a causa de" (l. 5): conector de causa; introduce el motivo por el que la trabajadora ingresó en el hospital, un accidente.»</div></template>
+
+<template id="th-emi"><h3>Emisor y receptor</h3>
+<ul><li><b>Emisor:</b> quién escribe (la firma, el autor) y en calidad de qué: periodista, científico, profesor, empresa…</li>
+<li><b>Receptor:</b> a quién se dirige: lectores del periódico, público general, especialistas, estudiantes, consumidores…</li>
+<li><b>Justifica siempre con el texto:</b> tipo de texto, <span class="mk">registro</span> (formal o coloquial), tú/usted, firma, tecnicismos, 1.ª persona…</li></ul>
+<h3>El esquema de la comunicación (Jakobson)</h3>
+<p>Emisor → mensaje → receptor, a través de un <b>canal</b>, con un <b>código</b> y dentro de un <b>contexto</b> (inmediato: lugar y fecha; mediato: circunstancias históricas, sociales o ideológicas).</p>
+<div class="tip"><b>Ejemplo de respuesta:</b> «El emisor es Raquel Devis, la periodista que firma la noticia. El receptor son los lectores del periódico, un público general adulto. Lo justifica que es un texto periodístico, en registro formal y con léxico jurídico.»</div></template>
+
+<template id="th-sin"><h3>Sinónimos contextuales</h3>
+<p>Un <b>sinónimo contextual</b> es una palabra que puede sustituir a la del texto <span class="mk">en esa frase</span> sin cambiar el sentido. No hay sinónimos absolutos: la elección depende del contexto y del registro.</p>
+<ul><li>Misma <b>categoría gramatical</b>: verbo por verbo, adjetivo por adjetivo.</li><li><b>Pruébalo</b>: vuelve a leer la frase con tu sinónimo.</li></ul>
+<h3>Tipos de sinonimia</h3>
+<table class="stack"><thead><tr><th>Tipo</th><th>Ejemplo</th></tr></thead><tbody>
+<tr><td>Conceptual</td><td>auto / coche</td></tr><tr><td>Referencial</td><td>autor del Quijote / manco de Lepanto</td></tr><tr><td>Contextual</td><td>trabajo pesado / latoso</td></tr><tr><td>De connotación</td><td>delantero monstruo / fenómeno</td></tr></tbody></table></template>
+
+<template id="th-se"><h3>Los valores del "se"</h3>
+<table class="stack"><thead><tr><th>Valor</th><th>Cómo reconocerlo</th><th>En el cajón</th></tr></thead><tbody>
+<tr><td>CI (variante de le)</td><td>Delante de lo/la/los/las (le lo → se lo)</td><td>SN/CI</td></tr>
+<tr><td>Reflexivo</td><td>El sujeto hace la acción sobre sí mismo. Si hay otro CD → CI; si no → CD</td><td>SN/CD o SN/CI</td></tr>
+<tr><td>Recíproco</td><td>Sujeto plural; el uno al otro</td><td>SN/CD o SN/CI</td></tr>
+<tr><td>Pronominal</td><td>El verbo no existe sin el pronombre (quejarse, fugarse); suele llevar C. Régimen</td><td>parte del verbo</td></tr>
+<tr><td>Dativo de interés</td><td>Se puede quitar sin cambiar el significado</td><td>DI</td></tr>
+<tr><td>Pasiva refleja</td><td>Sin agente; el verbo concuerda con el SN sujeto paciente</td><td>MPR</td></tr>
+<tr><td>Impersonal</td><td>Sin sujeto; 3.ª singular, no se puede pasar a plural; a veces "a + persona" (CD)</td><td>MSI</td></tr>
+<tr><td>Voz media</td><td>Acción involuntaria o accidental: al sujeto le pasa</td><td>MVM</td></tr>
+</tbody></table>
+<h3>El test, en este orden</h3>
+<ol><li>¿Va delante de lo/la? → <span class="mk">CI</span></li><li>¿Se puede quitar sin cambiar nada? → <span class="mk">DI</span></li><li>¿El verbo existe sin "se"? No → <span class="mk">pronominal</span></li><li>¿Hay un sujeto que lo hace? Sobre sí mismo → <span class="mk">reflexivo</span>; el uno al otro → <span class="mk">recíproco</span>; le pasa sin querer → <span class="mk">voz media</span></li><li>¿No hay agente? El verbo concuerda con un SN → <span class="mk">pasiva refleja</span>; no concuerda → <span class="mk">impersonal</span></li></ol></template>
+<template id="th-top"><h3>Los tópicos de las Coplas</h3>
+<p>Un <b>tópico</b> es una idea o un tema que se repite en la literatura desde la Antigüedad, con nombre latino. En el examen, <span class="mk">el tópico no es el tema</span>: «El tema es la muerte y el tópico que utiliza es <i>vita flumen</i>».</p>
+<table class="stack"><thead><tr><th>Tópico</th><th>Definición</th><th>En las Coplas</th></tr></thead><tbody>
+<tr><td>Tempus fugit</td><td>El tiempo pasa muy deprisa y la vida es breve</td><td>"cómo se pasa la vida" (I)</td></tr>
+<tr><td>Memento mori</td><td>Recuerda que vas a morir</td><td>"Recuerde el alma dormida" (I)</td></tr>
+<tr><td>Vita flumen</td><td>La vida es un río que va al mar, la muerte</td><td>"Nuestras vidas son los ríos" (III)</td></tr>
+<tr><td>Omnia mors aequat</td><td>La muerte iguala a todos</td><td>"son iguales / los que viven por sus manos / y los ricos" (III)</td></tr>
+<tr><td>Homo viator</td><td>La vida es un viaje o camino</td><td>"Este mundo es el camino" (V)</td></tr>
+<tr><td>Contemptus mundi</td><td>Desprecio de los bienes y placeres del mundo</td><td>Los lujos de la corte (XVI, XVII)</td></tr>
+<tr><td>Ubi sunt?</td><td>¿Dónde están los que ya murieron?</td><td>"¿Qué se hizo el rey don Juan?" (XVI)</td></tr>
+<tr><td>Vanitas vanitatum</td><td>Vanidad de vanidades: lo mundano es vano</td><td>Unido al contemptus mundi</td></tr>
+<tr><td>Fortuna mutabile</td><td>La rueda de la fortuna cambia la suerte</td><td>La Fortuna derriba a los poderosos</td></tr>
+<tr><td>Las tres vidas</td><td>Terrenal (se acaba), de la fama (perdura) y eterna (en el cielo)</td><td>"de fama tan gloriosa" (XXXV) · "su memoria" (XL)</td></tr>
+</tbody></table>
+<div class="tip">Al definir, no hace falta la frase exacta: basta con que estén las <b>ideas clave</b> (por ejemplo, en <i>vita flumen</i>: vida + río + mar/muerte).</div></template>
+<script>document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a.vback1");if(!a)return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});</script>
+<script type="module">
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795983614";
+exigirCuenta();
+import { iniciarLateral } from "../shared/lateral.js?v=1795983614";
+copiaEnLaNube("lengua", () => ["mjl-fails", "mjl-ok", "mjl-g"]);
+let ult = "", t = null;
+function enviar() { const s = window.lenguaStats(), k = s.dom + "/" + s.total; if (k === ult) return; ult = k; guardarProgreso("lengua", s.dom, s.total); }
+window.addEventListener("lengua-cambio", enviar);
+alCambiarSesion(u => { clearInterval(t); if (u) { ult = ""; enviar(); t = setInterval(enviar, 8000); } });
+iniciarLateral({ recurso: "p-len-minijuegos", stats: () => window.lenguaStats() });
+</script>
+</body>
+</html>
