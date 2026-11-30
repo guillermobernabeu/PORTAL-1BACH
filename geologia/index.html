@@ -601,7 +601,26 @@ TABLA.map(([e,gen,rows])=>{const ink=INK[e];return`<div class="eb" style="backgr
 <p><b>* Rudistas (Cretácico):</b> su principal utilidad es reconocer determinados ambientes y asociaciones fósiles, además de contribuir a la datación cuando se identifican taxones concretos.</p>
 <p><b>Dinosaurios</b>: cualquier resto de dinosaurio (huesos, huellas, huevos) es del Mesozoico, del Triásico al Cretácico.</p>
 <p><b>Industria lítica</b> = herramientas de piedra hechas por homínidos, como puntas de flecha de sílex, hachas (bifaces), raspadores o lascas. Las pinturas rupestres también son restos humanos. Si te sale cualquiera de ellas: Cenozoico (en concreto, Cuaternario).</p>
-<p><b>Cómo estudiarlo:</b> primero las 3 eras por su color; luego el orden de los periodos (oscuro abajo = antiguo); después tapa la columna de fósiles e intenta decirlos de memoria, y remata con el juego.</p></div>`;
+<p><b>Cómo estudiarlo:</b> primero las 3 eras por su color; luego el orden de los periodos (oscuro abajo = antiguo); después tapa la columna de fósiles e intenta decirlos de memoria, y remata con el juego.</p></div>
+<h2 style="margin-top:28px">Tipos de falla</h2><p class="sub">Una falla corta y desplaza los estratos, rompiéndolos (en un pliegue se deforman sin romperse).</p><svg viewBox="0 0 680 290" style="width:100%;height:auto;display:block;margin:6px 0 10px" role="img" aria-label="Falla normal y falla inversa" font-family="Atkinson Hyperlegible,Arial,sans-serif"><defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+<text x="30" y="30" font-size="17" font-weight="700" fill="#1f3a93">Falla normal</text>
+<polygon points="30,80 205,80 175,140 30,140" fill="#B5D4F4" stroke="#444" stroke-width=".6"/><polygon points="30,140 175,140 145,200 30,200" fill="#FAC775" stroke="#444" stroke-width=".6"/><polygon points="30,200 145,200 130,230 30,230" fill="#F4C0D1" stroke="#444" stroke-width=".6"/>
+<polygon points="220,50 320,50 320,110 190,110" fill="#B5D4F4" stroke="#444" stroke-width=".6"/><polygon points="190,110 320,110 320,170 160,170" fill="#FAC775" stroke="#444" stroke-width=".6"/><polygon points="160,170 320,170 320,230 130,230" fill="#F4C0D1" stroke="#444" stroke-width=".6"/>
+<line x1="220" y1="50" x2="130" y2="230" stroke="#222" stroke-width="2.5"/><line x1="172" y1="100" x2="155" y2="134" stroke="#c0182f" stroke-width="2.2" marker-end="url(#fa)"/>
+<text x="45" y="175" font-size="13" fill="#633806">Hundido</text><text x="245" y="145" font-size="13" fill="#633806">Levantado</text>
+<line x1="110" y1="248" x2="55" y2="248" stroke="#777" stroke-width="1.5" marker-end="url(#fa)"/><line x1="240" y1="248" x2="295" y2="248" stroke="#777" stroke-width="1.5" marker-end="url(#fa)"/><text x="175" y="252" text-anchor="middle" font-size="13" fill="#444">distensión</text>
+<text x="30" y="278" font-size="13" fill="#444">El bloque de encima del plano baja</text>
+<text x="360" y="30" font-size="17" font-weight="700" fill="#1f3a93">Falla inversa</text>
+<polygon points="360,80 465,80 495,140 360,140" fill="#B5D4F4" stroke="#444" stroke-width=".6"/><polygon points="360,140 495,140 525,200 360,200" fill="#FAC775" stroke="#444" stroke-width=".6"/><polygon points="360,200 525,200 540,230 360,230" fill="#F4C0D1" stroke="#444" stroke-width=".6"/>
+<polygon points="450,50 650,50 650,110 480,110" fill="#B5D4F4" stroke="#444" stroke-width=".6"/><polygon points="480,110 650,110 650,170 510,170" fill="#FAC775" stroke="#444" stroke-width=".6"/><polygon points="510,170 650,170 650,230 540,230" fill="#F4C0D1" stroke="#444" stroke-width=".6"/>
+<line x1="450" y1="50" x2="540" y2="230" stroke="#222" stroke-width="2.5"/><line x1="530" y1="150" x2="513" y2="116" stroke="#c0182f" stroke-width="2.2" marker-end="url(#fa)"/>
+<text x="372" y="175" font-size="13" fill="#633806">Hundido</text><text x="570" y="145" font-size="13" fill="#633806">Levantado</text>
+<line x1="365" y1="248" x2="420" y2="248" stroke="#777" stroke-width="1.5" marker-end="url(#fa)"/><line x1="645" y1="248" x2="590" y2="248" stroke="#777" stroke-width="1.5" marker-end="url(#fa)"/><text x="505" y="252" text-anchor="middle" font-size="13" fill="#444">compresión</text>
+<text x="360" y="278" font-size="13" fill="#444">El bloque de encima del plano sube</text></svg>
+<div class="notes"><p><b>Falla normal</b>: por <b>distensión</b> (fuerzas que estiran). El bloque que queda encima del plano de falla <b>baja</b> (labio hundido).</p>
+<p><b>Falla inversa</b>: por <b>compresión</b> (fuerzas que aprietan). El bloque que queda encima del plano <b>sube</b> y monta sobre el otro; el plano se apoya sobre el labio hundido.</p>
+<p><b>Cómo verlo en un corte</b>: 1) busca el plano de falla (línea gruesa inclinada); 2) mira qué bloque queda encima del plano (hacia donde se inclina); 3) sigue un mismo estrato de un lado al otro: si en el bloque de encima está más bajo, es normal; si está más alto, es inversa.</p>
+<p><b>En la historia geológica</b>: la falla es posterior a todos los estratos que corta y anterior a los que no corta. Si encima hay estratos sin romper, antes hubo erosión.</p></div>`;
 let G;
 const KEY="fosiles-progreso-v1";
 const ck=c=>c[0]+"|"+(c[3]?c[3].join("/"):"");
@@ -774,9 +793,9 @@ const desdeHash=()=>{const h=location.hash.slice(1).replace("discontinuidades","
 </script>
 <script>document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a.vback1");if(!a)return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});</script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1795983614";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796031641";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1795983614";
+import { iniciarLateral } from "../shared/lateral.js?v=1796031641";
 copiaEnLaNube("fosiles", () => ["fosiles-progreso-v1", "fosiles-partida-v1", "fosiles-resp", "disc-progreso-v1", "disc-partida-v1"]);
 let ult = "", t = null;
 function enviar() { const s = window.fosilesStats(), k = s.dom + "/" + s.total; if (k === ult) return; ult = k; guardarProgreso("fosiles", s.dom, s.total); }
