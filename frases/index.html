@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idioms en frases · 1.º Bachillerato</title>
+<style>
+:root{--bg:#f2f4f7;--paper:#fff;--ink:#17202b;--ink2:#5f6b7a;--rule:#dde3ea;--acc:#2156c9;--acc2:#e8efff;--ok:#1b7a3d;--okbg:#e4f5ea;--ko:#c0352b;--kobg:#fde8e6;--warn:#8a5a00;--warnbg:#fff3d6;--gold:#b7791f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;--acc2:#1b2a4a;--okbg:#14301f;--ok:#6fd394;--kobg:#3a1c1a;--ko:#ff8a7f;--warnbg:#3a2f12;--warn:#f5d38a;--gold:#f0c060;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;--acc2:#1b2a4a;--okbg:#14301f;--ok:#6fd394;--kobg:#3a1c1a;--ko:#ff8a7f;--warnbg:#3a2f12;--warn:#f5d38a;--gold:#f0c060;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+[hidden]{display:none!important}
+.claude{position:fixed;top:14px;left:56px;z-index:9;font:600 12px/1 system-ui;padding:5px 11px;border:1.5px solid #c3132b;color:#c3132b;border-radius:999px;background:var(--paper)}
+a.back{color:var(--acc);font-weight:700;text-decoration:none}
+#start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center}
+#start h1{margin:0;font-size:clamp(30px,7vw,52px);letter-spacing:-.02em}#start p{margin:0;color:var(--ink2);max-width:440px}
+.go{font:700 20px/1 system-ui;padding:15px 44px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:62px 16px 60px}
+header h1{margin:0;font-size:26px;letter-spacing:-.01em}header h1 small{display:block;font-size:13px;color:var(--ink2);font-weight:600}
+.tabs,.filt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tabs{margin:14px 0 10px}.filt{margin-bottom:10px}
+.filt .lb{font:700 11.5px system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-right:2px}
+.tabs button,.chip{font:600 14px/1 system-ui;padding:9px 13px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip{padding:7px 11px;font-size:13px}
+.tabs button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:20px 18px}
+.dominio{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;margin:0 0 12px;padding:14px 16px}
+.dominio .t{font-size:14px;color:var(--ink2)}.dominio .t b{color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.pts-v{grid-row:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:var(--ink);color:var(--bg)}
+.pts-v b{font:800 26px/1 system-ui}.pts-v span{font:700 10.5px system-ui;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.ronda-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.ronda-t span{color:var(--ink2);font-weight:700}
+.ronda-t .rb{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}.ronda-t .rb i{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;font:700 11px/1 system-ui;text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:6px;background:var(--acc2);color:var(--acc)}
+.ask{font-size:14px;color:var(--ink2);margin:12px 0 4px}
+.prompt{font-size:clamp(22px,5vw,30px);font-weight:800;margin:0 0 14px;line-height:1.25;text-wrap:balance}
+.inp{display:flex;gap:8px}.inp input{flex:1;min-width:0;height:50px;border:2px solid var(--rule);border-radius:12px;padding:0 14px;font:600 18px system-ui;background:var(--paper);color:var(--ink)}
+.inp input:focus{outline:none;border-color:var(--acc)}.inp input.ok{border-color:var(--ok);background:var(--okbg)}.inp input.ko{border-color:var(--ko);background:var(--kobg)}
+.btn{height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 15px system-ui;cursor:pointer}
+.btn.sec{background:var(--paper);color:var(--ink);border:1.5px solid var(--rule)}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font:600 16px/1.35 system-ui;padding:13px 14px;border-radius:12px;border:2px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--acc)}
+.opts button.ok{border-color:var(--ok);background:var(--okbg)}.opts button.ko{border-color:var(--ko);background:var(--kobg)}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:15px}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.ko{background:var(--kobg);color:var(--ko)}.fb.casi{background:var(--warnbg);color:var(--warn)}
+.fb b{color:inherit}.fb .ej{display:block;margin-top:6px;color:var(--ink2);font-style:italic}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lnk{background:none;border:0;color:var(--acc);font:700 14px system-ui;cursor:pointer;padding:6px 0}
+.pista{margin-top:8px;font-size:14px;color:var(--ink2)}
+.fin h2{margin:0 0 6px;font-size:26px}.fin p{margin:4px 0;color:var(--ink2)}.fin .big{font:800 44px/1 system-ui;color:var(--ink);margin:6px 0}
+.fin .mas{color:var(--ok);font-weight:800}
+.lista{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px}
+.row .en{font-weight:800}.row .es{color:var(--ink2);font-size:14.5px}.row .ex{grid-column:1/-1;font-size:13.5px;color:var(--ink2);font-style:italic}
+.dots{display:flex;gap:10px;font:700 12px system-ui;color:var(--ink2)}.dots span{display:flex;align-items:center;gap:4px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}.dots i.m{background:var(--gold)}.dots i.d{background:var(--ok)}
+.nota{font-size:12.5px;color:var(--ink2);margin:0 0 8px}
+@media (max-width:480px){.dominio{grid-template-columns:1fr}.pts-v{grid-row:auto;flex-direction:row;gap:6px;width:auto;height:auto;border-radius:12px;padding:6px 12px;justify-self:start}.row{grid-template-columns:1fr}}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.sw a{font:700 13px/1 system-ui;padding:8px 12px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-decoration:none}.sw a[aria-current]{background:var(--acc);border-color:var(--acc);color:#fff}
+#start .sw{justify-content:center;margin:0}
+.prompt.def{font-size:clamp(17px,3.6vw,21px);font-weight:600;line-height:1.45}
+.num{display:inline-block;min-width:26px;font:800 13px/1 system-ui;color:var(--ink2)}
+.claves{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:14px}.claves span.ok{color:var(--ok)}.claves span.no{color:var(--ko)}
+.oficial{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--acc2);font-size:15px;line-height:1.45;color:var(--ink)}
+.opts button.dfo{font-size:14.5px;font-weight:500}
+.row .df{grid-column:1/-1;font-size:14.5px;line-height:1.45}.row .en{font-size:17px}
+.tapado{filter:blur(6px);cursor:pointer;user-select:none}
+.frase{font-size:clamp(19px,4.4vw,24px);font-weight:700;line-height:1.45;margin:0 0 14px}.frase .gap{display:inline-block;min-width:90px;border-bottom:3px solid var(--acc);color:var(--acc)}
+</style></head><body>
+<span class="claude" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
+<section id="start"><a href="../" class="back vback1" style="position:fixed;top:56px;left:12px">← Volver</a>
+<nav class="sw"><a href="../idioms/">🗣️ Idioms</a><a href="../frases/" aria-current="page">🧩 Idioms en frases</a><a href="../weather/">🌦️ Weather definitions</a></nav>
+<h1>Idioms en frases</h1><p>Como en el examen: lee la frase y escribe en el hueco el idiom que falta. 30 frases; siempre te salen nuevas y las falladas las repasas aparte.</p><button class="go" id="go" type="button">Empezar</button></section>
+<div class="wrap" id="app" hidden>
+<header><p style="margin:0 0 6px"><a href="../" class="back vback1">← Volver</a></p>
+<nav class="sw"><a href="../idioms/">🗣️ Idioms</a><a href="../frases/" aria-current="page">🧩 Idioms en frases</a><a href="../weather/">🌦️ Weather definitions</a></nav>
+<h1><small>Inglés · 1.º Bachillerato</small>Idioms en frases</h1></header>
+<div class="tabs" id="tabs"><button type="button" data-tab="jugar" aria-pressed="true">🎮 Jugar</button><button type="button" data-tab="lista" aria-pressed="false">📋 Las 30 frases</button></div>
+<div class="card dominio" id="dominio"></div>
+<main id="main"></main>
+</div>
+<script src="../idioms/datos.js?v=1796117896"></script>
+<script src="datos.js?v=1796117896"></script>
+<script>
+const TOTAL = FRASES.length, KEY = "frases_v1", RONDA = 10;
+const IDI = Object.fromEntries(IDIOMS.map(i => [i.id, i]));
+function cargar() { try { const o = JSON.parse(localStorage.getItem(KEY) || "{}"); return { s: o.s || {}, modo: o.modo || "nuevas", tipo: o.tipo || "esc" }; } catch (e) { return { s: {}, modo: "nuevas", tipo: "esc" }; } }
+const S = cargar();
+function guardar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const st = (id) => S.s[id] = S.s[id] || { a: 0, f: 0, r: 0 };
+// una frase cuenta como dominada en cuanto la aciertas (y deja de estar en falladas)
+const dominado = (id) => ((S.s[id] || {}).r || 0) >= 1;
+const fallada = (id) => { const x = S.s[id]; return !!x && x.f > 0 && !(x.r > 0); };
+const nDom = () => FRASES.filter(f => dominado(f.id)).length;
+const nFall = () => FRASES.filter(f => fallada(f.id)).length;
+const puntos = () => Math.round(nDom() / TOTAL * 100);
+</script>
+<script>
+const $ = (s) => document.querySelector(s), H = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const azar = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let tab = "jugar", R = null;
+const conHueco = (fr, rel) => H(fr.f).replace("___", `<span class="gap">${rel ? H(rel) : "&nbsp;"}</span>`);
+
+function nuevaRonda() {
+  // nuevas: primero las que nunca has visto, luego las que no has acertado, y al final las ya acertadas
+  const vista = (x) => !!S.s[x.id];
+  const L = S.modo === "falladas" ? azar(FRASES.filter(x => fallada(x.id)))
+    : [...azar(FRASES.filter(x => !vista(x))), ...azar(FRASES.filter(x => vista(x) && !dominado(x.id))), ...azar(FRASES.filter(x => dominado(x.id)))];
+  R = { qs: L.slice(0, RONDA), n: 0, bien: 0, dom0: nDom(), resp: null, opts: null };
+  prepararOpciones();
+}
+function prepararOpciones() {
+  const q = R.qs[R.n]; if (!q) return;
+  const otros = azar(IDIOMS.filter(i => i.id !== q.i)).slice(0, 3).map(i => i.en);
+  R.opts = azar([q.ok[0], ...otros]);
+}
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  pintarDominio();
+  $("#main").innerHTML = tab === "lista" ? htmlLista() : htmlJuego();
+  if (tab === "jugar" && R && !R.resp && S.tipo === "esc") { const i = $("#main .inp input"); if (i) i.focus({ preventScroll: true }); }
+}
+function pintarDominio() {
+  const d = nDom();
+  $("#dominio").innerHTML = `<div class="t"><b>${d}</b> de ${TOTAL} frases acertadas · ${nFall()} falladas por repasar</div><div class="pts-v"><b>${puntos()}</b><span>puntos</span></div><div class="bar"><i style="width:${d / TOTAL * 100}%"></i></div>`;
+}
+function htmlFiltros() {
+  const c = (k, v, t) => `<button type="button" class="chip" data-${k}="${v}" aria-pressed="${S[k] === v}">${t}</button>`;
+  return `<div class="filt"><span class="lb">Modo</span>${c("modo", "nuevas", "🆕 Frases nuevas")}${c("modo", "falladas", "🔁 Repasar falladas (" + nFall() + ")")}</div>
+  <div class="filt"><span class="lb">Responder</span>${c("tipo", "esc", "✍️ Escribir")}${c("tipo", "opc", "🔘 Con opciones")}</div>
+  <p class="nota">Escribe solo lo que va en el hueco, con el verbo en la forma que pida la frase. Cada frase acertada suma ${Math.round(1000 / TOTAL) / 10} puntos al ranking (100 si aciertas las ${TOTAL}). Las que falles solo vuelven en «Repasar falladas».</p>`;
+}
+function htmlJuego() {
+  if (!R) nuevaRonda();
+  if (!R.qs.length) return htmlFiltros() + `<div class="card fin"><h2>No tienes falladas 🎉</h2><p>Cuando falles alguna, aparecerá aquí para repasarla.</p><div class="acts"><button type="button" class="btn" data-modo="nuevas">Frases nuevas</button></div></div>`;
+  if (R.n >= R.qs.length) return htmlFin();
+  const q = R.qs[R.n], r = R.resp, idi = IDI[q.i];
+  let cuerpo;
+  if (S.tipo === "opc") {
+    cuerpo = `<div class="opts">${R.opts.map((o, k) => {
+      const cls = r ? (o === q.ok[0] ? "ok" : (r.elegida === k ? "ko" : "")) : "";
+      return `<button type="button" data-op="${k}" class="${cls}" ${r ? "disabled" : ""}>${H(o)}</button>`; }).join("")}</div>`;
+  } else {
+    const cls = r ? (r.v ? "ok" : "ko") : "";
+    cuerpo = `<form class="inp" id="fEsc" autocomplete="off"><input name="r" class="${cls}" placeholder="Write the idiom…" autocapitalize="off" spellcheck="false" ${r ? "readonly" : ""} value="${r ? H(r.txt) : ""}"><button class="btn" ${r ? "disabled" : ""}>Comprobar</button></form>
+    ${!r ? `<button type="button" class="lnk" data-pista>💡 Pista</button><div class="pista" id="pista" hidden></div>` : ""}`;
+  }
+  let fb = "";
+  if (r) {
+    const sig = `<span class="ej">${H(idi.en)} = ${H(idi.es)}</span>`;
+    if (r.v === 2) fb = `<div class="fb ok">✅ <b>Correcto.</b>${sig}</div>`;
+    else if (r.v === 1) fb = `<div class="fb casi">🟡 <b>Casi: cuenta como acierto.</b> Se escribe: <b>${H(q.ok[0])}</b>${sig}</div>`;
+    else fb = `<div class="fb ko">❌ <b>No.</b> Era: <b>${H(q.ok[0])}</b>${sig}</div>`;
+    fb += `<div class="acts"><button type="button" class="btn" data-sig>${R.n + 1 >= R.qs.length ? "Ver resultado" : "Siguiente →"}</button></div>`;
+  }
+  return htmlFiltros() + `<div class="card"><div class="ronda-t"><span>${R.n + 1} / ${R.qs.length}</span><div class="rb"><i style="width:${R.n / R.qs.length * 100}%"></i></div><span>✅ ${R.bien}</span></div>
+  <span class="tag">${S.modo === "falladas" ? "Repaso de falladas" : "Complete with an idiom"}</span>
+  <p class="ask">Escribe el idiom que falta:</p><p class="frase">${conHueco(q, r ? q.ok[0] : "")}</p>${cuerpo}${fb}</div>`;
+}
+function htmlFin() {
+  const ganados = nDom() - R.dom0, pts = Math.round(ganados / TOTAL * 100);
+  const msg = R.bien === R.qs.length ? "¡Perfecto! 🎉" : R.bien >= R.qs.length * .7 ? "¡Muy bien! 💪" : "Sigue practicando 📚";
+  return `<div class="card fin"><h2>${msg}</h2><p class="big">${R.bien} / ${R.qs.length}</p>
+  <p>${ganados > 0 ? `<span class="mas">+${ganados} frase${ganados > 1 ? "s" : ""} nueva${ganados > 1 ? "s" : ""} · +${pts} puntos</span>` : "Esta ronda no has sumado frases nuevas."}</p>
+  <p>Llevas ${nDom()} de ${TOTAL} frases acertadas.${nFall() ? ` Tienes ${nFall()} falladas para repasar.` : ""}</p>
+  <div class="acts"><button type="button" class="btn" data-otra>Otra ronda</button>${nFall() ? `<button type="button" class="btn sec" data-modo="falladas">🔁 Repasar falladas</button>` : ""}</div></div>`;
+}
+function htmlLista() {
+  return `<p class="nota">🟢 acertada · 🔴 fallada (por repasar) · ⚪ sin hacer. Toca una frase para ver la solución.</p><div class="lista">${FRASES.map((f, k) => {
+    const c = dominado(f.id) ? "d" : fallada(f.id) ? "ko" : "";
+    return `<div class="card row"><div><span class="num">${k + 1}.</span>${conHueco(f, "")}<div class="es tapado">${H(f.ok[0])} · ${H(IDI[f.i].es)}</div></div><div class="dots"><i class="${c}" style="${c === "ko" ? "background:var(--ko)" : ""}"></i></div></div>`; }).join("")}</div>`;
+}
+function responder(v, extra) {
+  const q = R.qs[R.n], x = st(q.id);
+  if (v) { x.a++; x.r++; R.bien++; } else { x.f++; x.r = 0; }
+  R.resp = { v, ...extra };
+  guardar(); render();
+  window.dispatchEvent(new Event("frases-cambio"));
+}
+document.addEventListener("click", (e) => {
+  const tp = e.target.closest(".tapado"); if (tp) { tp.classList.remove("tapado"); return; }
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); return; }
+  if (t.dataset.modo) { S.modo = t.dataset.modo; guardar(); nuevaRonda(); tab = "jugar"; render(); return; }
+  if (t.dataset.tipo) { S.tipo = t.dataset.tipo; guardar(); if (R && !R.resp) prepararOpciones(); render(); return; }
+  if (t.hasAttribute("data-op") && R && !R.resp) { const k = +t.dataset.op; responder(R.opts[k] === R.qs[R.n].ok[0] ? 2 : 0, { elegida: k }); return; }
+  if (t.hasAttribute("data-sig")) { R.n++; R.resp = null; prepararOpciones(); render(); return; }
+  if (t.hasAttribute("data-otra")) { nuevaRonda(); render(); return; }
+  if (t.hasAttribute("data-pista")) { const q = R.qs[R.n], p = $("#pista"); p.hidden = false; p.textContent = "En español: «" + IDI[q.i].es + "» · empieza por «" + q.ok[0].split(" ")[0] + "…» (" + q.ok[0].split(" ").length + " palabras)"; return; }
+  if (t.id === "go") { $("#start").hidden = true; $("#app").hidden = false; render(); }
+});
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "fEsc") return; e.preventDefault();
+  if (!R || R.resp) return; const txt = e.target.r.value; if (!txt.trim()) return;
+  responder(corrigeFrase(txt, R.qs[R.n]), { txt });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || tab !== "jugar" || !R || !R.resp) return;
+  const b = document.querySelector("[data-sig]"); if (b) { e.preventDefault(); b.click(); }
+});
+if (location.hash === "#lista") { tab = "lista"; $("#start").hidden = true; $("#app").hidden = false; render(); }
+document.addEventListener("click", function (e) { const a = e.target.closest && e.target.closest("a.vback1"); if (!a) return; try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
+</script>
+<script type="module">
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796117896";
+exigirCuenta();
+import { iniciarLateral } from "../shared/lateral.js?v=1796117896";
+copiaEnLaNube("frases", () => ["frases_v1"]);
+let ult = "", t = null;
+function enviar() { const r = [nDom(), TOTAL], k = r.join("/"); if (k === ult) return; ult = k; guardarProgreso("ifrases", r[0], r[1]); }
+window.addEventListener("frases-cambio", enviar);
+alCambiarSesion(u => { clearInterval(t); if (u) { ult = ""; enviar(); t = setInterval(enviar, 8000); } });
+iniciarLateral({ recurso: "p-ifrases", stats: () => ({ dom: nDom(), ctrl: nFall(), total: TOTAL }) });
+</script>
+</body></html>

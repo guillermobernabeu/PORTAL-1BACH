@@ -289,6 +289,21 @@
    "destacado": true
   },
   {
+   "id": "p-ifrases",
+   "asig": "ingles",
+   "tri": 1,
+   "tema": "i6",
+   "tipo": "app",
+   "cat": "App",
+   "claude": true,
+   "titulo": "Idioms en frases · como en el examen",
+   "nota": "30 frases con hueco: escribe el idiom que falta",
+   "url": "frases/",
+   "pub": 1796117857794,
+   "app": "ifrases",
+   "destacado": true
+  },
+  {
    "id": "p-wdef",
    "asig": "ingles",
    "tri": 1,
