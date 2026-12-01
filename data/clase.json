@@ -116,6 +116,33 @@
    "titulo": "Global: comunicación, morfología, sintaxis y Coplas de Manrique",
    "tri": 1,
    "id": "l-global"
+  },
+  {
+   "asig": "ef",
+   "estado": "sin",
+   "nota": "Aparato locomotor, composición y tipos de huesos, funciones, esqueleto, columna, articulaciones y tipos de movimientos",
+   "orden": 1,
+   "titulo": "Sistema óseo y articular",
+   "tri": 1,
+   "id": "ef1"
+  },
+  {
+   "asig": "ef",
+   "estado": "sin",
+   "nota": "Tejido muscular, tipos de músculos, estructura del músculo esquelético, tipos de fibras",
+   "orden": 2,
+   "titulo": "Sistema muscular",
+   "tri": 1,
+   "id": "ef2"
+  },
+  {
+   "asig": "ef",
+   "estado": "sin",
+   "nota": "Cabeza, tórax, abdomen, cintura escapular, brazo, antebrazo, muslo y pierna, y la tabla de músculos según su función",
+   "orden": 3,
+   "titulo": "Regiones anatómicas: músculos por zona",
+   "tri": 1,
+   "id": "ef3"
   }
  ],
  "recursos": [
@@ -392,6 +419,21 @@
    "app": "lengua",
    "pub": 1795983607396,
    "nuevo": 1795983607396
+  },
+  {
+   "id": "p-ef-test",
+   "asig": "ef",
+   "tri": 1,
+   "tema": "ef1",
+   "tipo": "app",
+   "cat": "App",
+   "claude": true,
+   "destacado": true,
+   "titulo": "Test de Educación Física (146 preguntas + simulacro)",
+   "nota": "Huesos, articulaciones y músculos, tipo test como el examen, con repaso de falladas y simulacro con netas",
+   "url": "ef/test.html",
+   "app": "ef",
+   "nuevo": 1796148736660
   }
  ],
  "examenes": [
@@ -437,7 +479,11 @@
    "fecha": "2026-12-02",
    "hecho": false,
    "horas": 5,
-   "temas": [],
+   "temas": [
+    "ef1",
+    "ef2",
+    "ef3"
+   ],
    "titulo": "Examen teórico: bases anatómicas",
    "id": "e12",
    "nota": null
@@ -1285,5 +1331,13 @@
    ]
   }
  ],
- "practica": []
+ "practica": [],
+ "anuncios": [
+  {
+   "id": "ef-test",
+   "texto": "Nuevo en el portal: test de Educación Física para el examen de mañana (146 preguntas y simulacro con netas). ¡A repasar!",
+   "url": "#",
+   "t": 1796148736660
+  }
+ ]
 }

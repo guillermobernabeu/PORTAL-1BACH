@@ -144,6 +144,21 @@ async function rutaPush(req, env, origen) {
 const ADMIN_EMAILS = ["guillee.bs15@gmail.com", "guillermobernabeu@gmail.com"];
 async function esAdmin(req) { try { const p = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").split(".")[1]; const d = json64(p); return ADMIN_EMAILS.includes(String(d.email || "").toLowerCase()); } catch (e) { return false; } }
 
+// ---------- anuncios a toda la clase: los que el administrador pone en data/clase.json → "anuncios" (cada 15 min, una sola vez cada uno) ----------
+async function enviarAnuncios(env) {
+  if (!env.FIREBASE_SA) return "sin FIREBASE_SA";
+  const base = await (await fetch("https://guillermobernabeu.github.io/PORTAL-1BACH/data/clase.json?a=" + Date.now(), { cf: { cacheTtl: 0 } })).json().catch(() => ({}));
+  const L = (base.anuncios || []).filter(a => a && a.id && a.texto && Date.now() - (Number(a.t) || 0) < 2 * 864e5);
+  if (!L.length) return "sin anuncios";
+  const hecho = (await fsGet(env, "clase/anuncios").catch(() => null)) || {}, ya = new Set(hecho.enviados || []);
+  const nuevos = L.filter(a => !ya.has(String(a.id))); if (!nuevos.length) return "nada nuevo";
+  for (const a of nuevos) ya.add(String(a.id));
+  await fsSet(env, "clase/anuncios", { enviados: [...ya].slice(-100) });   // primero se marca: así nunca se envía dos veces
+  const us = await fsList(env, "usuarios"); const dest = us.filter(u => u.pushToken && u.push !== false && !u.baneado).map(u => u.id);
+  let n = 0; for (const a of nuevos) n += await pushA(env, dest, TEXTOS.aviso("", String(a.texto).slice(0, 160)), /^#?[\w-]*$/.test(a.url || "") ? a.url || "#" : "#", "anuncio-" + a.id);
+  return "anuncios enviados: " + n;
+}
+
 // ---------- recordatorio automático: a las 19:00 (hora de España) avisa a toda la clase de los exámenes de mañana ----------
 async function recordatorioExamenes(env) {
   if (!env.FIREBASE_SA) return "sin FIREBASE_SA";
@@ -164,11 +179,12 @@ async function recordatorioExamenes(env) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(recordatorioExamenes(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(ev.cron === "0 18 * * *" ? recordatorioExamenes(env) : enviarAnuncios(env)); },
   async fetch(req, env) {
     const origen = req.headers.get("Origin") || "", ruta = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     if (req.method === "OPTIONS") return new Response(null, { headers: cors(origen) });
     if (req.method === "GET") {
+      if (ruta === "/anuncios" && (await esAdmin(req))) return new Response(await enviarAnuncios(env).catch(e => "error: " + e.message), { headers: { "Content-Type": "text/plain; charset=utf-8", ...cors(origen) } });
       if (ruta === "/recordatorio" && (await esAdmin(req))) return new Response(await recordatorioExamenes(env).catch(e => "error: " + e.message), { headers: { "Content-Type": "text/plain; charset=utf-8", ...cors(origen) } });
       return new Response("✅ Conversor de apuntes de 1 BACH funcionando." + (env.GEMINI_KEY ? "" : " ⚠️ Falta el secreto GEMINI_KEY.") + (env.FIREBASE_SA ? " 🔔 Push y puntos de exámenes listos." : " ⚠️ Falta el secreto FIREBASE_SA (notificaciones push y puntos de los exámenes de prueba)."), { headers: { "Content-Type": "text/plain; charset=utf-8", ...cors(origen) } });
     }
