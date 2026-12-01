@@ -4,6 +4,7 @@ module.exports = {
   "educación física: test sin examen modelo, acierto guarda progreso y simulacro con netas": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.gon, datos: base() });
     await p.goto(A.url + "/ef/test.html"); await p.waitForTimeout(1500);
+    await p.click("[data-tab=R]"); assert.ok(/Qué músculo hace cada movimiento/.test(await A.texto(p, "#app"))); await p.click("[data-tab=N]");
     assert.ok(!(await A.hay(p, "[data-tab=M]")) && !/modelo/i.test(await p.evaluate(() => document.body.innerText)), "sin examen modelo");
     await p.evaluate(() => { const b = [...document.querySelectorAll("[data-op]")]; b[0].click(); });
     await p.waitForTimeout(1200);
