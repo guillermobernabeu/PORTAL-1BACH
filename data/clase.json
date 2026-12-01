@@ -289,6 +289,21 @@
    "destacado": true
   },
   {
+   "id": "p-wdef",
+   "asig": "ingles",
+   "tri": 1,
+   "tema": "i7",
+   "tipo": "app",
+   "cat": "App",
+   "claude": true,
+   "titulo": "20 Weather Definitions · juego",
+   "nota": "Te da la definición de clase y escribes la palabra",
+   "url": "weather/",
+   "pub": 1796117156563,
+   "app": "wdef",
+   "destacado": true
+  },
+  {
    "id": "p-gi",
    "asig": "ingles",
    "tri": 1,

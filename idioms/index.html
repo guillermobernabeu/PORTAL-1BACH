@@ -54,16 +54,18 @@ header h1{margin:0;font-size:26px;letter-spacing:-.01em}header h1 small{display:
 .dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}.dots i.m{background:var(--gold)}.dots i.d{background:var(--ok)}
 .nota{font-size:12.5px;color:var(--ink2);margin:0 0 8px}
 @media (max-width:480px){.dominio{grid-template-columns:1fr}.pts-v{grid-row:auto;flex-direction:row;gap:6px;width:auto;height:auto;border-radius:12px;padding:6px 12px;justify-self:start}.row{grid-template-columns:1fr}}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.sw a{font:700 13px/1 system-ui;padding:8px 12px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-decoration:none}.sw a[aria-current]{background:var(--acc);border-color:var(--acc);color:#fff}
+#start .sw{justify-content:center;margin:0}
 </style></head><body>
 <span class="claude" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
-<section id="start"><a href="../" class="back vback1" style="position:fixed;top:56px;left:12px">← Volver</a><h1>Idioms</h1><p>Inglés ↔ español. Domina los 20 idioms del global de inglés: cada una vale puntos para el ranking.</p><button class="go" id="go" type="button">Empezar</button></section>
+<section id="start"><a href="../" class="back vback1" style="position:fixed;top:56px;left:12px">← Volver</a><nav class="sw"><a href="./" aria-current="page">🗣️ Idioms</a><a href="../weather/">🌦️ Weather definitions</a></nav><h1>Idioms</h1><p>Inglés ↔ español. Domina los 20 idioms del global de inglés: cada una vale puntos para el ranking.</p><button class="go" id="go" type="button">Empezar</button></section>
 <div class="wrap" id="app" hidden>
-<header><p style="margin:0 0 6px"><a href="../" class="back vback1">← Volver</a></p><h1><small>Inglés · 1.º Bachillerato</small>Idioms</h1></header>
+<header><p style="margin:0 0 6px"><a href="../" class="back vback1">← Volver</a></p><nav class="sw"><a href="./" aria-current="page">🗣️ Idioms</a><a href="../weather/">🌦️ Weather definitions</a></nav><h1><small>Inglés · 1.º Bachillerato</small>Idioms</h1></header>
 <div class="tabs" id="tabs"><button type="button" data-tab="jugar" aria-pressed="true">🎮 Jugar</button><button type="button" data-tab="lista" aria-pressed="false">📋 Lista</button></div>
 <div class="card dominio" id="dominio"></div>
 <main id="main"></main>
 </div>
-<script src="datos.js?v=1796031641"></script>
+<script src="datos.js?v=1796117525"></script>
 <script>
 const TOTAL = IDIOMS.length, RACHA_DOM = 2, KEY = "idioms_v1", RONDA = 10;
 
@@ -192,9 +194,9 @@ if (location.hash === "#lista") { tab = "lista"; $("#start").hidden = true; $("#
 document.addEventListener("click", function (e) { const a = e.target.closest && e.target.closest("a.vback1"); if (!a) return; try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
 </script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796031641";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796117525";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1796031641";
+import { iniciarLateral } from "../shared/lateral.js?v=1796117525";
 copiaEnLaNube("idioms", () => ["idioms_v1"]);
 let ult = "", t = null;
 function enviar() { const r = [nDom(), TOTAL], k = r.join("/"); if (k === ult) return; ult = k; guardarProgreso("idioms", r[0], r[1]); }

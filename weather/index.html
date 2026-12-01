@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20 Weather Definitions · 1.º Bachillerato</title>
+<style>
+:root{--bg:#f2f4f7;--paper:#fff;--ink:#17202b;--ink2:#5f6b7a;--rule:#dde3ea;--acc:#2156c9;--acc2:#e8efff;--ok:#1b7a3d;--okbg:#e4f5ea;--ko:#c0352b;--kobg:#fde8e6;--warn:#8a5a00;--warnbg:#fff3d6;--gold:#b7791f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;--acc2:#1b2a4a;--okbg:#14301f;--ok:#6fd394;--kobg:#3a1c1a;--ko:#ff8a7f;--warnbg:#3a2f12;--warn:#f5d38a;--gold:#f0c060;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;--acc2:#1b2a4a;--okbg:#14301f;--ok:#6fd394;--kobg:#3a1c1a;--ko:#ff8a7f;--warnbg:#3a2f12;--warn:#f5d38a;--gold:#f0c060;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+[hidden]{display:none!important}
+.claude{position:fixed;top:14px;left:56px;z-index:9;font:600 12px/1 system-ui;padding:5px 11px;border:1.5px solid #c3132b;color:#c3132b;border-radius:999px;background:var(--paper)}
+a.back{color:var(--acc);font-weight:700;text-decoration:none}
+#start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center}
+#start h1{margin:0;font-size:clamp(30px,7vw,52px);letter-spacing:-.02em}#start p{margin:0;color:var(--ink2);max-width:440px}
+.go{font:700 20px/1 system-ui;padding:15px 44px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:62px 16px 60px}
+header h1{margin:0;font-size:26px;letter-spacing:-.01em}header h1 small{display:block;font-size:13px;color:var(--ink2);font-weight:600}
+.tabs,.filt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tabs{margin:14px 0 10px}.filt{margin-bottom:10px}
+.filt .lb{font:700 11.5px system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-right:2px}
+.tabs button,.chip{font:600 14px/1 system-ui;padding:9px 13px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip{padding:7px 11px;font-size:13px}
+.tabs button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:20px 18px}
+.dominio{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;margin:0 0 12px;padding:14px 16px}
+.dominio .t{font-size:14px;color:var(--ink2)}.dominio .t b{color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.pts-v{grid-row:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:var(--ink);color:var(--bg)}
+.pts-v b{font:800 26px/1 system-ui}.pts-v span{font:700 10.5px system-ui;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.ronda-t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.ronda-t span{color:var(--ink2);font-weight:700}
+.ronda-t .rb{flex:1;min-width:80px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}.ronda-t .rb i{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;font:700 11px/1 system-ui;text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:6px;background:var(--acc2);color:var(--acc)}
+.ask{font-size:14px;color:var(--ink2);margin:12px 0 4px}
+.prompt{font-size:clamp(22px,5vw,30px);font-weight:800;margin:0 0 14px;line-height:1.25;text-wrap:balance}
+.inp{display:flex;gap:8px}.inp input{flex:1;min-width:0;height:50px;border:2px solid var(--rule);border-radius:12px;padding:0 14px;font:600 18px system-ui;background:var(--paper);color:var(--ink)}
+.inp input:focus{outline:none;border-color:var(--acc)}.inp input.ok{border-color:var(--ok);background:var(--okbg)}.inp input.ko{border-color:var(--ko);background:var(--kobg)}
+.btn{height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 15px system-ui;cursor:pointer}
+.btn.sec{background:var(--paper);color:var(--ink);border:1.5px solid var(--rule)}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font:600 16px/1.35 system-ui;padding:13px 14px;border-radius:12px;border:2px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--acc)}
+.opts button.ok{border-color:var(--ok);background:var(--okbg)}.opts button.ko{border-color:var(--ko);background:var(--kobg)}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:15px}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.ko{background:var(--kobg);color:var(--ko)}.fb.casi{background:var(--warnbg);color:var(--warn)}
+.fb b{color:inherit}.fb .ej{display:block;margin-top:6px;color:var(--ink2);font-style:italic}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lnk{background:none;border:0;color:var(--acc);font:700 14px system-ui;cursor:pointer;padding:6px 0}
+.pista{margin-top:8px;font-size:14px;color:var(--ink2)}
+.fin h2{margin:0 0 6px;font-size:26px}.fin p{margin:4px 0;color:var(--ink2)}.fin .big{font:800 44px/1 system-ui;color:var(--ink);margin:6px 0}
+.fin .mas{color:var(--ok);font-weight:800}
+.lista{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px}
+.row .en{font-weight:800}.row .es{color:var(--ink2);font-size:14.5px}.row .ex{grid-column:1/-1;font-size:13.5px;color:var(--ink2);font-style:italic}
+.dots{display:flex;gap:10px;font:700 12px system-ui;color:var(--ink2)}.dots span{display:flex;align-items:center;gap:4px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}.dots i.m{background:var(--gold)}.dots i.d{background:var(--ok)}
+.nota{font-size:12.5px;color:var(--ink2);margin:0 0 8px}
+@media (max-width:480px){.dominio{grid-template-columns:1fr}.pts-v{grid-row:auto;flex-direction:row;gap:6px;width:auto;height:auto;border-radius:12px;padding:6px 12px;justify-self:start}.row{grid-template-columns:1fr}}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.sw a{font:700 13px/1 system-ui;padding:8px 12px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-decoration:none}.sw a[aria-current]{background:var(--acc);border-color:var(--acc);color:#fff}
+#start .sw{justify-content:center;margin:0}
+.prompt.def{font-size:clamp(17px,3.6vw,21px);font-weight:600;line-height:1.45}
+.num{display:inline-block;min-width:26px;font:800 13px/1 system-ui;color:var(--ink2)}
+.claves{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:14px}.claves span.ok{color:var(--ok)}.claves span.no{color:var(--ko)}
+.oficial{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--acc2);font-size:15px;line-height:1.45;color:var(--ink)}
+.opts button.dfo{font-size:14.5px;font-weight:500}
+.row .df{grid-column:1/-1;font-size:14.5px;line-height:1.45}.row .en{font-size:17px}
+.tapado{filter:blur(6px);cursor:pointer;user-select:none}
+</style></head><body>
+<span class="claude" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
+<section id="start"><a href="../" class="back vback1" style="position:fixed;top:56px;left:12px">← Volver</a>
+<nav class="sw"><a href="../idioms/">🗣️ Idioms</a><a href="./" aria-current="page">🌦️ Weather definitions</a></nav>
+<h1>20 Weather Definitions</h1><p>Weather phenomena · Text 2. Te doy la definición y tú escribes la palabra. Cada palabra dominada suma puntos al ranking.</p><button class="go" id="go" type="button">Empezar</button></section>
+<div class="wrap" id="app" hidden>
+<header><p style="margin:0 0 6px"><a href="../" class="back vback1">← Volver</a></p>
+<nav class="sw"><a href="../idioms/">🗣️ Idioms</a><a href="./" aria-current="page">🌦️ Weather definitions</a></nav>
+<h1><small>Inglés · 1.º Bachillerato</small>20 Weather Definitions</h1></header>
+<div class="tabs" id="tabs"><button type="button" data-tab="jugar" aria-pressed="true">🎮 Jugar</button><button type="button" data-tab="lista" aria-pressed="false">📋 Lista para estudiar</button></div>
+<div class="card dominio" id="dominio"></div>
+<main id="main"></main>
+</div>
+<script src="datos.js?v=1796117525"></script>
+<script>
+const TOTAL = WDEFS.length, RACHA_DOM = 2, KEY = "wdef_v1", RONDA = 10;
+// dirección "def": definición → palabra · "word": palabra → definición
+function cargar() { try { const o = JSON.parse(localStorage.getItem(KEY) || "{}"); return { s: o.s || {}, modo: o.modo || "mix", tipo: o.tipo || "esc", tapa: o.tapa || "" }; } catch (e) { return { s: {}, modo: "mix", tipo: "esc", tapa: "" }; } }
+const S = cargar();
+function guardar() { try { localStorage.setItem(KEY, JSON.stringify({ s: S.s, modo: S.modo, tipo: S.tipo, tapa: S.tapa })); } catch (e) {} }
+const st = (id, d) => { const x = S.s[id] = S.s[id] || {}; return x[d] = x[d] || { a: 0, f: 0, r: 0 }; };
+const dirDom = (id, d) => ((S.s[id] || {})[d] || {}).r >= RACHA_DOM;
+const dominado = (id) => dirDom(id, "def");
+const nDom = () => WDEFS.filter(w => dominado(w.id)).length;
+const practicado = (id) => { const x = (S.s[id] || {}).def; return !!x && (x.a + x.f) > 0; };
+const puntos = () => Math.round(nDom() / TOTAL * 100);
+const corrige = window.corrigeW;
+</script>
+<script>
+const $ = (s) => document.querySelector(s), H = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const azar = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let tab = "jugar", R = null;
+const PTS1 = Math.round(100 / TOTAL * 10) / 10;
+
+function prioridad(w, d) { const x = ((S.s[w.id] || {})[d]) || { a: 0, f: 0, r: 0 }; return (x.r >= RACHA_DOM ? 0 : 10) + x.f * 2 - x.r * 3 + (x.a + x.f === 0 ? 5 : 0) + Math.random() * 4; }
+function nuevaRonda() {
+  const dirs = ["def"];
+  const cand = []; for (const w of WDEFS) for (const d of dirs) cand.push({ w, dir: d, p: prioridad(w, d) });
+  cand.sort((a, b) => b.p - a.p);
+  const vistos = new Set(), qs = [];
+  for (const c of cand) { if (qs.length >= RONDA) break; if (vistos.has(c.w.id)) continue; vistos.add(c.w.id); qs.push({ w: c.w, dir: c.dir }); }
+  R = { qs: azar(qs), n: 0, bien: 0, dom0: nDom(), resp: null, opts: null };
+  prepararOpciones();
+}
+// distractores: primero los que se confunden (misma familia: ciclón/huracán/tifón, polvo/arena, rayo/trueno…)
+function prepararOpciones() {
+  const q = R.qs[R.n]; if (!q) return;
+  const otros = WDEFS.filter(x => x.id !== q.w.id), pare = azar(otros.filter(x => x.g === q.w.g)), resto = azar(otros.filter(x => x.g !== q.w.g));
+  R.opts = azar([q.w, ...[...pare, ...resto].slice(0, 3)]);
+}
+
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  pintarDominio();
+  $("#main").innerHTML = tab === "lista" ? htmlLista() : htmlJuego();
+  if (tab === "jugar" && R && !R.resp && S.tipo === "esc") { const i = $("#main .inp input, #main textarea"); if (i) i.focus({ preventScroll: true }); }
+}
+function pintarDominio() {
+  const d = nDom(), pr = WDEFS.filter(w => practicado(w.id) && !dominado(w.id)).length;
+  $("#dominio").innerHTML = `<div class="t"><b>${d}</b> de ${TOTAL} dominadas · ${pr} en práctica</div><div class="pts-v"><b>${puntos()}</b><span>puntos</span></div><div class="bar"><i style="width:${d / TOTAL * 100}%"></i></div>`;
+}
+function htmlFiltros() {
+  const c = (k, v, t) => `<button type="button" class="chip" data-${k}="${v}" aria-pressed="${S[k] === v}">${t}</button>`;
+  return `<div class="filt"><span class="lb">Responder</span>${c("tipo", "esc", "✍️ Escribir")}${c("tipo", "opc", "🔘 Con opciones")}</div>
+  <p class="nota">Dominas una palabra cuando la aciertas ${RACHA_DOM} veces seguidas. Cada una suma ${PTS1} puntos al ranking (100 si dominas las ${TOTAL}).</p>`;
+}
+function htmlJuego() {
+  if (!R) nuevaRonda();
+  if (R.n >= R.qs.length) return htmlFin();
+  const q = R.qs[R.n], r = R.resp, w = q.w, def = q.dir === "def";
+  const ask = def ? "¿Qué fenómeno es?" : "Define esta palabra";
+  const prompt = def ? `<p class="prompt def">${H(w.def)}</p>` : `<p class="prompt">${H(w.en)}</p>`;
+  let cuerpo;
+  if (S.tipo === "opc") {
+    cuerpo = `<div class="opts">${R.opts.map((o, k) => {
+      const cls = (r ? (o.id === w.id ? "ok" : (r.elegida === k ? "ko" : "")) : "") + (def ? "" : " dfo");
+      return `<button type="button" data-op="${k}" class="${cls}" ${r ? "disabled" : ""}>${H(def ? o.en : o.def)}</button>`; }).join("")}</div>`;
+  } else if (def) {
+    const cls = r ? (r.v ? "ok" : "ko") : "";
+    cuerpo = `<form class="inp" id="fEsc" autocomplete="off"><input name="r" class="${cls}" placeholder="Write the word…" autocapitalize="off" spellcheck="false" ${r ? "readonly" : ""} value="${r ? H(r.txt) : ""}"><button class="btn" ${r ? "disabled" : ""}>Comprobar</button></form>
+    ${!r ? `<button type="button" class="lnk" data-pista>💡 Pista</button><div class="pista" id="pista" hidden></div>` : ""}`;
+  } else {
+    // escribir la definición y autoevaluarse
+    if (!R.auto) cuerpo = `<form id="fDef" autocomplete="off"><textarea name="r" rows="3" placeholder="Write the definition in English…" spellcheck="false" style="width:100%;border:2px solid var(--rule);border-radius:12px;padding:10px 12px;font:500 16px/1.4 system-ui;background:var(--paper);color:var(--ink);resize:vertical"></textarea>
+      <div class="acts"><button class="btn">Ver la de clase</button><button type="button" class="btn sec" data-nolase>No me la sé</button></div></form>`;
+    else {
+      const a = R.auto, k = a.claves.filter(c => c.ok).length;
+      cuerpo = `${a.txt ? `<p class="ask" style="margin-top:0">Tu definición:</p><p style="margin:0 0 6px;font-style:italic">${H(a.txt)}</p>
+        <div class="claves"><b>Ideas clave: ${k} de ${a.claves.length}</b>${a.claves.map(c => `<span class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "✗"} ${H(c.c)}</span>`).join("")}</div>` : ""}
+        <div class="oficial"><b>Definición de clase:</b><br>${H(w.def)}</div>
+        ${!r ? `<div class="acts"><button type="button" class="btn" data-auto="2">✅ La sabía</button><button type="button" class="btn sec" data-auto="0">❌ No la sabía</button></div>` : ""}`;
+    }
+  }
+  let fb = "";
+  if (r) {
+    const par = `${H(w.en)} = ${H(w.es)}`;
+    const def2 = !def && S.tipo === "esc" ? "" : `<span class="ej">${H(w.def)}</span>`;
+    if (r.v === 2) fb = `<div class="fb ok">✅ <b>Correcto.</b> ${par}${r.subeDom ? ` · 🏅 ¡Dominada! +${PTS1} pts` : ""}${def2}</div>`;
+    else if (r.v === 1) fb = `<div class="fb casi">🟡 <b>Casi: cuenta como acierto.</b> Se escribe: <b>${H(w.en)}</b>${r.subeDom ? " · 🏅 ¡Dominada!" : ""}${def2}</div>`;
+    else fb = `<div class="fb ko">❌ <b>${def || S.tipo === "opc" ? "No. Era: " : "A repasar: "}</b><b>${H(w.en)}</b> (${H(w.es)})${def2}</div>`;
+    fb += `<div class="acts"><button type="button" class="btn" data-sig>${R.n + 1 >= R.qs.length ? "Ver resultado" : "Siguiente →"}</button></div>`;
+  }
+  return htmlFiltros() + `<div class="card"><div class="ronda-t"><span>${R.n + 1} / ${R.qs.length}</span><div class="rb"><i style="width:${R.n / R.qs.length * 100}%"></i></div><span>✅ ${R.bien}</span></div>
+  <span class="tag">${def ? "Definition → word" : "Word → definition"}</span>
+  <p class="ask">${ask}</p>${prompt}${cuerpo}${fb}</div>`;
+}
+function htmlFin() {
+  const ganados = nDom() - R.dom0, pts = Math.round(ganados / TOTAL * 100);
+  const msg = R.bien === R.qs.length ? "¡Perfecto! 🎉" : R.bien >= R.qs.length * .7 ? "¡Muy bien! 💪" : "Sigue practicando 📚";
+  return `<div class="card fin"><h2>${msg}</h2><p class="big">${R.bien} / ${R.qs.length}</p>
+  <p>${ganados > 0 ? `<span class="mas">+${ganados} dominada${ganados > 1 ? "s" : ""} · +${pts} puntos</span>` : "Esta ronda no has dominado ninguna nueva: recuerda que hacen falta " + RACHA_DOM + " aciertos seguidos."}</p>
+  <p>Llevas ${nDom()} de ${TOTAL} dominadas (${puntos()} puntos de esta app).</p>
+  <div class="acts"><button type="button" class="btn" data-otra>Otra ronda</button><button type="button" class="btn sec" data-tab="lista">Ver la lista</button></div></div>`;
+}
+function htmlLista() {
+  const dot = (id, d) => { const x = ((S.s[id] || {})[d]) || { r: 0 }; return `<i class="${x.r >= RACHA_DOM ? "d" : x.r > 0 ? "m" : ""}"></i>`; };
+  const c = (v, t) => `<button type="button" class="chip" data-tapa="${v}" aria-pressed="${S.tapa === v}">${t}</button>`;
+  return `<div class="filt"><span class="lb">Autoexamen</span>${c("", "👀 Ver todo")}${c("en", "🙈 Tapar palabras")}</div>
+  <p class="nota">Toca lo tapado para destaparlo. 🟢 dominada · 🟡 la vas sacando · ⚪ sin acertar todavía. Truco: las palabras van en orden alfabético (salvo la 12).</p>
+  <div class="lista">${WDEFS.map(w => `<div class="card row"><div><span class="num">${w.n}.</span><span class="en ${S.tapa === "en" ? "tapado" : ""}">${H(w.en)}</span> <span class="es ${S.tapa === "en" ? "tapado" : ""}">· ${H(w.es)}</span></div>
+  <div class="dots">${dot(w.id, "def")}</div><div class="df">${H(w.def)}</div></div>`).join("")}</div>`;
+}
+
+function responder(v, extra) {
+  const q = R.qs[R.n], x = st(q.w.id, q.dir), antes = dominado(q.w.id);
+  if (v) { x.a++; x.r++; R.bien++; } else { x.f++; x.r = 0; }
+  R.resp = { v, ...extra, subeDom: !antes && dominado(q.w.id) };
+  guardar(); render();
+  window.dispatchEvent(new Event("wdef-cambio"));
+}
+function siguiente() { R.n++; R.resp = null; R.auto = null; prepararOpciones(); render(); }
+document.addEventListener("click", (e) => {
+  const tp = e.target.closest(".tapado"); if (tp) { tp.classList.remove("tapado"); return; }
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); return; }
+  if (t.dataset.tapa !== undefined) { S.tapa = t.dataset.tapa; guardar(); render(); return; }
+  if (t.dataset.modo || t.dataset.tipo) { if (t.dataset.modo) S.modo = t.dataset.modo; if (t.dataset.tipo) S.tipo = t.dataset.tipo; guardar(); if (R && !R.resp && !R.auto && R.n === 0) nuevaRonda(); render(); return; }
+  if (t.hasAttribute("data-op") && R && !R.resp) { const k = +t.dataset.op, q = R.qs[R.n]; responder(R.opts[k].id === q.w.id ? 2 : 0, { elegida: k }); return; }
+  if (t.hasAttribute("data-nolase") && R && !R.resp) { R.auto = { txt: "", claves: [] }; responder(0, {}); return; }
+  if (t.dataset.auto && R && R.auto && !R.resp) { responder(+t.dataset.auto, {}); return; }
+  if (t.hasAttribute("data-sig")) { siguiente(); return; }
+  if (t.hasAttribute("data-otra")) { nuevaRonda(); render(); return; }
+  if (t.hasAttribute("data-pista")) { const w = R.qs[R.n].w, p = $("#pista"); p.hidden = false; p.textContent = "Empieza por «" + w.en[0].toUpperCase() + "» · " + w.en.replace(/ /g, "").length + " letras" + (w.en.includes(" ") ? " (dos palabras)" : "") + " · en español: " + w.es; return; }
+  if (t.id === "go") { $("#start").hidden = true; $("#app").hidden = false; render(); }
+});
+document.addEventListener("submit", (e) => {
+  if (!R || R.resp) return;
+  if (e.target.id === "fEsc") { e.preventDefault(); const txt = e.target.r.value; if (!txt.trim()) return; responder(corrige(txt, R.qs[R.n].w), { txt }); }
+  if (e.target.id === "fDef") { e.preventDefault(); const txt = e.target.r.value.trim(); if (!txt) return; R.auto = { txt, claves: clavesW(txt, R.qs[R.n].w) }; render(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.tagName === "TEXTAREA" && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); return; }
+  if (e.key !== "Enter" || tab !== "jugar" || !R || !R.resp) return;
+  const b = document.querySelector("[data-sig]"); if (b) { e.preventDefault(); b.click(); }
+});
+if (location.hash === "#lista") { tab = "lista"; $("#start").hidden = true; $("#app").hidden = false; render(); }
+document.addEventListener("click", function (e) { const a = e.target.closest && e.target.closest("a.vback1"); if (!a) return; try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
+</script>
+<script type="module">
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796117525";
+exigirCuenta();
+import { iniciarLateral } from "../shared/lateral.js?v=1796117525";
+copiaEnLaNube("wdef", () => ["wdef_v1"]);
+let ult = "", t = null;
+function enviar() { const r = [nDom(), TOTAL], k = r.join("/"); if (k === ult) return; ult = k; guardarProgreso("wdef", r[0], r[1]); }
+window.addEventListener("wdef-cambio", enviar);
+alCambiarSesion(u => { clearInterval(t); if (u) { ult = ""; enviar(); t = setInterval(enviar, 8000); } });
+iniciarLateral({ recurso: "p-wdef", stats: () => ({ dom: nDom(), ctrl: WDEFS.filter(w => practicado(w.id) && !dominado(w.id)).length, total: TOTAL }) });
+</script>
+</body></html>
