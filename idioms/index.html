@@ -56,6 +56,14 @@ header h1{margin:0;font-size:26px;letter-spacing:-.01em}header h1 small{display:
 @media (max-width:480px){.dominio{grid-template-columns:1fr}.pts-v{grid-row:auto;flex-direction:row;gap:6px;width:auto;height:auto;border-radius:12px;padding:6px 12px;justify-self:start}.row{grid-template-columns:1fr}}
 .sw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.sw a{font:700 13px/1 system-ui;padding:8px 12px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-decoration:none}.sw a[aria-current]{background:var(--acc);border-color:var(--acc);color:#fff}
 #start .sw{justify-content:center;margin:0}
+.row.idi{grid-template-columns:auto minmax(0,1fr) auto;border-left:6px solid var(--c);padding-left:12px}
+.row.idi .dib{font-size:24px;line-height:1;min-width:64px;height:58px;padding:0 8px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:2px;white-space:nowrap;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,var(--paper));align-self:start}.row.idi .dib span{display:inline-block}
+.row.idi .ex{grid-column:2/-1}
+.nm{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font:800 12px/1 system-ui;margin-right:8px;vertical-align:2px}
+.mk{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--c) 38%,transparent) 0);padding:0 2px}
+.row.idi .es{color:var(--c);font-weight:700}
+@media (max-width:480px){.row.idi{grid-template-columns:auto minmax(0,1fr)}.row.idi .dots{grid-column:2}.row.idi .dib{min-width:56px;height:50px;font-size:20px;padding:0 6px}}
+.gr{margin:18px 0 8px;font-size:17px;color:var(--c);border-bottom:3px solid var(--c);padding-bottom:4px}.gr small{font-size:12px;color:var(--ink2);font-weight:700}
 </style></head><body>
 <span class="claude" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <section id="start"><a href="../" class="back vback1" style="position:fixed;top:56px;left:12px">← Volver</a><nav class="sw"><a href="../idioms/" aria-current="page">🗣️ Idioms</a><a href="../frases/">🧩 Idioms en frases</a><a href="../weather/">🌦️ Weather definitions</a></nav><h1>Idioms</h1><p>Inglés ↔ español. Domina los 20 idioms del global de inglés: cada una vale puntos para el ranking.</p><button class="go" id="go" type="button">Empezar</button></section>
@@ -65,7 +73,7 @@ header h1{margin:0;font-size:26px;letter-spacing:-.01em}header h1 small{display:
 <div class="card dominio" id="dominio"></div>
 <main id="main"></main>
 </div>
-<script src="datos.js?v=1796117896"></script>
+<script src="datos.js?v=1796119389"></script>
 <script>
 const TOTAL = IDIOMS.length, RACHA_DOM = 2, KEY = "idioms_v1", RONDA = 10;
 
@@ -157,10 +165,22 @@ function htmlFin() {
   <p>Llevas ${nDom()} de ${TOTAL} dominados (${puntos()} puntos de esta app).</p>
   <div class="acts"><button type="button" class="btn" data-otra>Otra ronda</button><button type="button" class="btn sec" data-tab="lista">Ver la lista</button></div></div>`;
 }
+// dibujito (emojis) de cada idiom y color de la tarjeta, en el orden de la lista
+const DIB = { d01: "🩸💧👨‍👩‍👧", d02: "🌧️🐱🐶", d03: "😬🎺", d04: "🤐🔒", d05: "🍎👨‍⚕️", d06: "👊📚", d07: "👴🐕🎩", d08: "🚣🌊", d09: "🏛️🍝", d10: "🪐🤩", d11: "💼💶", d12: "⚽👀", d13: "🦹⛓️", d14: "💰🌍", d15: "🌳🗣️", d16: "⏰🐢", d17: "😴🛏️", d18: "🦵😂", d19: "🌧️🤒", d20: "🪙💭" };
+// grupos para estudiarlos juntos (número = el de la hoja de clase)
+const GRUPOS = [
+  { t: "👊 Con «hit»", c: "#e5484d", ids: ["d06", "d17"] },
+  { t: "🌦️ Con el tiempo", c: "#2f80ed", ids: ["d02", "d19"] },
+  { t: "🗣️ Hablar, callar y bromear", c: "#9b51e0", ids: ["d04", "d15", "d20", "d18"] },
+  { t: "⚠️ Problemas y consecuencias", c: "#f2994a", ids: ["d03", "d08", "d13"] },
+  { t: "💶 Dinero y trabajo", c: "#27ae60", ids: ["d11", "d14"] },
+  { t: "⭐ Cómo es algo o alguien", c: "#d6409f", ids: ["d10", "d12"] },
+  { t: "📜 Refranes y consejos", c: "#0f9d9a", ids: ["d01", "d05", "d07", "d09", "d16"] },
+];
 function htmlLista() {
   const dot = (id, d) => { const x = ((S.s[id] || {})[d]) || { r: 0 }; return `<i class="${x.r >= RACHA_DOM ? "d" : x.r > 0 ? "m" : ""}"></i>`; };
-  return `<p class="nota">🟢 dominado en ese sentido · 🟡 lo vas sacando · ⚪ sin acertar todavía</p><div class="lista">${IDIOMS.map(i => `<div class="card row"><div><div class="en">${H(i.en)}</div><div class="es">${H(i.es)}</div></div>
-  <div class="dots"><span title="English → Español">EN→ES ${dot(i.id, "en")}</span><span title="Español → English">ES→EN ${dot(i.id, "es")}</span></div><div class="ex">${H(i.ej)}</div></div>`).join("")}</div>`;
+  return `<p class="nota">🟢 dominado en ese sentido · 🟡 lo vas sacando · ⚪ sin acertar todavía</p>${GRUPOS.map(g => `<h3 class="gr" style="--c:${g.c}">${g.t} <small>${g.ids.length}</small></h3><div class="lista">${g.ids.map(id => IDIOMS.find(i => i.id === id)).map(i => `<div class="card row idi" style="--c:${g.c}"><div class="dib" aria-hidden="true">${[...new Intl.Segmenter().segment(DIB[i.id] || "💬")].map(x => `<span>${x.segment}</span>`).join("")}</div><div><div class="en"><span class="nm">${IDIOMS.indexOf(i) + 1}</span><span class="mk">${H(i.en)}</span></div><div class="es">${H(i.es)}</div></div>
+  <div class="dots"><span title="English → Español">EN→ES ${dot(i.id, "en")}</span><span title="Español → English">ES→EN ${dot(i.id, "es")}</span></div><div class="ex">${H(i.ej)}</div></div>`).join("")}</div>`).join("")}`;
 }
 
 function responder(v, extra) {
@@ -194,9 +214,9 @@ if (location.hash === "#lista") { tab = "lista"; $("#start").hidden = true; $("#
 document.addEventListener("click", function (e) { const a = e.target.closest && e.target.closest("a.vback1"); if (!a) return; try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
 </script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796117896";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796119389";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1796117896";
+import { iniciarLateral } from "../shared/lateral.js?v=1796119389";
 copiaEnLaNube("idioms", () => ["idioms_v1"]);
 let ult = "", t = null;
 function enviar() { const r = [nDom(), TOTAL], k = r.join("/"); if (k === ult) return; ult = k; guardarProgreso("idioms", r[0], r[1]); }
