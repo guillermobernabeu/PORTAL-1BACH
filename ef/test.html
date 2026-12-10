@@ -45,6 +45,28 @@ h1{font:700 clamp(32px,6vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4
 .tabla .b{border-color:var(--ok);color:var(--ok)}.tabla .m{border-color:var(--red);color:var(--red)}
 .muted{color:var(--soft);font-size:14px}
 .reglas{font-size:14px;color:var(--soft);border-left:3px solid var(--red);padding:2px 0 2px 10px;margin:8px 0 14px}
+.sel{border-color:var(--ink)!important;background:light-dark(#eef0f3,#2a2d35)!important}.sel .l{background:var(--ink);color:var(--bg);border-color:var(--ink)!important}
+.barra{position:fixed;left:50%;transform:translateX(-50%);width:min(760px,100%);bottom:0;z-index:1000;border-radius:16px 16px 0 0;display:flex;gap:8px;align-items:center;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.barra .info{flex:1;font-size:13px;color:var(--soft);font-weight:600;line-height:1.3}
+.barra .btn{min-height:50px;font-size:16px;padding:0 22px}.barra .btn:disabled{opacity:.4;cursor:default}
+body.conbarra .wrap{padding-bottom:110px}
+@media(max-width:600px){
+ .wrap{padding:12px 12px 60px}
+ h1{font-size:26px}.sub{display:none}
+ .tabs,.filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}
+ .tabs::-webkit-scrollbar,.filt::-webkit-scrollbar{display:none}
+ .tabs button{flex:none;min-height:38px;font-size:14px;padding:0 12px}.chip{flex:none;min-height:34px;font-size:13px}
+ .lb{flex:none}
+ .marc{gap:6px;margin:6px 0 8px}.marc div{padding:6px 8px;border-radius:10px}.marc b{font-size:20px}.marc span{font-size:11.5px}
+ .bar{margin:-2px 0 8px;height:6px}
+ .card{padding:12px 12px;border-radius:14px}
+ .top{font-size:12px;margin-bottom:2px}
+ .q{font-size:17px;line-height:1.3;margin:2px 0 10px}
+ .opts{gap:6px}
+ .opts button{font-size:15px;line-height:1.3;min-height:44px;padding:8px 10px;gap:9px}
+ .opts button .l{width:24px;height:24px;font-size:13px}
+ .fb{font-size:14px;padding:10px 12px}
+}
 .teo-box{margin-top:14px;border:2px dashed var(--line);border-radius:16px;background:var(--bg);padding:0 10px}
 .teo-box>summary{cursor:pointer;font-weight:700;padding:12px 4px;list-style:none}.teo-box>summary::-webkit-details-marker{display:none}
 .teo-box[open]>summary{border-bottom:1px dashed var(--line);margin-bottom:10px}.teo-box .rc{margin-bottom:10px}
@@ -109,7 +131,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 </style></head><body>
 <span class="marca" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <div class="wrap">
-<p style="margin:0 0 8px"><a href="../" id="volver" style="color:var(--ink);font-weight:700;text-decoration:none">← Volver al portal</a></p>
+<p style="margin:0 0 8px;padding-left:44px"><a href="../" id="volver" style="color:var(--ink);font-weight:700;text-decoration:none">← Volver al portal</a></p>
 <h1>Test de Educación Física</h1>
 <p class="sub">Bases anatómicas: huesos, articulaciones y músculos · examen del 2 de diciembre</p>
 <div class="tabs" id="tabs">
@@ -169,15 +191,21 @@ function render() {
     if (tab === "N") top += `<div class="filt"><span class="lb">Tema</span>${chips("sec", [["todo", "Todo"], ...SECS.map(s => [s, s])], sec)}</div>`;
   } else top = `<p class="reglas">Como el examen de verdad: <b>20 preguntas nuevas al azar</b>, 25 minutos, cada 4 fallos restan una correcta y se aprueba con <b>12 netas</b>. Aquí no se corrige hasta el final.</p>`;
   if (!R.qs.length) { $("#app").innerHTML = top + `<div class="card fin"><h2>${modo === "falladas" ? "No tienes falladas 🎉" : "¡Todo acertado! 🎉"}</h2><p class="muted">${modo === "falladas" ? "Cuando falles alguna, aparecerá aquí." : "Repasa las falladas o haz un simulacro."}</p></div>`; return; }
+  document.body.classList.remove("conbarra");
   if (R.n >= R.qs.length) { $("#app").innerHTML = top + fin(); return; }
-  const q = R.qs[R.n], r = R.resp, mostrar = r && !R.sim;
+  const q = R.qs[R.n], r = R.resp, mostrar = r && !R.sim, sel = R.sel;
   const min = R.sim ? Math.max(0, 25 - Math.floor((Date.now() - R.t0) / 60000)) : null;
   $("#app").innerHTML = top + `<div class="card"><div class="top"><span>Pregunta ${R.n + 1} de ${R.qs.length}</span><span>${H(q.s)}${R.sim ? ` · ⏱️ quedan ${min} min` : ""}</span></div>
   <p class="q">${H(q.q)}</p>
-  <div class="opts">${q.o.map((o, k) => { const cls = mostrar ? (k === q.c ? "ok" : r.k === k ? "ko" : "") : (R.sim && r && r.k === k ? "ok" : ""); return `<button type="button" data-op="${k}" class="${cls}" ${r ? "disabled" : ""}><span class="l">${"abcd"[k]}</span><span>${H(o)}</span></button>`; }).join("")}</div>
+  <div class="opts">${q.o.map((o, k) => { const cls = mostrar ? (k === q.c ? "ok" : r.k === k ? "ko" : "") : (sel === k ? "sel" : ""); return `<button type="button" data-op="${k}" class="${cls}" ${r ? "disabled" : ""}><span class="l">${"abcd"[k]}</span><span>${H(o)}</span></button>`; }).join("")}</div>
   ${mostrar ? `<div class="fb ${r.v ? "ok" : "ko"}">${r.v ? "✅ <b>Correcto.</b> " : `❌ <b>No.</b> Era la <b>${"abcd"[q.c]}</b>. `}${H(q.e)}</div>` : ""}
   ${!R.sim && secDe(q) ? `<details class="teo-box"${r ? " open" : ""}><summary>📘 Teoría de esta pregunta${r ? "" : " (ojo: puede darte la respuesta)"}</summary>${SECCIONES[secDe(q) - 1] || ""}</details>` : ""}
-  ${r ? `<div class="acts"><button type="button" class="btn" data-sig>${R.n + 1 >= R.qs.length ? (R.sim ? "Corregir examen" : "Ver resultado") : "Siguiente →"}</button></div>` : R.sim ? `<div class="acts"><button type="button" class="btn sec" data-blanco>Dejar en blanco</button></div>` : ""}</div>`;
+</div>`;
+  const ult = R.n + 1 >= R.qs.length;
+  document.body.classList.add("conbarra");
+  $("#app").insertAdjacentHTML("beforeend", `<div class="barra">${R.sim ? `<button type="button" class="btn sec" data-blanco>En blanco</button>` : ""}<span class="info">${r ? (r.v ? "✅ Correcta" : "❌ Fallada: era la " + "abcd"[q.c]) : sel == null ? "Elige una opción" : "Has elegido la " + "abcd"[sel]}<br>${R.n + 1} de ${R.qs.length}</span>${R.sim
+    ? `<button type="button" class="btn" data-corr ${sel == null ? "disabled" : ""}>${ult ? "Corregir examen" : "Siguiente →"}</button>`
+    : r ? `<button type="button" class="btn" data-sig>${ult ? "Ver resultado" : "Siguiente →"}</button>` : `<button type="button" class="btn" data-corr ${sel == null ? "disabled" : ""}>Corregir</button>`}</div>`);
 }
 function fin() {
   const b = R.res.filter(x => x === 1).length, m = R.res.filter(x => x === 0).length, bl = R.res.filter(x => x === null).length;
@@ -196,7 +224,7 @@ function fin() {
 function responder(k) {
   const q = R.qs[R.n], v = k === q.c, x = S.r[q.id] = S.r[q.id] || { a: 0, f: 0, r: 0 };
   if (k !== null) { if (v) { x.a++; x.r = 1; } else { x.f++; x.r = 0; } save(); window.dispatchEvent(new Event("ef-cambio")); }
-  R.res[R.n] = k === null ? null : v ? 1 : 0; R.resp = { k, v };
+  R.res[R.n] = k === null ? null : v ? 1 : 0; R.resp = { k, v }; R.sel = null;
   if (R.sim) { R.n++; R.resp = null; }
   render();
 }
@@ -206,15 +234,18 @@ document.addEventListener("click", e => {
   if (t.dataset.modo) { modo = t.dataset.modo; R = null; render(); return; }
   if (t.dataset.sec) { sec = t.dataset.sec; R = null; render(); return; }
   if (t.hasAttribute("data-otra")) { R = null; render(); return; }
-  if (t.hasAttribute("data-sig")) { R.n++; R.resp = null; render(); return; }
+  if (t.hasAttribute("data-sig")) { R.n++; R.resp = null; R.sel = null; render(); arriba(); return; }
+  if (t.hasAttribute("data-corr") && R && !R.resp && R.sel != null) { const sim = R.sim; responder(R.sel); if (sim) arriba(); return; }
   if (t.hasAttribute("data-blanco") && R && !R.resp) { responder(null); return; }
-  if (t.hasAttribute("data-op") && R && !R.resp) responder(+t.dataset.op);
+  if (t.hasAttribute("data-op") && R && !R.resp) { R.sel = +t.dataset.op; render(); }
 });
+// al pasar de pregunta, que se vea la pregunta y sus opciones desde arriba
+function arriba() { const c = document.querySelector("#app .card"); if (c) { const y = c.getBoundingClientRect().top + scrollY - 8; scrollTo({ top: Math.max(0, y), behavior: "instant" }); } }
 document.addEventListener("keydown", e => {
   if (tab === "R" || !R || R.n >= R.qs.length) return;
   const k = "abcd".indexOf(e.key.toLowerCase());
-  if (k >= 0 && !R.resp) { responder(k); return; }
-  if (e.key === "Enter" && R.resp) { const b = $("[data-sig]"); if (b) { e.preventDefault(); b.click(); } }
+  if (k >= 0 && !R.resp) { R.sel = k; render(); return; }
+  if (e.key === "Enter") { const b = $("[data-sig]") || $("[data-corr]:not(:disabled)"); if (b) { e.preventDefault(); b.click(); } }
 });
 render();
 window.EF = { hechas: () => DATA.N.filter(q => hecha(q.id)).length, falladas: () => DATA.N.filter(q => fallada(q.id)).length, total: DATA.N.length };
@@ -222,9 +253,9 @@ document.getElementById("volver").addEventListener("click", e => { try { if (doc
 }
 </script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796161614";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796936721";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1796161614";
+import { iniciarLateral } from "../shared/lateral.js?v=1796936721";
 copiaEnLaNube("ef", () => ["ef_test_v1"]);
 let ult = "", t = null;
 function enviar() { const k = EF.hechas() + "/" + EF.total; if (k === ult) return; ult = k; guardarProgreso("ef", EF.hechas(), EF.total); }
