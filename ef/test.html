@@ -199,7 +199,7 @@ function render() {
   <p class="q">${H(q.q)}</p>
   <div class="opts">${q.o.map((o, k) => { const cls = mostrar ? (k === q.c ? "ok" : r.k === k ? "ko" : "") : (sel === k ? "sel" : ""); return `<button type="button" data-op="${k}" class="${cls}" ${r ? "disabled" : ""}><span class="l">${"abcd"[k]}</span><span>${H(o)}</span></button>`; }).join("")}</div>
   ${mostrar ? `<div class="fb ${r.v ? "ok" : "ko"}">${r.v ? "✅ <b>Correcto.</b> " : `❌ <b>No.</b> Era la <b>${"abcd"[q.c]}</b>. `}${H(q.e)}</div>` : ""}
-  ${!R.sim && secDe(q) ? `<details class="teo-box"${r ? " open" : ""}><summary>📘 Teoría de esta pregunta${r ? "" : " (ojo: puede darte la respuesta)"}</summary>${SECCIONES[secDe(q) - 1] || ""}</details>` : ""}
+  ${!R.sim && secDe(q) ? `<details class="teo-box"><summary>📘 Teoría de esta pregunta · pulsa para verla${r ? "" : " (ojo: puede darte la respuesta)"}</summary>${SECCIONES[secDe(q) - 1] || ""}</details>` : ""}
 </div>`;
   const ult = R.n + 1 >= R.qs.length;
   document.body.classList.add("conbarra");
@@ -253,9 +253,9 @@ document.getElementById("volver").addEventListener("click", e => { try { if (doc
 }
 </script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796936721";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1796936985";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1796936721";
+import { iniciarLateral } from "../shared/lateral.js?v=1796936985";
 copiaEnLaNube("ef", () => ["ef_test_v1"]);
 let ult = "", t = null;
 function enviar() { const k = EF.hechas() + "/" + EF.total; if (k === ult) return; ult = k; guardarProgreso("ef", EF.hechas(), EF.total); }

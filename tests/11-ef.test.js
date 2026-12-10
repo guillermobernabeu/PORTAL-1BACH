@@ -7,6 +7,7 @@ module.exports = {
     await p.click("[data-tab=R]"); assert.ok(/Qué músculo hace cada movimiento/.test(await A.texto(p, "#app"))); await p.click("[data-tab=N]");
     assert.ok(!(await A.hay(p, "[data-tab=M]")) && !/modelo/i.test(await p.evaluate(() => document.body.innerText)), "sin examen modelo");
     await p.evaluate(() => { const b = [...document.querySelectorAll("[data-op]")]; b[0].click(); }); await p.click("[data-corr]");
+    assert.ok(await p.evaluate(() => !document.querySelector(".teo-box[open]")), "cerrada"); await p.click(".teo-box summary");
     assert.ok(await p.evaluate(() => document.querySelector(".teo-box[open] section.rc") !== null), "teoría debajo de la pregunta");
     await p.waitForTimeout(1200);
     const d = await A.datos(p);
