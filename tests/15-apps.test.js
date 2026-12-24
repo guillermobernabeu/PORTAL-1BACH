@@ -36,12 +36,14 @@ module.exports = {
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     assert.ok(await p.evaluate(() => document.querySelector("#ficha").hidden), "Escape cierra");
   },
-  "sin cuenta, tocar una app pide entrar; portada con dock y página de todas": async (A, ctx) => {
-    let p = await A.pagina(ctx, { usuario: null, datos: base() });
-    await A.abrir(p); await p.evaluate(() => document.querySelector(".dock [data-app]").click());
-    assert.ok(await A.hay(p, "#pide:not([hidden])")); assert.ok(await p.evaluate(() => document.querySelector("#ficha").hidden)); await p.close();
-    p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p, "#apps");
-    assert.equal(await p.evaluate(() => document.querySelectorAll("[data-app]").length), await p.evaluate(() => S.recursos.filter(esApp).length));
+  "la portada no enseña apps: solo salen en la página de su asignatura": async (A, ctx) => {
+    let p = await A.pagina(ctx, { usuario: U.gon, datos: base() });
+    await A.abrir(p); assert.equal(await p.evaluate(() => document.querySelectorAll("#view .app-i, #view .dock").length), 0);
+    await A.abrir(p, "#fyq");
+    const r = await p.evaluate(() => ["#as-apps", "#as-docs"].map(s => [document.querySelector(s + " h2").textContent, document.querySelectorAll(s + " [data-app]").length]));
+    assert.deepEqual(r, [["Practicar", 4], ["Apuntes", 5]]);
+    await p.close(); p = await A.pagina(ctx, { usuario: null, datos: base() }); await A.abrir(p, "#fyq");
+    assert.equal(await p.evaluate(() => document.querySelectorAll("[data-app]").length), 0, "sin cuenta no se ve");
   },
   "el calendario se abre en los meses de hoy": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.gon, datos: base() });

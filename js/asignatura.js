@@ -41,8 +41,8 @@ function renderAsig(id){
     <button class="back" data-go="resumen">← Todas las asignaturas</button>
     <div class="subj-head"><div><div class="eyebrow">${cuentaAsig(id)}</div><h2>${esc(AN[id])}</h2></div><div class="seg" role="group" aria-label="Trimestre">${seg}</div></div>
     ${main?heroExamen(main):""}
-    ${apps.length?`<section class="sheet" id="as-apps"><header><h2>Apps y juegos</h2><span class="note">Toca un icono para ver para qué sirve</span></header>${rejillaApps(apps,true)}</section>`:""}
-    ${docs.length?`<section class="sheet" id="as-docs"><header><h2>Apuntes y documentos</h2></header>${rejillaApps(docs,true)}</section>`:""}
+    ${apps.length?`<section class="sheet" id="as-apps"><header><h2>Practicar</h2><span class="note">Toca un icono para ver para qué sirve</span></header>${rejillaApps(apps,true)}</section>`:""}
+    ${docs.length?`<section class="sheet" id="as-docs"><header><h2>Apuntes</h2></header>${rejillaApps(docs,true)}</section>`:""}
     ${!apps.length&&!docs.length?`<section class="sheet"><div class="empty">Todavía no hay apps ni apuntes de ${esc(AN[id])}. Aparecerán aquí en cuanto se suban.</div></section>`:""}
     ${temas.length?`<section class="sheet"><header><h2>Temas</h2><span class="note mono">${p==null?"":Math.round(p*100)+"% del trimestre"}</span></header>
       <div class="temas">${lista}</div>

@@ -1,4 +1,4 @@
-// 1 BACH · Apps y documentos como iconos: rejilla, ficha de presentación y página «Todas las apps»
+// 1 BACH · Apps y documentos como iconos: rejilla, ficha de presentación
 // Cada material de data/clase.json puede llevar: corto (nombre bajo el icono), icono (clave de GLIFO, emoji o 1-4 letras),
 // tono (0-360), para (para qué sirve) y como (cómo funciona). Si falta algo, se pone uno automático.
 const GLIFO={
@@ -15,6 +15,9 @@ const GLIFO={
  fosil:'<path d="M12.6 12.0L12.6 12.2L12.6 12.3L12.6 12.5L12.5 12.7L12.4 12.9L12.2 13.1L11.9 13.2L11.6 13.2L11.3 13.2L10.9 13.1L10.6 12.8L10.4 12.5L10.2 12.1L10.1 11.7L10.1 11.2L10.2 10.7L10.5 10.2L10.9 9.8L11.4 9.5L12.0 9.3L12.7 9.2L13.4 9.3L14.0 9.6L14.6 10.1L15.2 10.7L15.5 11.4L15.7 12.3L15.7 13.2L15.4 14.1L14.9 14.9L14.2 15.6L13.4 16.2L12.4 16.6L11.3 16.7L10.1 16.5L9.0 16.1L8.1 15.4L7.2 14.4L6.6 13.3L6.3 12.0L6.3 10.6L6.7 9.3L7.3 8.0L8.3 6.9L9.5 6.0L11.0 5.5L12.5 5.2L14.1 5.4L15.7 5.9L17.2 6.8L18.4 8.1L19.3 9.6L19.8 11.4L19.9 13.2L19.5 15.1L18.7 16.9L17.5 18.4L15.9 19.7L14.1 20.6L12.0 21.0M11.1 14.7L10.6 16.5M9.2 13.7L7.6 14.6M8.4 11.3L6.5 10.9M9.5 8.7L8.3 7.2M12.3 7.4L12.4 5.4M15.6 8.4L17.0 7.0M17.5 11.7L19.6 11.5M16.7 15.7L18.4 17.0"/>',
  pluma:'<path d="M20 4C11 4 6.5 9 6 17c8 .5 13-4 14-13Z"/><path d="M3.5 20.5 14 10M9.5 14.500h5"/>',
  pesa:'<path d="M8 12h8M5.5 7v10M18.5 7v10M8 5.500v13M16 5.500v13M3 10v4M21 10v4"/>',
+ matraz:'<path d="M9.500 3h5M10.500 3v6.500L5 19a1.500 1.500 0 0 0 1.300 2h11.400a1.500 1.500 0 0 0 1.300-2l-5.500-9.500V3"/><path d="M7.500 15h9"/><path d="M11 18h.01M14 17.500h.01" stroke-width="2.600"/>',
+ hexagono:'<path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9Z"/><path d="M12 6.600l4.700 2.700M16.700 14.700 12 17.400M7.300 9.300v5.400"/>',
+ gota:'<path d="M12 3s6.500 6.800 6.500 11.200a6.500 6.500 0 0 1-13 0C5.500 9.800 12 3 12 3Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
  hoja:'<path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'};
 const esApp=r=>r.tipo==="app"||!!r.app;
 const cortoDe=r=>r.corto||String(r.titulo||"").replace(/^[^\p{L}\p{N}]+/u,"").split(" · ")[0];
@@ -47,13 +50,3 @@ function abrirApp(id){const r=S.recursos.find(x=>x.id===id);if(!r)return;fichaAc
   $("#ficha").hidden&&history.pushState({modal:"f"},"");$("#ficha").hidden=false;$("#ficha").scrollTop=0;document.body.style.overflow="hidden";$("#fcerrar").focus()}
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-app]");if(b)abrirApp(b.dataset.app)});
 const ordenRec=(a,b)=>{const o=r=>S.temas.find(t=>t.id===r.tema)?.orden??99;return o(a)-o(b)||(a.orden??999)-(b.orden??999)};
-// En la portada: primero las que has usado hace poco, luego una de cada asignatura y después el resto
-function appsPortada(n){const ap=((S.rank||{})[S.uid]||{}).apps||{},todas=S.recursos.filter(esApp),dia=r=>(r.app&&ap[r.app]&&ap[r.app].dia)||"";
-  const out=todas.filter(esNuevo).concat(todas.filter(r=>dia(r)).sort((a,b)=>dia(b).localeCompare(dia(a))).slice(0,4));
-  ASIG.forEach(a=>{const x=todas.filter(r=>r.asig===a.id).sort((p,q)=>(q.destacado?1:0)-(p.destacado?1:0))[0];if(x)out.push(x)});
-  return [...new Set(out.concat(todas))].slice(0,n)}
-function renderDock(){const n=S.recursos.filter(esApp).length;if(!n)return "";
-  return `<section class="dock" aria-label="Aplicaciones"><header><h2>Aplicaciones</h2><a href="#apps">Ver todas (${n}) →</a></header>${rejillaApps(appsPortada(8))}</section>`}
-function renderApps(){const L=ASIG.map(a=>[a,S.recursos.filter(r=>r.asig===a.id&&esApp(r)).sort(ordenRec)]).filter(([,l])=>l.length);
-  return `<div class="vista"><button class="back" data-go="resumen">← Inicio</button><section class="sheet"><header><h2>Aplicaciones</h2><span class="note">Toca un icono para ver para qué sirve y entrar</span></header>
-    ${L.map(([a,l])=>`<div class="apps-s" data-a="${a.id}"><h3>${esc(a.n)}</h3>${rejillaApps(l,true)}</div>`).join("")||'<div class="empty">Todavía no hay ninguna app.</div>'}</section></div>`}

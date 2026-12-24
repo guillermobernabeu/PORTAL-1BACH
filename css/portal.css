@@ -808,10 +808,6 @@ a.en-i[href]:hover{border-color:var(--accent,#2156c9)}
 .app-n{position:absolute;top:-7px;left:calc(50% + 12px);background:#e5231b;color:#fff;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:999px}
 .app-w .admx{position:static}.app-w:has(.admx){flex-direction:column;align-items:center;gap:4px}
 .minis{display:flex;flex-wrap:wrap;gap:8px}.app-m{border:0;background:none;padding:0;cursor:pointer;border-radius:9px}
-.dock{background:rgba(10,14,28,.62);backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:14px}
-.dock header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.dock h2{font-size:18px;color:#fff}.dock header a{color:#fff;font-weight:700;font-size:14px}
-.dock .apps-g{grid-template-columns:repeat(8,minmax(0,1fr))}.dock .app-p i{background:#6fe0a3}
-.apps-s{display:flex;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--rule)}.apps-s h3{font-size:16px;color:var(--c)}
 .fa-c{display:flex;gap:18px;align-items:center}.fa-c>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.ficha-app .fa-c h2{padding-right:0}
 .fa-s{display:flex;flex-direction:column;gap:5px}.fa-s p,.fa-e{margin:0;font-size:16px;line-height:1.45;max-width:60ch}
 .fa-p{display:flex;align-items:center;gap:12px}.fa-b{flex:1;height:10px;border-radius:5px;background:var(--st-sin);overflow:hidden}.fa-b i{display:block;height:100%;background:var(--ok)}
@@ -824,5 +820,5 @@ a.en-i[href]:hover{border-color:var(--accent,#2156c9)}
 #apFiltro{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}
 @media (min-width:1100px){.tile{padding-inline:11px}.tile b{font-size:14.5px}}
 @media (max-width:600px){.wrap{padding-top:54px}.seg{width:100%}.seg button{flex:1;padding:8px 4px;white-space:nowrap}.seg .tl{display:none}.seg .tc{display:inline}
-  .apps-g{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:16px 6px}.tema .st{justify-self:start}.dock .apps-g{grid-template-columns:repeat(4,minmax(0,1fr))}.app-t{font-size:12px}
+  .apps-g{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:16px 6px}.tema .st{justify-self:start}.app-t{font-size:12px}
   .ficha-app .btn-empezar{flex:1 1 100%;justify-content:center}.ico.grande{--l:76px}}
