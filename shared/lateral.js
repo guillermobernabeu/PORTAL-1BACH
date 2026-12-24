@@ -1,6 +1,6 @@
 // Paneles laterales para las apps en el ordenador: casa, modo Deep Work, cuenta atrás del examen,
 // porcentaje de lo que dominas y el ranking (los 3 primeros · … · tú).
-import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, concentracion, ponerConcentracion } from "./fb.js?v=1796936985";
+import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, concentracion, ponerConcentracion } from "./fb.js?v=1798130380";
 
 const RAIZ = new URL("../", import.meta.url).href;
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -9,6 +9,7 @@ const CSS = `
 .lat-d{display:none}
 .lat-i{position:fixed;top:8px;right:8px;display:flex;flex-direction:row;gap:6px;z-index:96;align-items:center}
 @media (max-width:1239px){.lat-i .lat-conc,.lat-i .adm-1b{padding:5px 8px 5px 6px;font-size:0;gap:5px}.lat-i .lat-conc::after{content:"🎯";font-size:14px}.lat-i .adm-1b .t1{font-size:0}.lat-i .adm-1b .t1::before{content:"🛠";font-size:14px}}
+@media (max-width:900px){html.con-lateral .topbar{padding-right:92px}html.con-lateral .vback1{display:inline-block;padding-left:38px}}
 @media (min-width:1240px){
   .lat-d{position:fixed;top:22px;right:22px;bottom:22px;width:min(300px,calc((100vw - 800px)/2 - 30px));display:flex;flex-direction:column;gap:14px;z-index:40;overflow-y:auto;scrollbar-width:none}
   .lat-i{top:78px;left:22px;right:auto;flex-direction:column;gap:12px;align-items:flex-start}

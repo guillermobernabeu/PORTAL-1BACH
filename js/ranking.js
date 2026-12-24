@@ -32,6 +32,6 @@ function avatar(id,px){const f=fotoDe(id),n=nombreDe(id)||"?";
   return f?`<img class="ava" src="${esc(f)}" alt="" referrerpolicy="no-referrer" style="width:${px}px;height:${px}px">`:`<span class="ava av0" style="width:${px}px;height:${px}px;font-size:${Math.round(px*.42)}px">${esc(n[0].toUpperCase())}</span>`}
 function clasificacion(modo=S.rkModo||"hoy"){const us=S.amigos||{},pr=S.rank||{},f=modo==="semana"?p=>puntosSemana(p):modo==="dominio"?puntos:p=>puntosHoy(p);
   return Object.keys(us).filter(id=>!us[id].baneado).map(id=>({id,u:us[id],p:pr[id]||{},pts:f(pr[id]||{})})).sort((a,b)=>b.pts-a.pts||nombreDe(a.id).localeCompare(nombreDe(b.id)))}
-function barrasApps(p){return `<div class="rk-apps">${APPS.map(([k,t])=>{const v=Math.round(pctApp(p,k)*100),a=p&&p.apps&&p.apps[k];
+function barrasApps(p){const L=APPS.filter(([k])=>pctApp(p,k)>0);if(!L.length)return `<span class="note">Todavía no ha empezado ninguna app</span>`;return `<div class="rk-apps">${L.map(([k,t])=>{const v=Math.round(pctApp(p,k)*100),a=p&&p.apps&&p.apps[k];
   return `<span title="${t}: ${a?a.ok+" de "+a.total:"sin empezar"}"><i style="width:${v}%"></i><em>${t} ${v}%</em></span>`}).join("")}</div>`}
 

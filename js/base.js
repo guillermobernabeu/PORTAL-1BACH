@@ -27,7 +27,7 @@ function link(r){const x=link0(r);return S.canWrite?`<span class="rw" data-rid="
 function link0(r){const pg=(r.paginas||[]).filter(esDoc);
   if(pg.length)return `<button class="r ${r.claude?"hc":""}" data-doc="${esc(r.id)}" title="${esc(r.nota||r.titulo)}">${r.claude?'<span class="cb" title="Hecho por Bernabéu">Bernabéu</span>':""}<span class="k">${esc(r.cat||TIPO[r.tipo]||r.tipo)}</span><span class="n">${esc(r.titulo)}</span></button>`;
   if(r.examen)return `<button class="r ${r.claude?"hc":""}" data-exam="${esc(r.examen)}" title="${esc(r.nota||r.titulo)}">${r.claude?'<span class="cb" title="Hecho por Bernabéu">Bernabéu</span>':""}<span class="k">${esc(r.cat||"Examen")}</span><span class="n">${esc(r.titulo)}</span></button>`;
-  const interno=/^[a-z0-9-]+\/([a-z0-9-]+\.html)?(#[a-z0-9-]+)?$/.test(r.url||"");const safe=/^https:\/\//.test(r.url||"")||esDoc(r.url)||interno?r.url:null;
+  const interno=INTERNO.test(r.url||"");const safe=/^https:\/\//.test(r.url||"")||esDoc(r.url)||interno?r.url:null;
   const inner=`<span class="k">${esc(r.cat||TIPO[r.tipo]||r.tipo)}</span><span class="n">${esc(r.titulo)}</span>`;
   const cb=r.claude?'<span class="cb" title="Hecho por Bernabéu">Bernabéu</span>':"",hc=r.claude?" hc":"";
   return safe?`<a class="r${hc}" href="${esc(safe)}" ${interno?"":`target="_blank" rel="noopener"`} title="${esc(r.nota||r.titulo)}">${cb}${inner}</a>`:`<span class="r${hc}" title="${esc(r.nota||"")}">${cb}${inner}</span>`}
@@ -36,7 +36,7 @@ const hojas=e=>(e.paginas||[]).filter(esDoc);
 function progreso(list){if(!list.length)return null;return list.reduce((s,t)=>s+pTema(t),0)/list.length}
 function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>el.hidden=true,2200)}
 
-function route(){const h=location.hash.slice(1);return AN[h]||h==="apuntes"||h==="subir-apunte"||/^apunte-[A-Za-z0-9]+$/.test(h)||h==="mipanel"||/^mipanel-[a-z]+$/.test(h)||h==="companeros"||h==="amigos"||h==="perfil"||h==="chat"||h==="privados"||/^privado-[A-Za-z0-9]+$/.test(h)||/^practica-[a-z0-9]+$/.test(h)||/^prep-[A-Za-z0-9_-]+$/.test(h)?h:"resumen"}
+function route(){const h=location.hash.slice(1);return AN[h]||h==="apuntes"||h==="subir-apunte"||/^apunte-[A-Za-z0-9]+$/.test(h)||h==="mipanel"||/^mipanel-[a-z]+$/.test(h)||h==="companeros"||h==="apps"||h==="amigos"||h==="perfil"||h==="chat"||h==="privados"||/^privado-[A-Za-z0-9]+$/.test(h)||/^practica-[a-z0-9]+$/.test(h)||/^prep-[A-Za-z0-9_-]+$/.test(h)?h:"resumen"}
 
 
 function limite(e){const d=parseF(e.fecha);return d?new Date(d.getFullYear(),d.getMonth(),d.getDate()-1,23,59,59):null}

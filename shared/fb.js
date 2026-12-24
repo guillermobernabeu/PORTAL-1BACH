@@ -110,6 +110,7 @@ const RAIZ = new URL("../", import.meta.url);
 .casa-1b[hidden]{display:none}
 .casa-1b.abajo{top:auto;left:12px;bottom:calc(136px + env(safe-area-inset-bottom,0px));width:40px;height:40px;background:rgba(255,255,255,.85)}
 @media (min-width:1024px){.casa-1b.abajo{bottom:66px}}
+@media (max-width:600px){.casa-1b.abajo{display:none}}
 .aviso-1b{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:9998;display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);background:#141a2e;color:#fff;border-radius:16px;padding:11px 14px 11px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:600 14px/1.35 system-ui,sans-serif;cursor:pointer;transition:transform .35s ease}
 .aviso-1b.ver{transform:translate(-50%,0)}.aviso-1b b{color:#ffd75e}.aviso-1b .ic{font-size:22px}.aviso-1b img,.aviso-1b .av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:#3b4258;display:grid;place-items:center;font-weight:800}`;
   document.head.append(st);
@@ -230,7 +231,7 @@ export async function enviarPush(m) {
 export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo });
 let regSW = null;
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register(new URL("../sw.js?v=1796936985", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
+  navigator.serviceWorker.register(new URL("../sw.js?v=1798130380", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
 }
 async function activarPush(u) {
   if (!("Notification" in window) || !("PushManager" in window) || !pushCfg || !pushCfg.vapid || Notification.permission !== "granted") return;

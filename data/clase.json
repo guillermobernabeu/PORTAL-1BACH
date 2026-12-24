@@ -73,15 +73,6 @@
    "id": "i8"
   },
   {
-   "asig": "ingles",
-   "estado": "sin",
-   "nota": "",
-   "orden": 9,
-   "titulo": "Past simple",
-   "tri": 1,
-   "id": "i9"
-  },
-  {
    "asig": "economia",
    "estado": "sin",
    "nota": "El dinero (funciones, evolución, condiciones), activos financieros, liquidez-rentabilidad-riesgo, creación de dinero bancario, medios de pago, instrumentos de ahorro, sistema financiero, mercados y bolsa, rentabilidad de acciones",
@@ -158,7 +149,12 @@
    "titulo": "Vocabulary 1st Term · app",
    "nota": "Definición ↔ palabra, español → inglés y añadir palabras",
    "url": "vocabulary/",
-   "app": "vocab"
+   "app": "vocab",
+   "corto": "Vocabulary",
+   "icono": "libro",
+   "tono": 55,
+   "para": "Aprenderte el vocabulario del 1st term.",
+   "como": "Te sale la definición o el español y escribes la palabra. Hay rondas de 20 y puedes añadir palabras tuyas."
   },
   {
    "id": "p-plur",
@@ -171,7 +167,12 @@
    "titulo": "Plurales irregulares",
    "nota": "Singular ↔ plural, con traducción",
    "url": "vocabulary/#plurales",
-   "app": "plur"
+   "app": "plur",
+   "corto": "Plurales",
+   "icono": "-s",
+   "tono": 20,
+   "para": "Dominar los plurales irregulares (child → children).",
+   "como": "Te da el singular y escribes el plural, o al revés, con su traducción."
   },
   {
    "id": "p-vocablista",
@@ -184,7 +185,11 @@
    "destacado": true,
    "titulo": "Vocabulary 1st Term · lista completa",
    "nota": "Todas las palabras en una sola lista",
-   "url": "vocabulary/lista.html"
+   "url": "vocabulary/lista.html",
+   "corto": "Lista completa",
+   "icono": "lista",
+   "tono": 55,
+   "para": "Todas las palabras del 1st term seguidas, para leerlas o repasar de un vistazo."
   },
   {
    "id": "p-verbos",
@@ -197,7 +202,12 @@
    "titulo": "Verbomat · verbos irregulares",
    "nota": "Los 124 verbos por niveles",
    "url": "verbos/",
-   "app": "verbos"
+   "app": "verbos",
+   "corto": "Verbomat",
+   "icono": "ed",
+   "tono": 300,
+   "para": "Saberte los 124 verbos irregulares: infinitivo, pasado, participio y traducción.",
+   "como": "Vas subiendo por niveles y repasas los que fallas."
   },
   {
    "id": "p-afijos",
@@ -211,7 +221,12 @@
    "titulo": "Afijomat · prefijos y sufijos",
    "nota": "Word formation por niveles",
    "url": "afijos/",
-   "app": "afijos"
+   "app": "afijos",
+   "corto": "Afijomat",
+   "icono": "un-",
+   "tono": 150,
+   "para": "Aprender qué prefijo o sufijo lleva cada palabra.",
+   "como": "Practicas por niveles, de los más fáciles a los más difíciles."
   },
   {
    "id": "p-wf",
@@ -225,7 +240,12 @@
    "titulo": "Word Formation · frases de examen",
    "nota": "Bloques de 20 frases tipo examen",
    "url": "wordformation/",
-   "app": "wf"
+   "app": "wf",
+   "corto": "Word Formation",
+   "icono": "Aa",
+   "tono": 175,
+   "para": "Practicar el ejercicio de word formation tal como cae en el examen.",
+   "como": "Bloques de 20 frases con un hueco: escribes la palabra derivada que falta."
   },
   {
    "id": "p-global-ingles",
@@ -236,10 +256,15 @@
    "cat": "App",
    "claude": true,
    "titulo": "📝 Global de Inglés · examen todo junto",
-   "nota": "Mezcla de definitions, translate, past simple, make questions e idioms",
+   "nota": "Mezcla de definitions, translate, passive voice, make questions e idioms",
    "url": "ingles/#examen",
    "pub": 1794947433604,
-   "destacado": true
+   "destacado": true,
+   "corto": "Examen completo",
+   "icono": "examen",
+   "tono": 25,
+   "para": "Comprobar si estás listo para el global de Inglés.",
+   "como": "Mezcla definitions, translate, passive voice, make questions e idioms en un solo examen."
   },
   {
    "id": "p-def",
@@ -254,7 +279,12 @@
    "url": "ingles/#def",
    "pub": 1794947433604,
    "app": "def",
-   "destacado": true
+   "destacado": true,
+   "corto": "Definitions",
+   "icono": "lupa",
+   "tono": 230,
+   "para": "Asociar cada palabra del tiempo con su definición en inglés.",
+   "como": "Lees la definición y escribes la palabra, o al revés."
   },
   {
    "id": "p-trad",
@@ -268,13 +298,18 @@
    "nota": "Español ↔ inglés de los textos y del tiempo",
    "url": "ingles/#trad",
    "pub": 1794947433604,
-   "app": "trad"
+   "app": "trad",
+   "corto": "Translate",
+   "icono": "cambio",
+   "tono": 260,
+   "para": "Traducir el vocabulario de los textos de clase y del tiempo.",
+   "como": "Del español al inglés y del inglés al español."
   },
   {
    "id": "p-past",
    "asig": "ingles",
    "tri": 1,
-   "tema": "i9",
+   "tema": "i4",
    "tipo": "app",
    "cat": "App",
    "claude": true,
@@ -283,7 +318,12 @@
    "url": "ingles/#past",
    "pub": 1794947433604,
    "app": "past",
-   "destacado": true
+   "destacado": true,
+   "corto": "Passive Voice",
+   "icono": "was",
+   "tono": 340,
+   "para": "Pasar frases de activa a pasiva y poner bien el verbo.",
+   "como": "Trae la teoría y frases al estilo de las de clase."
   },
   {
    "id": "p-preg",
@@ -298,7 +338,12 @@
    "url": "ingles/#preg",
    "pub": 1794947433604,
    "app": "preg",
-   "destacado": true
+   "destacado": true,
+   "corto": "Make Questions",
+   "icono": "?",
+   "tono": 285,
+   "para": "Hacer la pregunta cuya respuesta es la parte subrayada.",
+   "como": "Siempre salen frases nuevas, y puedes repetir solo las que has fallado."
   },
   {
    "id": "p-idioms",
@@ -313,7 +358,12 @@
    "url": "idioms/",
    "pub": 1794947433604,
    "app": "idioms",
-   "destacado": true
+   "destacado": true,
+   "corto": "Idioms",
+   "icono": "bocadillo",
+   "tono": 200,
+   "para": "Aprenderte los 20 idioms de clase.",
+   "como": "Del inglés al español y al revés, escribiendo o con opciones."
   },
   {
    "id": "p-ifrases",
@@ -328,7 +378,12 @@
    "url": "frases/",
    "pub": 1796117857794,
    "app": "ifrases",
-   "destacado": true
+   "destacado": true,
+   "corto": "Idioms en frases",
+   "icono": "hueco",
+   "tono": 130,
+   "para": "Usar los idioms dentro de una frase, como en el examen.",
+   "como": "30 frases con un hueco: escribes el idiom que falta."
   },
   {
    "id": "p-wdef",
@@ -343,7 +398,12 @@
    "url": "weather/",
    "pub": 1796117156563,
    "app": "wdef",
-   "destacado": true
+   "destacado": true,
+   "corto": "Weather",
+   "icono": "nube",
+   "tono": 240,
+   "para": "Saberte las 20 weather definitions.",
+   "como": "Te da la definición de clase y escribes la palabra."
   },
   {
    "id": "p-gi",
@@ -358,7 +418,12 @@
    "url": "ingles/#gi",
    "app": "gi",
    "destacado": true,
-   "pub": 1794956098345
+   "pub": 1794956098345,
+   "corto": "Gerund o infinitive",
+   "icono": "-ing",
+   "tono": 5,
+   "para": "Saber cuándo va -ing y cuándo va to.",
+   "como": "Traduces o eliges la forma correcta. Tiene la teoría y el repaso de las falladas."
   },
   {
    "id": "p-eco-t3",
@@ -372,7 +437,12 @@
    "titulo": "Apuntes ilustrados · Tema 3: el dinero y el sistema financiero",
    "nota": "Con dibujos, los apuntes originales en PDF y los 18 ejercicios resueltos",
    "url": "economia/tema3.html",
-   "nuevo": 1795372666768
+   "nuevo": 1795372666768,
+   "corto": "El dinero",
+   "icono": "monedas",
+   "tono": 155,
+   "para": "Los apuntes del dinero y el sistema financiero, con dibujos.",
+   "como": "Incluye los apuntes originales en PDF y los 18 ejercicios resueltos."
   },
   {
    "id": "p-mat-t4",
@@ -386,7 +456,12 @@
    "titulo": "Apuntes en limpio · Tema 4: Trigonometría",
    "nota": "PDF de 10 páginas, ordenado y corregido, con ilustraciones y la chuleta de fórmulas como anexo",
    "url": "mates/tema4-trigonometria.pdf",
-   "nuevo": 1795373717844
+   "nuevo": 1795373717844,
+   "corto": "Trigonometría",
+   "icono": "triangulo",
+   "tono": 258,
+   "para": "Los apuntes de trigonometría en limpio, con ilustraciones.",
+   "como": "Es un PDF de 10 páginas con la chuleta de fórmulas al final."
   },
   {
    "id": "p-bio-fosiles",
@@ -402,7 +477,12 @@
    "url": "geologia/",
    "app": "fosiles",
    "pub": 1795878808904,
-   "nuevo": 1795878808904
+   "nuevo": 1795878808904,
+   "corto": "Fósiles y cortes",
+   "icono": "fosil",
+   "tono": 70,
+   "para": "Reconocer los fósiles guía y practicar cortes geológicos.",
+   "como": "Juego de fósiles, 6 cortes con solución y la tabla de fósiles por colores."
   },
   {
    "id": "p-len-minijuegos",
@@ -418,7 +498,12 @@
    "url": "lengua/",
    "app": "lengua",
    "pub": 1795983607396,
-   "nuevo": 1795983607396
+   "nuevo": 1795983607396,
+   "corto": "Minijuegos de Lengua",
+   "icono": "pluma",
+   "tono": 190,
+   "para": "Repasar modalidad, conectores, emisor y receptor, sinónimos, valores del «se» y los tópicos de Manrique.",
+   "como": "Un minijuego por tema, con teoría y repaso de fallos."
   },
   {
    "id": "p-ef-test",
@@ -433,7 +518,12 @@
    "nota": "Huesos, articulaciones y músculos, tipo test como el examen, con repaso de falladas y simulacro con netas",
    "url": "ef/test.html",
    "app": "ef",
-   "nuevo": 1796148736660
+   "nuevo": 1796148736660,
+   "corto": "Test de EF",
+   "icono": "pesa",
+   "tono": 90,
+   "para": "Preparar el examen teórico de huesos, articulaciones y músculos.",
+   "como": "146 preguntas tipo test, con repaso de falladas y un simulacro con netas."
   }
  ],
  "examenes": [
@@ -458,7 +548,7 @@
    "horas": 7,
    "temas": [
     "i7",
-    "i9",
+    "i4",
     "i5",
     "i6"
    ],

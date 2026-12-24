@@ -34,7 +34,7 @@ function renderCal(){const M=porDia(),c=cabeceraPar(calPar);
 function montarCal(){const sc=$("#mscroll");if(!sc)return;if(matchMedia("(max-width:600px)").matches){calPar=parActual();const c=cabeceraPar(calPar);$("#calTit").firstChild.textContent=c.t+" ";$("#calY").textContent=c.y;$("#calSub").textContent=c.sub;sc.querySelectorAll(".par").forEach((p,i)=>p.hidden=i!==calPar);sc.style.height="";sc.onscroll=null;return}sc.querySelectorAll(".par").forEach(p=>p.hidden=false);const pars=[...sc.querySelectorAll(".par")];
   const h=Math.max(...pars.map(p=>{p.style.minHeight="";return p.offsetHeight}));pars.forEach(p=>p.style.minHeight=h+"px");sc.style.height=h+"px";
   sc.scrollTop=calPar*h;
-  let t=null;sc.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(sc.scrollTop/h);if(i!==calPar&&PARES[i]){calPar=i;const c=cabeceraPar(i);
+  let t=null;sc.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{if(!sc.isConnected||!sc.clientHeight)return;const i=Math.round(sc.scrollTop/h);if(i!==calPar&&PARES[i]){calPar=i;const c=cabeceraPar(i);
     $("#calTit").firstChild.textContent=c.t+" ";$("#calY").textContent=c.y;$("#calSub").textContent=c.sub}},90)}}
 function irPar(i){const sc=$("#mscroll");if(!sc)return;i=Math.max(0,Math.min(PARES.length-1,i));const h=sc.clientHeight;
   sc.scrollTo({top:i*h,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}

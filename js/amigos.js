@@ -29,8 +29,8 @@ function renderPerfil(){const lista=clasificacion("hoy"),pos=lista.findIndex(x=>
      <p class="note" style="margin:0">Has entrado con la cuenta <b>${esc(S.email||"(sin correo)")}</b>. Solo la ves tú.${S.email&&/guille|bernab/i.test(S.email)?` · Administrador: <b>${window.__esAdmin1b?"sí ✅":"no ❌"}</b>`:""}</p>
      <div class="pf-nom"><label for="nomIn">Nombre que ven los demás</label><div><input id="nomIn" maxlength="30" value="${esc(nombreDe(S.uid))}"><button class="btn-sec" data-guardanombre>Guardar</button></div></div>
    </section>
-   <section class="sheet"><header><h2>Tus puntos por app</h2><span class="note">100 por app · máximo 500</span></header>
-     <div class="pf-apps">${APPS.map(([k,t])=>{const a=p.apps&&p.apps[k],v=Math.round(pctApp(p,k)*100);
+   <section class="sheet"><header><h2>Tus puntos por app</h2><span class="note">100 por app · máximo ${TOPE_DIA}</span></header>
+     <div class="pf-apps">${APPS.slice().sort((x,y)=>pctApp(p,y[0])-pctApp(p,x[0])).map(([k,t])=>{const a=p.apps&&p.apps[k],v=Math.round(pctApp(p,k)*100);
        return `<div class="pf-app"><div><b>${t}</b><span>${a?a.ok+" de "+a.total+" dominados":"Sin empezar"}</span></div><div class="barra"><i style="width:${v}%"></i></div><b class="mono">${v} pts</b></div>`}).join("")}</div>
    </section>
    <section class="sheet"><header><h2>Ranking de la clase</h2><button class="btn-sec" data-go="amigos">Ver con detalle</button></header>

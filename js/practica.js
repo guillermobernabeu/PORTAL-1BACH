@@ -100,7 +100,7 @@ function abrirFicha(id){const e=S.examenes.find(x=>x.id===id);if(!e)return;ficha
     ${e.alcance&&(ts.length||(e.entra||[]).length)?`<p class="note" style="margin:0">${esc(e.alcance)}</p>`:""}
     <div style="display:flex;flex-direction:column;gap:8px"><h3>Qué entra</h3>${entraHTML(e)||idx}</div>
     ${aptsHTML(e)}
-    ${rec.length?`<div style="display:flex;flex-direction:column;gap:8px"><h3>Material para estudiarlo</h3><div class="res">${rec.map(link).join("")}</div></div>`:""}
+    ${rec.length?`<div style="display:flex;flex-direction:column;gap:8px"><h3>Material para estudiarlo</h3>${rejillaApps(rec)}</div>`:""}
     <div class="acciones">${S.practica.some(x=>x.examen===e.id)?`<button class="btn-empezar" data-practicar="${esc(e.id)}">Practicar el examen aquí</button>`:""}<a class="btn-sec" href="#prep-${esc(e.id)}" data-fcierra>🎯 Mapa de qué entra y examen de prueba con IA</a></div></div>`;
   $("#ficha").hidden||history.pushState({modal:"f"},"");$("#ficha").hidden=false;admDecorar();document.body.style.overflow="hidden";$("#fcerrar").focus()}
 function cerrarFicha(pop){if(pop!==true&&!$("#ficha").hidden&&history.state&&history.state.modal==="f"){history.back();return}$("#ficha").hidden=true;$("#ficha").innerHTML="";document.body.style.overflow="";fichaActual=null}
