@@ -19,24 +19,16 @@ const ORDEN = "B Si C Sb As P N Te Se S I Br Cl F".split(" ");
 const mezcla = (t) => { const a = [255, 243, 224], b = [240, 140, 50], c = [128, 32, 18], [x, y, k] = t < .5 ? [a, b, t * 2] : [b, c, t * 2 - 1]; return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join()})`; };
 const electro = () => { const cel = ORDEN.map((e, i) => { const [f, c] = VAL[e], t = i / (ORDEN.length - 1); return `<div style="grid-area:${f}/${c - 11};background:${mezcla(t)};color:${t > .55 ? "#fff" : "#1d2430"}"><b>${e}</b><small>${i + 1}</small></div>`; }).join("");
   return `<div class="elec"><div class="ejey"><span>más electronegativo</span><svg width="12" height="150" viewBox="0 0 12 150"><path d="M6 149V3M1.5 9L6 2l4.5 7"/></svg></div><div class="rej">${[13, 14, 15, 16, 17].map(g => `<em style="grid-area:1/${g - 11}">${g}</em>`).join("")}${[2, 3, 4, 5].map(q => `<em style="grid-area:${q}/1">${q}</em>`).join("")}${cel}<div class="ox" style="grid-area:2/5"><b>O</b><small>óxidos</small></div>${[[3, 13, "Al"], [4, 13, ""], [4, 14, "Ge"], [5, 13, ""], [5, 14, "Sn"]].filter(x => x[2]).map(([f, c, e]) => `<div class="met" style="grid-area:${f}/${c - 11}"><b>${e}</b><small>metal</small></div>`).join("")}</div>
-  <div class="ejex"><svg width="300" height="12" viewBox="0 0 300 12"><path d="M1 6H297M291 1.5L298 6l-7 4.5"/></svg><span>más electronegativo</span></div><div class="esc"><span>menos</span><i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(mezcla).join()})"></i><span>más</span></div></div>`; };
+  <div class="ejex"><svg width="300" height="12" viewBox="0 0 300 12"><path d="M1 6H297M291 1.5L298 6l-7 4.5"/></svg><span>más electronegativo</span></div><div class="esc"><span>menos</span><i style="background:linear-gradient(0deg,${[0, .25, .5, .75, 1].map(mezcla).join()})"></i><span>más</span></div></div>`; };
 
 // ---- de anhídrido a ácido ----
-const PASO = [["per", "ico"], ["", "ico"], ["", "oso"], ["hipo", "oso"]], pz = (a, b) => `<b>${a}</b>…<b>${b}</b>`;
-const transicion = () => `<div class="trans"><div class="lado"><h4>Anhídrido</h4>${PASO.map(([a, b]) => `<div>anhídrido ${pz(a, b)}</div>`).join("")}</div><div class="flecha"><span>${T("+ {H2O}")}</span><svg width="96" height="26" viewBox="0 0 96 26"><path d="M2 13H92M80 3l13 10-13 10"/></svg><small>cambia «anhídrido»<br>por «ácido»</small></div><div class="lado ac"><h4>Ácido</h4>${PASO.map(([a, b]) => `<div>ácido ${pz(a, b)}</div>`).join("")}</div></div>`;
-const c = (v, f, n) => `<em>${v}</em> {${f}}<br><span>${n}</span>`;
-const oxo = () => tabla(["Elemento", "per…ico", "…ico", "…oso", "hipo…oso"], [
-  ["**Cl** (y Br, I)", c(7, "HClO4", "perclórico"), c(5, "HClO3", "clórico"), c(3, "HClO2", "cloroso"), c(1, "HClO", "hipocloroso")],
-  ["**S** (y Se, Te)", "—", c(6, "H2SO4", "sulfúrico"), c(4, "H2SO3", "sulfuroso"), c(2, "H2SO2", "hiposulfuroso")],
-  ["**N**", "—", c(5, "HNO3", "nítrico"), c(3, "HNO2", "nitroso"), "—"],
-  ["**P** (ver 5.1)", "—", c(5, "H3PO4", "ortofosfórico"), c(3, "H3PO3", "ortofosforoso"), c(1, "H3PO2", "ortohipofosforoso")],
-  ["**As, Sb** (ver 5.1)", "—", c(5, "H3AsO4", "ortoarsénico"), c(3, "H3AsO3", "ortoarsenioso"), "—"],
-  ["**C**", "—", c(4, "H2CO3", "carbónico"), "—", "—"],
-  ["**Si**", "—", c(4, "H2SiO3", "silícico"), "—", "—"],
-  ["**B** (ver 5.1)", "—", c(3, "H3BO3", "ortobórico"), "—", "—"],
-  ["**Cr** · excepción", "—", c(6, "H2CrO4", "crómico"), "—", "—"],
-  ["**Mn** · excepción", c(7, "HMnO4", "permangánico"), "—", "—", "—"],
-], { cl: "oxo entera", an: [19, 20, 21, 20, 20] });
+const PASO = [["per", "ico"], ["", "ico"], ["", "oso"], ["hipo", "oso"]], pz = ([a, b]) => `<b>${a}</b>…<b>${b}</b>`;
+// la palabra en el centro y, de ella, cuatro flechas horizontales
+const abanico = (t, cl) => `<div class="pal ${cl}">${t}</div><svg class="aba" width="52" height="128" viewBox="0 0 52 128"><path d="M0 64H16M16 16V112${[16, 48, 80, 112].map(y => `M16 ${y}H48M42 ${y - 4.5}L49 ${y}l-7 4.5`).join("")}"/></svg><div class="suf">${PASO.map(x => `<span>${pz(x)}</span>`).join("")}</div>`;
+const transicion = () => `<div class="trans">${abanico("Anhídrido", "")}<div class="flecha"><span>${T("+ {H2O}")}</span><svg width="96" height="26" viewBox="0 0 96 26"><path d="M2 13H92M80 3l13 10-13 10"/></svg></div>${abanico("Ácido", "ac")}</div>`;
+// una columna por elemento: [per…ico, …ico, …oso, hipo…oso], cada uno [valencia, fórmula]
+const COLS = [["Cl Br I", [7, "HClO4"], [5, "HClO3"], [3, "HClO2"], [1, "HClO"]], ["S Se Te", 0, [6, "H2SO4"], [4, "H2SO3"], [2, "H2SO2"]], ["N", 0, [5, "HNO3"], [3, "HNO2"], 0], ["P", 0, [5, "H3PO4"], [3, "H3PO3"], [1, "H3PO2"]], ["As Sb", 0, [5, "H3AsO4"], [3, "H3AsO3"], 0], ["C", 0, [4, "H2CO3"], 0, 0], ["Si", 0, [4, "H2SiO3"], 0, 0], ["B", 0, [3, "H3BO3"], 0, 0], ["Cr", 0, [6, "H2CrO4"], 0, 0], ["Mn", [7, "HMnO4"], 0, 0, 0]];
+const oxo = () => tabla(["", ...COLS.map(x => x[0])], PASO.map((x, i) => [`ácido ${pz(x)}`, ...COLS.map(k => k[i + 1] ? `<em>${k[i + 1][0]}</em><small>{${k[i + 1][1]}}</small>` : "")]), { cl: "oxo entera", an: [18, 9, 9, 7.5, 8, 8.5, 8, 8, 8, 8, 8] });
 
 const ESP = [["etileno", "eteno", "CH2=CH2"], ["acetileno", "etino", "HC≡CH"], ["tolueno", "metilbenceno", "C6H5–CH3"], ["cloroformo", "triclorometano", "CHCl3"], ["cloruro de vinilo", "cloroeteno", "CH2=CHCl"],
   ["alcohol metílico", "metanol", "CH3–OH", "metanol"], ["alcohol etílico", "etanol", "CH3–CH2–OH", "etanol"], ["alcohol propílico", "1-propanol", "CH3–CH2–CH2–OH", "1-propanol"], ["alcohol isopropílico", "2-propanol", "CH3–CHOH–CH3", "2-propanol"], ["glicerina", "1,2,3-propanotriol", "CH2OH–CHOH–CH2OH"],
@@ -83,8 +75,8 @@ module.exports = { ESP, html: [
 
   h1(5, "Ácidos oxoácidos · {H_aXO_b}"), p("**Anhídrido + {H2O} → ácido oxoácido**. Se suman los átomos y, si se puede, se simplifica.", 1),
   caja("{SO3} + {H2O} → **{H2SO4}** ácido sulfúrico", "{Cl2O7} + {H2O} → {H2Cl2O8} → **{HClO4}** ácido perclórico"),
-  p("El nombre pasa tal cual del anhídrido al ácido:", 1), transicion(),
-  p("Y así queda cada elemento (en pequeño, la valencia):", 1), oxo(),
+  p("El nombre pasa tal cual del anhídrido al ácido, solo cambia la primera palabra:", 1), transicion(),
+  p("Y así queda cada elemento: en grande, su **valencia**; debajo, el ácido que forma (con el primero de la columna). El P, As, Sb y B salen en su forma orto- (ver 5.1):", 1), oxo(),
   nota("EXCEPCIONES: Cr Y Mn", "Son **metales**, pero con su valencia más alta también forman ácidos. El cromo con 6 acaba en **…ico** ({H2CrO4} crómico y {H2Cr2O7} dicrómico) y el manganeso con 7 lleva **per…ico** ({HMnO4} permangánico).", "ojo"),
   h2("5.1", "B, P, As y Sb: meta- y orto-"), p("Al anhídrido se le suma **1 {H2O} (meta-)** o **3 {H2O} (orto-)**.", 1),
   tabla(["Anhídrido", "+ 1 {H2O} → meta-", "+ 3 {H2O} → orto-"], [["{B2O3}", "{HBO2} metabórico", "{H3BO3} ortobórico"], ["{P2O}", "HPO metahipofosforoso", "{H3PO2} ortohipofosforoso"], ["{P2O3}", "{HPO2} metafosforoso", "{H3PO3} ortofosforoso"], ["{P2O5}", "{HPO3} metafosfórico", "{H3PO4} ortofosfórico"], ["{As2O3}", "{HAsO2} metaarsenioso", "{H3AsO3} ortoarsenioso"], ["{As2O5}", "{HAsO3} metaarsénico", "{H3AsO4} ortoarsénico"], ["{Sb2O3}", "{HSbO2} metaantimonioso", "{H3SbO3} ortoantimonioso"], ["{Sb2O5}", "{HSbO3} metaantimónico", "{H3SbO4} ortoantimónico"]], { an: [18, 41, 41] }),

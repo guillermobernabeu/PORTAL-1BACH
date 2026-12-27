@@ -2,7 +2,7 @@
 // y la posición de cada palabra en quimica/cajas.json (para resaltar lo que se busca).
 // Uso: node tools/manual/generar.js   (hace falta Playwright, la fuente Inter y "npm i sharp")
 const fs = require("fs"), path = require("path"), sharp = require("sharp"), { chromium } = require("playwright");
-const Q = path.resolve(__dirname, "../../quimica"), { html } = require("./contenido.js");
+const Q = path.resolve(__dirname, "../../quimica"), { html } = require("./contenido.js?v=1798402863");
 const CSS = `
 *{box-sizing:border-box}body{margin:0;font:14px/1.6 Inter,sans-serif;color:#1d2430;background:#fff;font-feature-settings:"calt","kern"}
 .pag{position:relative;width:794px;height:1123px;padding:72px 57px 0;overflow:hidden;background:#fff}.cab{position:absolute;left:57px;right:57px;top:31px;display:flex;justify-content:space-between;align-items:center;color:#6f7885;font-size:14.5px}.cab b{font-size:13.5px;color:#b8142d;border:1.5px solid #b8142d;border-radius:99px;padding:1px 11px}.num{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#6f7885}
@@ -19,8 +19,8 @@ table{width:100%;border-collapse:collapse;font-size:13.2px;line-height:1.45;tabl
 .elec{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:10px;justify-content:center;width:560px;margin:0 auto 11px!important}.ejey{display:flex;align-items:center;gap:4px;padding-top:18px}.ejey span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px;color:#6f7885}.elec svg path,.flecha svg path{fill:none;stroke:#8a3416;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rej{display:grid;grid-template-columns:18px repeat(5,62px);grid-template-rows:18px repeat(4,43px);gap:3px}.rej em{font:10.5px/1 Inter;color:#6f7885;place-self:center}.rej>div{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.rej b{font-size:16px}.rej small{font-size:10px}.rej .ox,.rej .met{border:1px dashed #b9c1c9;color:#8a929c}.rej .met b,.rej .ox b{font-size:13.5px;font-weight:600}
 .ejex{grid-column:2;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:#6f7885;padding:6px 0 0 18px;line-height:1.3}.esc{grid-area:1/3;align-self:center;display:flex;flex-direction:column-reverse;align-items:center;gap:5px;font-size:11.5px;color:#6f7885;padding-top:18px}.esc i{width:14px;height:110px;border-radius:99px;transform:none}
-.trans{display:grid;grid-template-columns:1fr 130px 1fr;align-items:center}.trans .lado{border:1.5px solid #c5ced6;border-radius:8px;overflow:hidden;text-align:center}.trans h4{margin:0;background:#eef1f4;font-size:14px;padding:4px}.trans .lado>div{padding:3.5px;border-top:1px solid #e3e8ec}.trans .ac{border-color:#1f6f8b;background:#f3f9fb}.trans .ac h4{background:#1f6f8b;color:#fff}.flecha{text-align:center;color:#8a3416;font-weight:600;line-height:1.3}.flecha svg{display:block;margin:2px auto}.flecha small{font-weight:400;font-size:11px;color:#6f7885}
-.oxo th:not(:first-child),.oxo td:not(:first-child){text-align:center}.oxo td{line-height:1.38;padding:4.5px 6px;vertical-align:middle}.oxo em{font-style:normal;font-size:10px;font-weight:700;background:#1f6f8b;color:#fff;border-radius:99px;padding:1px 5.5px;vertical-align:1px}.oxo tr:nth-last-child(-n+2) td{background:#fdf6e3!important}
+.trans{display:flex;align-items:center;justify-content:center;gap:6px}.trans .pal{border:1.5px solid #8b97a3;background:#eef1f4;border-radius:8px;font-weight:700;font-size:15px;padding:9px 12px}.trans .pal.ac{border-color:#1f6f8b;background:#1f6f8b;color:#fff}.aba path{fill:none;stroke:#1f6f8b;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.trans .suf{display:grid;grid-template-rows:repeat(4,32px);align-items:center;font-size:14px;width:74px}.flecha{position:relative;text-align:center;color:#8a3416;font-weight:600;line-height:1.3;margin:0 10px}.flecha svg{display:block}.flecha span{position:absolute;left:0;right:0;bottom:24px}
+.oxo th:not(:first-child),.oxo td:not(:first-child){text-align:center;padding:5px 2px}.oxo th{font-size:14px;line-height:1.25}.oxo td{line-height:1.3;vertical-align:middle;height:46px}.oxo td:not(:first-child){border-left:1px solid #e6ebef}.oxo td:first-child{white-space:nowrap}.oxo em{display:block;font-style:normal;font-size:17px;font-weight:700;color:#1f6f8b}.oxo small{font-size:10.5px;color:#4a5563}.oxo th:nth-last-child(-n+2){background:#a86a12}.oxo td:nth-last-child(-n+2){background:#fdf6e3!important}
 .fichas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px!important}.fichas>div{border:1px solid #dfe5ea;border-radius:7px;padding:10px 8px 8px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.4}.fichas b{font-size:12.6px}.fichas small{font-size:10.6px;color:#6f7885}.dib{padding-bottom:8px}
 .mol{overflow:visible;max-width:100%}.mol path,.mol circle{fill:none;stroke:#1d2430;stroke-width:1.65;stroke-linecap:round}.mol text{font:14px Inter;fill:#1d2430}.esp td{vertical-align:middle;padding:4px 8px}.esp td:last-child,.esp th:last-child{text-align:center}.zz{display:grid;place-items:center;min-height:34px}.zz svg{zoom:.86}`;
 
@@ -59,14 +59,14 @@ function palabras(pag) {
   cierra(); return out;
 }
 (async () => {
-  const nav = await chromium.launch(), pg = await nav.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 });
+  const nav = await chromium.launch(), pg = await nav.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 3 });
   await pg.setContent(`<!doctype html><html lang="es"><meta charset="utf-8"><style>${CSS}</style><body><div id="src">${html}</div>`); await pg.evaluate(() => document.fonts.ready);
   const n = await pg.evaluate(reparte), hojas = await pg.$$(".pag"), pags = [], cajas = {};
   for (const f of fs.readdirSync(Q + "/p")) if (/^manual-\d+\.webp$/.test(f)) fs.unlinkSync(`${Q}/p/${f}`);
   for (let i = 0; i < n; i++) {
     const f = `manual-${String(i + 1).padStart(2, "0")}`, w = await hojas[i].evaluate(palabras); cajas[f] = w;
     await sharp(await hojas[i].screenshot()).webp({ quality: 82 }).toFile(`${Q}/p/${f}.webp`);
-    pags.push({ d: "manual", f, w: 1588, h: 2246, x: w.map(x => x[0]).join(" ") });
+    pags.push({ d: "manual", f, w: 2382, h: 3369, x: w.map(x => x[0]).join(" ") });
   }
   await nav.close();
   const P = JSON.parse(fs.readFileSync(Q + "/paginas.json")), k = P.findIndex(p => p.d === "manual"), otras = P.filter(p => p.d !== "manual"); otras.splice(k, 0, ...pags);
