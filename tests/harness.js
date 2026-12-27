@@ -60,7 +60,15 @@ class Arnes {
   // Abre una ruta del portal y pasa la pantalla de bienvenida.
   async abrir(p, ruta = "", ms = 1500) {
     await p.goto(this.url + "/" + ruta); await p.waitForTimeout(700);
-    await p.evaluate(() => document.getElementById("entrar")?.click()); await p.waitForTimeout(ms);
+    await p.evaluate(() => document.getElementById("entrar")?.click());
+    // al entrar de nuevas el portal empieza en el inicio: a las asignaturas se va después
+    if (ruta.startsWith("#")) await p.evaluate(r => { if (location.hash !== r) location.hash = r; }, ruta);
+    await p.waitForTimeout(ms);
+  }
+  // Mantiene pulsado un elemento (como con el dedo) hasta que salen los botones del administrador
+  async mantener(p, sel, ms = 900) {
+    await p.locator(sel).first().scrollIntoViewIfNeeded(); const b = await p.locator(sel).first().boundingBox();
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await p.waitForTimeout(150);
   }
   datos(p) { return p.evaluate(() => JSON.parse(localStorage.st || "{}")); }
   texto(p, sel) { return p.evaluate(s => document.querySelector(s)?.innerText.replace(/\s+/g, " ").trim() ?? null, sel); }

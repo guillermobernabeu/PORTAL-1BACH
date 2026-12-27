@@ -1,6 +1,6 @@
 // Paneles laterales para las apps en el ordenador: casa, modo Deep Work, cuenta atrás del examen,
 // porcentaje de lo que dominas y el ranking (los 3 primeros · … · tú).
-import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, concentracion, ponerConcentracion } from "./fb.js?v=1798132311";
+import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, enRanking, concentracion, ponerConcentracion } from "./fb.js?v=1798401209";
 
 const RAIZ = new URL("../", import.meta.url).href;
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -103,15 +103,16 @@ export async function iniciarLateral({ recurso, stats }) {
   let us = {}, pts = window.__rank1b || {};
   function rk() {
     const yo = auth.currentUser && auth.currentUser.uid; if (!yo) return;
-    const ids = new Set(Object.keys(us).filter(id => !(us[id] || {}).baneado)); ids.add(yo);
-    const lista = [...ids].map(id => ({ id, p: pts[id] || 0 })).sort((a, b) => b.p - a.p || nombreDe(us[a.id]).localeCompare(nombreDe(us[b.id])));
+    // solo quienes han hecho puntos hoy
+    const ids = Object.keys(us).filter(id => enRanking(us[id]));
+    const lista = ids.map(id => ({ id, p: pts[id] || 0 })).filter(x => x.p > 0).sort((a, b) => b.p - a.p || nombreDe(us[a.id]).localeCompare(nombreDe(us[b.id])));
     const pos = lista.findIndex(x => x.id === yo);
     const fila = (x, n) => { const u = us[x.id] || {}, f = fotoDe(u), nom = x.id === yo ? "Tú" : nombreDe(u);
       return `<li class="${x.id === yo ? "yo" : ""}"><span class="pos ${n <= 3 ? "p" + n : ""}">${n}</span>${f ? `<img class="av" src="${esc(f)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc((nombreDe(u) || "?").charAt(0).toUpperCase())}</span>`}<span class="nm">${esc(nom)}</span><span class="pt">${x.p}</span></li>`; };
     let h = lista.slice(0, 3).map((x, k) => fila(x, k + 1)).join("");
     if (pos > 3) h += `<li class="dots" aria-hidden="true">···</li>`;
     if (pos >= 3) h += fila(lista[pos], pos + 1);
-    L.innerHTML = h || `<li class="dots">sin datos</li>`;
+    L.innerHTML = h || `<li class="dots">Hoy aún nadie ha hecho puntos</li>`;
   }
   document.addEventListener("rank1b", e => { pts = e.detail || {}; rk(); });
   let q = null;

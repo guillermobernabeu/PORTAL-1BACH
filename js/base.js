@@ -38,6 +38,18 @@ function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTim
 
 function route(){const h=location.hash.slice(1);return AN[h]||h==="apuntes"||h==="subir-apunte"||/^apunte-[A-Za-z0-9]+$/.test(h)||h==="mipanel"||/^mipanel-[a-z]+$/.test(h)||h==="companeros"||h==="amigos"||h==="perfil"||h==="chat"||h==="privados"||/^privado-[A-Za-z0-9]+$/.test(h)||/^practica-[a-z0-9]+$/.test(h)||/^prep-[A-Za-z0-9_-]+$/.test(h)?h:"resumen"}
 
+// Al entrar de nuevas (o al volver después de un buen rato) se empieza siempre en la pantalla de inicio, no en la última
+// asignatura que se quedó en la dirección. "vivo" lo apunta shared/fb.js al salir de cualquier página del portal.
+const RATO=30*60000;
+const DIRECTAS=/^(chat|privados|privado-.+|amigos|apuntes|apunte-.+)$/;   // las abren las notificaciones y los accesos directos
+function haceRato(){try{return Date.now()-(+sessionStorage.getItem("vivo")||0)>RATO}catch(e){return false}}
+function empezarEnInicio(){const r=route();if(r==="resumen"||DIRECTAS.test(r))return;
+  let dentro=false;try{dentro=sessionStorage.getItem("dentro")==="1"}catch(e){}
+  if(dentro&&!haceRato())return;
+  // «← Volver» desde una app a su asignatura: eso no es entrar de nuevas
+  const nav=performance.getEntriesByType("navigation")[0];
+  if(nav&&nav.type==="navigate"&&document.referrer.startsWith(location.origin+"/"))return;
+  history.replaceState(null,"",location.pathname+location.search)}
 
 function limite(e){const d=parseF(e.fecha);return d?new Date(d.getFullYear(),d.getMonth(),d.getDate()-1,23,59,59):null}
 function fmtCd(ms){if(ms<=0)return "Tiempo terminado";const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,q=n=>String(n).padStart(2,"0");return (d?d+" d ":"")+`${q(h)}:${q(m)}:${q(x)}`}
