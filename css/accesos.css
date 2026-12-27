@@ -17,7 +17,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ac-b .ac-no{color:#ff9d94;border-color:#ff9d94}}:root[data-theme="dark"] .ac-b .ac-no{color:#ff9d94;border-color:#ff9d94}
 .ac-f{width:100%;display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ac-f:hover{border-color:var(--accent)}
 .ac-n{flex:1;min-width:0;display:flex;flex-direction:column}.ac-n small{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-n small.ac-pide,p.ac-pide{color:#9a6a00;font-weight:700}
+.ac-h span.ac-pide:not(.ava){color:#9a6a00;font-weight:700}
 .ac-m{display:flex;gap:8px}.ac-m i{font-style:normal;font-size:17px;filter:grayscale(1);opacity:.28}.ac-m i.on{filter:none;opacity:1}
 .ac-err{margin:0;padding:12px 14px;border-radius:12px;background:#fff1cf;color:#5a3d00;font-weight:700}
 #accForm{display:flex;flex-direction:column;gap:14px}
@@ -26,5 +26,14 @@
 .prem{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:8px 4px}.prem .prem-i{font-size:46px;line-height:1}.prem h2{font-size:23px!important;line-height:1.2}
 .app-lock .ico{filter:grayscale(.75) brightness(.8)}.app-cand{position:absolute;top:-6px;right:calc(50% - 40px);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#141a2e;border:2px solid #fff;font-size:12px;line-height:1}
 .fa-prem{margin:0;padding:10px 14px;border-radius:12px;background:#fff1cf;color:#5a3d00;font-weight:700}
+/* asignaturas dentro de los permisos */
+.ac-as{border-top:1px solid var(--rule)}.ac-as summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:7px 0;cursor:pointer;list-style:none}.ac-as summary::-webkit-details-marker{display:none}
+.ac-as summary span{display:flex;flex-direction:column}.ac-as summary b{font-size:15px}.ac-as summary small{font-weight:400;font-size:13px;color:var(--ink-2)}
+.ac-as em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--ink-2)}.ac-as em::after{content:" ▾"}.ac-as[open] em::after{content:" ▴"}
+.ac-as .ac-p{min-height:44px;padding:5px 0 5px 14px}.ac-as summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ac-m i.ac-na{font-size:13px;font-weight:700;color:var(--ink-2)}.ac-e{flex:none;font-size:13px;font-weight:700;color:var(--ink-2)}
+/* premium o estándar, a la vista de cada persona */
+.yo span:not(.ava){display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.yo small{font-size:11.5px;font-weight:600;opacity:.85}
+.pf-tipo{margin:4px 0 0;align-self:flex-start;padding:6px 14px;border-radius:999px;border:1px solid var(--rule);font-size:14px;font-weight:700}.pf-tipo.pr{background:#fff1cf;border-color:#f0cf7a;color:#5a3d00}
 /* en la vista de accesos sobra la barra de editar el curso */
 #view:has(.acc-v) .adm-bar{display:none}

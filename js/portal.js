@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798401807";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798403577";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -24,7 +24,13 @@ window.push1b = { pedir: pedirPush, quitar: quitarPush, estado: pushEstado, envi
 document.addEventListener("push1b", () => { if (route() === "perfil") render(); });
 window.reportar = (a, motivo, msg) => fs.addDoc(fs.collection(fdb, "reportes"), { de: S.uid, a, motivo, msg, t: Date.now() });
 window.descartarReporte = (id) => fs.deleteDoc(fs.doc(fdb, "reportes", id));
-window.expulsar = async (uid, motivo) => { await fs.setDoc(fs.doc(fdb, "baneos", uid), { motivo, t: Date.now() }); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: true }, { merge: true }); };
+// Expulsar: sale al momento y puede volver a pedir acceso, que pasa otra vez por el administrador.
+// Si aún no están puestas las reglas nuevas en Firebase, se usa la expulsión de siempre (baneos).
+window.expulsar = async (uid, motivo) => {
+  const d = accDe(uid);
+  try { await acceso.guardar(uid, { estado: "expulsado", nombre: d.nombre, foto: d.foto || "", motivo, expulsado: Date.now(), chat: false, ranking: false, premium: false }); return; }
+  catch (e) { if (e.code !== "permission-denied") throw e; }
+  await fs.setDoc(fs.doc(fdb, "baneos", uid), { motivo, t: Date.now() }); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: true }, { merge: true }); };
 window.readmitir = async (uid) => { await fs.deleteDoc(fs.doc(fdb, "baneos", uid)); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: false }, { merge: true }); };
 let quitarRep = null, quitarBloq = null;
 function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (quitarBloq) { quitarBloq(); quitarBloq = null; } if (!S.esAdmin) { S.reportes = []; S.bloqueos = {}; return; }
@@ -40,14 +46,17 @@ function aplicar() {
   const [exs, exB] = mezclar(datos.examenes, cambios.examenes || {}), [recs, recB] = mezclar(datos.recursos, cambios.recursos || {});
   S.borradosEx = exB; S.borradosRec = recB;
   const [tms, tmB] = mezclar(datos.temas, cambios.temas || {}); S.borradosTem = tmB;
-  S.temas = tms.map(t => ({ ...t, ...(pt[t.id] || {}) }));
-  S.examenes = exs.map(e => { const x = pp[e.id] ? { ...e, practica: pp[e.id] } : { ...e }; if (caducado(x)) x.hecho = true; return x; });
+  // las asignaturas que no tiene esta persona no aparecen en ningún sitio
+  const suya = x => puedeAsig(x.asig);
+  S.temas = tms.filter(suya).map(t => ({ ...t, ...(pt[t.id] || {}) }));
+  S.examenes = exs.filter(suya).map(e => { const x = pp[e.id] ? { ...e, practica: pp[e.id] } : { ...e }; if (caducado(x)) x.hecho = true; return x; });
   firmaCad = S.examenes.filter(e => e.hecho).map(e => e.id).join();
-  S.recursos = recs.filter(r => !oc[r.id]);
-  S.ocultos = recs.filter(r => oc[r.id]);
+  S.recursos = recs.filter(r => suya(r) && !oc[r.id]);
+  S.ocultos = recs.filter(r => suya(r) && oc[r.id]);
   S.vocab = datos.vocab || []; S.practica = datos.practica || []; S.fallos = [];
   S.loaded = true; S.error = null; render();
 }
+document.addEventListener("acceso1b", aplicar);
 setInterval(() => { if (!datos) return; const f = (S.examenes || []).filter(e => e.hecho || caducado(e)).map(e => e.id).join(); if (f !== firmaCad) aplicar(); }, 60000);
 // Mismo "db" que usaba el panel, pero cada uno guarda SU progreso en progreso/{uid}
 function adaptador(uid) {

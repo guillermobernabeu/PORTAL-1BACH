@@ -2,7 +2,7 @@
 // Cualquiera sube fotos de sus apuntes, la IA (Gemini, a través del Worker de Cloudflare) los pasa a limpio,
 // el administrador los aprueba y todos pueden darles 👍 y proponer mejoras. Puntos y niveles por colaborar.
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, fs, auth, enviarPush } from "./fb.js?v=1798401807";
+import { db, fs, auth, enviarPush } from "./fb.js?v=1798403577";
 
 const CONVERSOR = "https://apuntes-1bach1.maison-ichie.workers.dev";
 const MAX_FOTOS = 10;
@@ -37,7 +37,7 @@ function suscribir(u) {
   quitar.forEach(f => f()); quitar = []; AP.lista = []; AP.mios = []; AP.pend = []; AP.uid = u ? u.uid : null;
   if (!u) return;
   const mapa = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
-  quitar.push(fs.onSnapshot(fs.query(fs.collection(db, "apuntes"), fs.where("estado", "==", "aprobado")), s => { AP.lista = mapa(s); rerender(); }, () => {}));
+  quitar.push(fs.onSnapshot(fs.query(fs.collection(db, "apuntes"), fs.where("estado", "==", "aprobado")), s => { AP.lista = mapa(s).filter(a => puedeAsig(a.asig)); rerender(); }, () => {}));
   quitar.push(fs.onSnapshot(fs.query(fs.collection(db, "apuntes"), fs.where("autor", "==", u.uid)), s => { AP.mios = mapa(s); rerender(); }, () => {}));
   verPendientes();
 }
@@ -83,7 +83,7 @@ function vistaLista() {
     <p class="note" style="margin:0">Apunte aprobado +${PTS.apunte} · cada 👍 que recibes +${PTS.util} · mejora aceptada +${PTS.mejora}. Los puntos cuentan cuando el administrador aprueba el apunte.</p></section>
    ${S.esAdmin && AP.pend.length ? `<section class="sheet ap-pend"><header><h2>⏳ Pendientes de aprobar (${AP.pend.length})</h2></header><div class="ap-g">${AP.pend.map(tarjeta).join("")}</div></section>` : ""}
    ${mios.length ? `<section class="sheet"><header><h2>Tus envíos</h2></header><div class="ap-g">${mios.map(tarjeta).join("")}</div></section>` : ""}
-   <section class="sheet"><header><h2>Todos los apuntes</h2><select id="apFiltro" aria-label="Asignatura"><option value="">Todas las asignaturas</option>${ASIG.map(s => `<option value="${s.id}" ${f === s.id ? "selected" : ""}>${H(s.n)}</option>`).join("")}</select></header>
+   <section class="sheet"><header><h2>Todos los apuntes</h2><select id="apFiltro" aria-label="Asignatura"><option value="">Todas las asignaturas</option>${ASIG.filter(s => puedeAsig(s.id)).map(s => `<option value="${s.id}" ${f === s.id ? "selected" : ""}>${H(s.n)}</option>`).join("")}</select></header>
     <div class="ap-g">${L.map(tarjeta).join("") || '<div class="empty">Todavía no hay apuntes aquí. ¡Sube los primeros y gana puntos!</div>'}</div></section>
    ${top.length ? `<section class="sheet"><header><h2>🏆 Mejores colaboradores</h2></header><ol class="ap-top">${top.map(x => { const n = AP.nivel(x.id); return `<li data-perfil="${H(x.id)}">${avatar(x.id, 32)}<b>${H(nombreDe(x.id) || "Alguien")}</b><span>${n.ico} ${H(n.nom)}</span><em>${x.p} pts</em></li>`; }).join("")}</ol></section>` : ""}
   </div>`;
@@ -93,7 +93,7 @@ function vistaSubir() {
   return `<div class="vista"><button class="back" data-go="apuntes">← Apuntes</button>
    <section class="sheet"><header><h2>📷 Subir apuntes</h2><span class="note">Paso ${b.fase === "fotos" ? "1 de 2: tus fotos" : "2 de 2: revisa el apunte"}</span></header>
    <form id="apForm" class="ap-form">
-    <div class="ap-row"><label class="rep-l">Asignatura<select name="asig" required><option value="">Elige…</option>${ASIG.map(s => `<option value="${s.id}" ${b.asig === s.id ? "selected" : ""}>${H(s.n)}</option>`).join("")}</select></label>
+    <div class="ap-row"><label class="rep-l">Asignatura<select name="asig" required><option value="">Elige…</option>${ASIG.filter(s => puedeAsig(s.id)).map(s => `<option value="${s.id}" ${b.asig === s.id ? "selected" : ""}>${H(s.n)}</option>`).join("")}</select></label>
      <label class="rep-l">Tema<input name="tema" value="${H(b.tema)}" maxlength="80" placeholder="p. ej. Tema 2 · Disoluciones"></label></div>
     <label class="rep-l">Título<input name="titulo" value="${H(b.titulo)}" maxlength="120" required placeholder="De qué van estos apuntes"></label>
     <div class="ap-fotos">${b.fotos.map((f, i) => `<figure><img src="${f}" alt="Foto ${i + 1}"><button type="button" data-apquitar="${i}" aria-label="Quitar foto ${i + 1}">×</button></figure>`).join("")}

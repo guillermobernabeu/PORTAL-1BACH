@@ -24,7 +24,8 @@ function renderPerfil(){const lista=clasificacion("hoy"),pos=lista.findIndex(x=>
    <section class="sheet perfil"><div class="pf-top">
      <div class="pf-foto">${avatar(S.uid,120)}<button class="pf-cam" data-foto title="Cambiar foto">📷</button></div>
      <div class="pf-datos"><div class="eyebrow">Tu perfil</div><h2>${esc(nombreDe(S.uid)||"Sin nombre")}</h2>
-       <div class="pf-big"><span><b>${puntosHoy(p)}</b><small>puntos hoy</small></span><span><b>${puntosSemana(p)}</b><small>esta semana</small></span><span><b>${pos<0?"—":pos+1+"º"}</b><small>${pos<0?"puesto de hoy":`hoy, de ${lista.length}`}</small></span></div></div></div>
+       ${S.esAdmin?"":`<p class="pf-tipo${puedeAcc("premium")?" pr":""}">${puedeAcc("premium")?"⭐ Eres un usuario premium: tienes acceso a todo tipo de documentos":"Accedes como usuario estándar"}</p>`}
+       <div class="pf-big"><span><b>${puntosHoy(p)}</b><small>puntos hoy</small></span><span><b>${puntosSemana(p)}</b><small>esta semana</small></span>${sinRk()?"":`<span><b>${pos<0?"—":pos+1+"º"}</b><small>${pos<0?"puesto de hoy":`hoy, de ${lista.length}`}</small></span>`}</div></div></div>
      <div class="pf-acc"><button class="btn-p" data-foto style="--cf:var(--accent)">Subir foto de mi galería</button>${u.fotoPropia?'<button class="btn-sec" data-quitafoto>Volver a la foto de Google</button>':""}</div>
      ${pushHTML()}
      <p class="note" style="margin:0">Has entrado con la cuenta <b>${esc(S.email||"(sin correo)")}</b>. Solo la ves tú.${S.email&&/guille|bernab/i.test(S.email)?` · Administrador: <b>${window.__esAdmin1b?"sí ✅":"no ❌"}</b>`:""}</p>
@@ -34,9 +35,9 @@ function renderPerfil(){const lista=clasificacion("hoy"),pos=lista.findIndex(x=>
      <div class="pf-apps">${APPS.slice().sort((x,y)=>pctApp(p,y[0])-pctApp(p,x[0])).map(([k,t])=>{const a=p.apps&&p.apps[k],v=Math.round(pctApp(p,k)*100);
        return `<div class="pf-app"><div><b>${t}</b><span>${a?a.ok+" de "+a.total+" dominados":"Sin empezar"}</span></div><div class="barra"><i style="width:${v}%"></i></div><b class="mono">${v} pts</b></div>`}).join("")}</div>
    </section>
-   <section class="sheet"><header><h2>Ranking de la clase</h2><button class="btn-sec" data-go="amigos">Ver con detalle</button></header>
+   ${sinRk()?"":`<section class="sheet"><header><h2>Ranking de la clase</h2><button class="btn-sec" data-go="amigos">Ver con detalle</button></header>
      <div class="mini-rk">${lista.slice(0,10).map((x,i)=>`<div class="${x.id===S.uid?"yo-fila":""}" data-perfil="${esc(x.id)}" role="button" tabindex="0"><span>${i+1}</span>${avatar(x.id,26)}<b>${esc(nombreDe(x.id)||"Sin nombre")}</b><em>${x.pts} pts</em></div>`).join("")||`<div class="empty">${VACIO.hoy}</div>`}</div>
-   </section>
+   </section>`}
    <button class="btn-sec" data-salir style="align-self:center">Cerrar sesión</button></div>`}
 
 
@@ -50,7 +51,7 @@ function pushHTML(){const e=window.push1b?window.push1b.estado():{soportado:fals
     :!e.configurado?`<span class="note">Las notificaciones push se activarán en cuanto el administrador las configure.</span>`
     :e.permiso==="denied"?`<span class="note">Tienes las notificaciones bloqueadas en el navegador. Actívalas en los ajustes del sitio.</span>`
     :e.activo?`<span class="ok-p">🔔 Notificaciones activadas</span><button class="btn-sec" data-pushprueba>Enviarme una prueba</button><button class="btn-sec" data-pushoff>Desactivar</button>`
-    :`<button class="btn-p" style="--cf:var(--accent)" data-pushon>🔔 Activar notificaciones${e.otro?" aquí":""}</button><span class="note">${e.otro?"Ahora te llegan en otro dispositivo. Si las activas aquí, dejarán de llegarte en el otro. ":""}Exámenes de mañana, menciones, privados, apuntes aprobados y adelantos en el ranking, aunque tengas el portal cerrado.</span>`;
+    :`<button class="btn-p" style="--cf:var(--accent)" data-pushon>🔔 Activar notificaciones${e.otro?" aquí":""}</button><span class="note">${e.otro?"Ahora te llegan en otro dispositivo. Si las activas aquí, dejarán de llegarte en el otro. ":""}Exámenes de mañana${sinChat()?"":", menciones, privados"}${sinRk()?" y apuntes aprobados":", apuntes aprobados y adelantos en el ranking"}, aunque tengas el portal cerrado.</span>`;
   const inst=yaInstalada()?`<span class="note">📲 Tienes 1 BACH instalada como app.</span>`:instalarEv?`<button class="btn-sec" data-instalar>📲 Instalar 1 BACH como app</button>`:esIOS()?`<div class="note pasos-inst">📲 <b>Instalar 1 BACH en el iPhone</b><ol><li>Abre esta página en Safari.</li><li>Toca Compartir (el cuadrado con la flecha; si no lo ves, está en los tres puntos •••).</li><li>Elige «Añadir a pantalla de inicio» y toca «Añadir».</li><li>Entra desde el icono nuevo, ve a tu perfil y toca «Activar notificaciones».</li></ol></div>`
     :esAndroid()?`<div class="note pasos-inst">📲 <b>Instalar 1 BACH en Android</b><ol><li>Abre esta página en Chrome.</li><li>Toca los tres puntos ⋮ de arriba a la derecha.</li><li>Elige «Añadir a pantalla de inicio» o «Instalar aplicación».</li></ol></div>`:"";
   return `<div class="push-c">${push}${inst}</div>`}

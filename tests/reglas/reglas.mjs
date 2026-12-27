@@ -13,7 +13,7 @@ const sol = (id, x = {}) => ({ estado: "pendiente", nombre: id, foto: "", correo
 const siembra = () => env.withSecurityRulesDisabled(async c => { const d = c.firestore(), p = (r, x) => setDoc(doc(d, r), x);
   await Promise.all([p("usuarios/viejo", { nombreGoogle: "V" }), p("usuarios/mudo", {}), p("bloqueos/mudo", { chat: true }), p("usuarios/ban", {}), p("baneos/ban", { motivo: "x" }),
     p("accesos/sinchat", A), p("accesos/conchat", { ...A, chat: true }), p("accesos/prem", { ...A, premium: true }), p("accesos/pend", sol("pend")), p("accesos/den", { ...sol("den"), estado: "denegado", chat: true, premium: true }), p("usuarios/den", {}),
-    p("accesos/raro", { estado: "aceptado", chat: "si", premium: 1 }),
+    p("accesos/exp", { ...sol("exp"), estado: "expulsado", motivo: "x" }), p("usuarios/exp", { baneado: true }), p("accesos/sinbio", { ...A, asigNo: ["bio"] }), p("compartidos/bio", { paginas: [], asig: "bio" }), p("accesos/raro", { estado: "aceptado", chat: "si", premium: 1 }),
     p("usuarios/sinchat", { sinRanking: false }), p("progreso/sinchat", { apps: {}, bonus: { d: 5 } }), p("chat/m1", { uid: "viejo", texto: "hola", t: 1 }),
     p("privados/sinchat_viejo", { miembros: ["sinchat", "viejo"], ultimo: { texto: "secreto" } }), p("privados/sinchat_viejo/mensajes/a", { uid: "viejo", texto: "secreto", t: 1 }),
     p("privados/conchat_viejo", { miembros: ["conchat", "viejo"] }), p("privados/conchat_viejo/mensajes/a", { uid: "viejo", texto: "hola", t: 1 }),
@@ -28,7 +28,7 @@ const T = {
     await si(getDoc(doc(d, "accesos/nuevo"))); await si(getDoc(doc(d, "usuarios/nuevo")));
     for (const x of [{ estado: "aceptado" }, { chat: true }, { premium: true }, { correo: "otro@x.es" }]) await no(setDoc(doc(d, "accesos/nuevo"), sol("nuevo", x)));
     await no(setDoc(doc(d, "accesos/otro"), sol("nuevo"))); await no(setDoc(doc(d, "usuarios/nuevo"), { nombreGoogle: "x" })); await no(setDoc(doc(d, "progreso/nuevo"), {})); await no(setDoc(doc(d, "privado/nuevo"), { email: "nuevo@x.es" }));
-    await si(setDoc(doc(d, "accesos/nuevo"), sol("nuevo"))); await no(updateDoc(doc(d, "accesos/nuevo"), { estado: "aceptado" })); await no(updateDoc(doc(d, "accesos/nuevo"), { pideChat: 1 })); await no(deleteDoc(doc(d, "accesos/nuevo"))); },
+    await si(setDoc(doc(d, "accesos/nuevo"), sol("nuevo"))); await no(updateDoc(doc(d, "accesos/nuevo"), { estado: "aceptado" })); await no(updateDoc(doc(d, "accesos/nuevo"), { t: 2 })); await no(deleteDoc(doc(d, "accesos/nuevo"))); },
   "pendiente, denegado y expulsado no leen nada de la clase": async () => { for (const id of ["pend", "den", "ban"]) { const d = u(id);
     for (const r of ["usuarios/viejo", "chat/m1", "compartidos/normal", "compartidos/prem", "progreso/sinchat", "apuntes/ap", "pistas/p", "prediccion/modelo", "vocabulary_palabras/w"]) await no(getDoc(doc(d, r)));
     await no(chatQ(d)); await no(privQ(d, id)); await no(getDocs(collection(d, "usuarios"))); await no(addDoc(collection(d, "chat"), { uid: id, texto: "a", t: 1 })); await no(setDoc(doc(d, "usuarios/" + id), { visto: 1 }, { merge: true })); } },
@@ -36,7 +36,12 @@ const T = {
     await si(getDocs(collection(d, "usuarios"))); await si(getDoc(doc(d, "compartidos/normal")));
     await no(chatQ(d)); await no(getDoc(doc(d, "chat/m1"))); await no(addDoc(collection(d, "chat"), { uid: id, texto: "a", t: 1 })); await no(privQ(d, id));
     await no(getDoc(doc(d, "privados/sinchat_viejo"))); await no(getDocs(collection(d, "privados/sinchat_viejo/mensajes"))); await no(setDoc(doc(d, "privados/" + id + "_viejo/mensajes/z"), { uid: id, texto: "a", t: 1 }));
-    await no(updateDoc(doc(d, "accesos/" + id), { chat: true })); await no(setDoc(doc(d, "accesos/" + id), { ...A, chat: true })); } await si(updateDoc(doc(u("sinchat"), "accesos/sinchat"), { pideChat: 5 })); },
+    await no(updateDoc(doc(d, "accesos/" + id), { chat: true })); await no(setDoc(doc(d, "accesos/" + id), { ...A, chat: true })); } },
+  "un expulsado no lee nada y solo puede volver a pedir acceso, sin permisos": async () => { const d = u("exp"), r = doc(d, "accesos/exp"); await si(getDoc(r)); await no(chatQ(d)); await no(getDocs(collection(d, "usuarios"))); await no(getDoc(doc(d, "compartidos/normal")));
+    for (const x of [{ estado: "aceptado", t: 2 }, { estado: "pendiente", t: 2, chat: true }, { estado: "pendiente", t: 2, premium: true }, { t: 2 }, { estado: "pendiente", t: 2, motivo: "" }, { estado: "pendiente", t: "x" }]) await no(updateDoc(r, x)); await no(deleteDoc(r));
+    await si(updateDoc(r, { estado: "pendiente", t: 2 })); await no(chatQ(d)); await no(updateDoc(r, { estado: "aceptado", t: 3 })); await no(updateDoc(doc(u("den"), "accesos/den"), { estado: "pendiente", t: 2 })); await no(updateDoc(doc(u("sinchat"), "accesos/exp"), { estado: "pendiente", t: 2 }));
+    await si(updateDoc(doc(adm, "accesos/exp"), { estado: "aceptado" })); await si(getDocs(collection(d, "usuarios"))); },
+  "asignatura quitada: sus documentos publicados no se abren": async () => { await no(getDoc(doc(u("sinbio"), "compartidos/bio"))); await si(getDoc(doc(u("sinbio"), "compartidos/normal"))); await si(getDoc(doc(u("sinchat"), "compartidos/bio"))); await si(getDoc(doc(u("viejo"), "compartidos/bio"))); await si(getDoc(doc(adm, "compartidos/bio"))); },
   "con permiso de chat sí, y en los privados solo los suyos": async () => { const d = u("conchat"); await si(chatQ(d)); await si(addDoc(collection(d, "chat"), { uid: "conchat", texto: "a", fotos: [], t: 2 })); await no(addDoc(collection(d, "chat"), { uid: "viejo", texto: "a", t: 2 })); await no(deleteDoc(doc(d, "chat/m1")));
     await si(privQ(d, "conchat")); await si(getDocs(collection(d, "privados/conchat_viejo/mensajes"))); await no(getDocs(collection(d, "privados/sinchat_viejo/mensajes"))); await no(getDoc(doc(d, "privados/sinchat_viejo"))); await no(getDocs(collection(d, "privados")));
     await si(setDoc(doc(d, "privados/conchat_prem"), { miembros: ["conchat", "prem"], leido: { conchat: 1 } }, { merge: true })); await no(setDoc(doc(d, "privados/conchat_viejo"), { miembros: ["conchat", "viejo", "prem"] }, { merge: true })); },

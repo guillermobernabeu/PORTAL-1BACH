@@ -57,11 +57,11 @@ module.exports = {
     await p.evaluate(() => document.querySelector('.co-it[data-perfil="u2"]').click()); await p.waitForTimeout(300);
     await p.click("[data-expulsar=u2]"); await p.waitForTimeout(300);
     await p.fill("#banForm textarea", "Fuera por insultar"); await p.click("#banForm button[type=submit]"); await p.waitForTimeout(500);
-    let d = await A.datos(p); assert.equal(d.baneos.u2.motivo, "Fuera por insultar"); assert.equal(d.usuarios.u2.baneado, true);
+    let d = await A.datos(p); assert.equal(d.accesos.u2.estado, "expulsado"); assert.equal(d.accesos.u2.motivo, "Fuera por insultar"); assert.equal(d.usuarios.u2.baneado, true);
     await p.click("[data-admexpulsados]"); await p.waitForTimeout(300);
     assert.ok(/Gonzalo/.test(await A.texto(p, "#adm")));
-    await p.click("[data-readmitir=u2]"); await p.waitForTimeout(500);
-    d = await A.datos(p); assert.ok(!d.baneos.u2 && d.usuarios.u2.baneado === false);
+    await p.click("[data-readmitir=u2]"); await p.waitForTimeout(300); await p.click("#accForm [type=submit]"); await p.waitForTimeout(500);
+    d = await A.datos(p); assert.ok(d.accesos.u2.estado === "aceptado" && d.usuarios.u2.baneado === false);
     await A.abrir(p, "#companeros");
     await p.evaluate(() => document.querySelector('.co-it[data-perfil="u3"]').click()); await p.waitForTimeout(300);
     await p.click("[data-bloquear=u3]"); await p.waitForTimeout(300); await p.check("#bloqForm input[name=chat]"); await p.click("#bloqForm button[type=submit]"); await p.waitForTimeout(500);

@@ -1,6 +1,6 @@
 // Paneles laterales para las apps en el ordenador: casa, modo Deep Work, cuenta atrás del examen,
 // porcentaje de lo que dominas y el ranking (los 3 primeros · … · tú).
-import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, enRanking, concentracion, ponerConcentracion } from "./fb.js?v=1798401807";
+import { auth, db, fs, alCambiarClase, nombreDe, fotoDe, enRanking, concentracion, ponerConcentracion, acceso } from "./fb.js?v=1798403577";
 
 const RAIZ = new URL("../", import.meta.url).href;
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -19,6 +19,7 @@ const CSS = `
 }
 html.concentracion-1b .lat-d,html.concentracion-1b.con-lateral .casa-1b{display:none!important}
 .lat-c{background:#fff;color:#141a2e;border:1px solid #e3e7ee;border-radius:18px;padding:14px 16px;box-shadow:0 2px 10px rgba(20,26,46,.06);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+.lat-c[hidden]{display:none}
 .lat-c h3{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#6b7383;font-weight:800}
 .lat-reloj .ex{font-weight:800;font-size:15px}.lat-reloj .cu{color:#6b7383;font-size:12.5px;margin-top:1px}
 .lat-reloj .cd{margin-top:8px;font:800 30px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:#e5231b}
@@ -53,8 +54,11 @@ export async function iniciarLateral({ recurso, stats }) {
   d.innerHTML = `<section class="lat-c lat-reloj" id="latReloj" hidden></section><section class="lat-c lat-dom" id="latDom"></section><section class="lat-c lat-rk" id="latRk"><h3>🏆 Ranking de hoy</h3><ol id="latRkL"><li class="dots">cargando</li></ol><a href="${RAIZ}#amigos">Ver el ranking completo →</a></section>`;
   const i = document.createElement("aside"); i.className = "lat-i";
   i.innerHTML = `<button class="lat-conc" type="button" aria-pressed="${concentracion()}" title="Deep Work: quita todo lo de los lados y los avisos para que te centres solo en estudiar"><span class="sw" aria-hidden="true"></span>🎯 Deep Work</button>`;
+  // sin permiso de ranking, el recuadro no aparece
+  const verRk = () => { document.getElementById("latRk").hidden = !!auth.currentUser && !acceso.puede("ranking"); };
+  document.addEventListener("acceso1b", verRk);
   if (!stats) d.style.display = "none"; // apuntes y hojas: sin panel, que tapa el texto
-  document.body.append(d, i);
+  document.body.append(d, i); verRk();
   const bt = i.querySelector(".lat-conc");
   bt.onclick = () => { const v = !concentracion(); ponerConcentracion(v); bt.setAttribute("aria-pressed", String(v)); };
 

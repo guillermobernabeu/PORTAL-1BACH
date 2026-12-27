@@ -18,7 +18,7 @@ const clon=x=>JSON.parse(JSON.stringify(x));
 const ADMINS=['admin@prueba.es'];const soyAdmin=()=>{const u=localStorage.u?JSON.parse(localStorage.u):null;return !!u&&ADMINS.includes(u.email)};
 const SOLO_ADMIN=/^(clase|baneos|bloqueos|compartidos|adminpriv)(\\/|$)/;const permiso=(n)=>{if(SOLO_ADMIN.test(n)&&!soyAdmin())throw Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied'})};
 // accesos: cada uno crea la suya como pendiente; los permisos solo los cambia el administrador
-const permisoAcc=(r,d)=>{if(r.n!=='accesos'||soyAdmin())return;const u=JSON.parse(localStorage.u||'null'),ya=col('accesos')[r.id];if(!u||u.uid!==r.id||(ya?Object.keys(d).join()!=='pideChat':d.estado!=='pendiente'||'chat' in d))throw Object.assign(new Error('no'),{code:'permission-denied'})};
+const permisoAcc=(r,d)=>{if(r.n!=='accesos'||soyAdmin())return;const u=JSON.parse(localStorage.u||'null'),ya=col('accesos')[r.id];if(!u||u.uid!==r.id||(ya?ya.estado!=='expulsado'||d.estado!=='pendiente'||Object.keys(d).join()!=='estado,t':d.estado!=='pendiente'||'chat' in d))throw Object.assign(new Error('no'),{code:'permission-denied'})};
 const merge=(a,b)=>{for(const k in b){const v=b[k];if(v&&v.__del){delete a[k];continue}if(v&&v.__au){a[k]=[...new Set([...(a[k]||[]),...v.__au])];continue}if(v&&v.__ar){a[k]=(a[k]||[]).filter(x=>!v.__ar.includes(x));continue}if(v&&v.__inc){a[k]=(a[k]||0)+v.__inc;continue}if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=v}return a};
 // para las pruebas: un cambio que llega «desde el servidor» (lo ha hecho otra persona)
 window.__servidor=(n,id,d)=>{col(n)[id]=merge(col(n)[id]||{},clon(d));save();fire()};

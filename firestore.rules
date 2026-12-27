@@ -29,6 +29,8 @@ service cloud.firestore {
     }
     function conPremium() { return admin() || (dentro() && hayFicha() && ficha().get('premium', false) == true); }
 
+    function sinAsig(a) { return !admin() && hayFicha() && a in ficha().get('asigNo', []); }
+
     function cambia() { return request.resource.data.diff(resource.data).affectedKeys(); }
     // solo se quita o se pone uno mismo en una lista (votos, «útil»)
     function soloYoEn(campo) {
@@ -47,8 +49,9 @@ service cloud.firestore {
         && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 80
         && request.resource.data.foto is string && request.resource.data.foto.size() <= 600
         && request.resource.data.t is number);
-      // cada uno solo puede apuntar que quiere el chat; los permisos los cambia el administrador
-      allow update: if admin() || (dentro() && yo() == uid && cambia().hasOnly(['pideChat']) && request.resource.data.pideChat is number);
+      // quien ha sido expulsado puede volver a pedir acceso (vuelve a quedar pendiente); todo lo demás lo cambia el administrador
+      allow update: if admin() || (request.auth != null && yo() == uid && resource.data.get('estado', '') == 'expulsado'
+        && request.resource.data.estado == 'pendiente' && cambia().hasOnly(['estado', 't']) && request.resource.data.t is number);
     }
 
     // ---------- personas ----------
@@ -106,7 +109,8 @@ service cloud.firestore {
     match /clase/{doc} { allow read: if true; allow write: if admin(); }
     // documentos publicados desde «Mi panel»: aquí están las claves de sus páginas
     match /compartidos/{id} {
-      allow get: if dentro() && (resource == null || resource.data.get('premium', false) != true || conPremium());
+      allow get: if dentro() && (resource == null || resource.data.get('premium', false) != true || conPremium())
+        && (resource == null || !sinAsig(resource.data.get('asig', '')));
       allow list, write: if admin();
     }
     match /adminpriv/{doc} { allow read, write: if admin(); }
