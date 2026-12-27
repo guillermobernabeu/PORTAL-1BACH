@@ -2,17 +2,19 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Apuntes de Química · 1.º Bachillerato</title>
 <style>
-:root{--bg:#e9ecf1;--paper:#fff;--ink:#17202b;--ink2:#56616f;--rule:#d5dce5;--acc:#2156c9;--mark:#ffe58a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;--mark:#6b5613;color-scheme:dark}}
+:root{--bg:#e9ecf1;--paper:#fff;--ink:#17202b;--ink2:#56616f;--rule:#d5dce5;--acc:#2156c9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151b;--paper:#1a2029;--ink:#e9eef4;--ink2:#9eabba;--rule:#2c3542;--acc:#7aa2ff;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}[hidden]{display:none!important}
 .claude{position:fixed;top:14px;left:56px;z-index:9;font:600 12px/1 system-ui;padding:5px 11px;border:1.5px solid #c3132b;color:#c3132b;border-radius:999px;background:var(--paper)}
 .wrap{max-width:900px;margin:0 auto;padding:62px 14px 60px}a.back{color:var(--acc);font-weight:700;text-decoration:none}
 h1{margin:4px 0 12px;font-size:26px;letter-spacing:-.01em}h1 small{display:block;font-size:13px;color:var(--ink2);font-weight:600}
 .docs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.docs a{font:600 14px/1.2 system-ui;padding:9px 13px;border-radius:999px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-decoration:none}.docs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.bus{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.bus input{width:100%;height:46px;border:1.5px solid var(--rule);border-radius:12px;padding:0 14px;font:16px system-ui;background:var(--paper);color:var(--ink)}.bus input:focus{outline:2px solid var(--acc);border-color:transparent}
-#res{display:grid;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}#res button{text-align:left;font:14.5px/1.45 system-ui;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:9px 12px;cursor:pointer}#res b{display:block;color:var(--acc);font-size:13px}#res p{margin:0;color:var(--ink2);padding:4px 2px}mark{background:var(--mark);color:inherit;border-radius:3px}
+.bus{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}@media (max-width:1239px){.bus{top:46px}.pg{scroll-margin-top:116px!important}}.bus input{width:100%;height:46px;border:1.5px solid var(--rule);border-radius:12px;padding:0 14px;font:16px system-ui;background:var(--paper);color:var(--ink)}.bus input:focus{outline:2px solid var(--acc);border-color:transparent}
+#res{display:grid;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}#res button{text-align:left;font:14.5px/1.45 system-ui;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:9px 12px;cursor:pointer}#res b{display:block;color:var(--acc);font-size:13px}#res p{margin:0;color:var(--ink2);padding:4px 2px}mark{background:#ffe500;color:#17202b;border-radius:3px}
 .tit{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:10px 2px}.tit h2{margin:0;font-size:19px}.tit span{color:var(--ink2);font-size:14px;white-space:nowrap}
 .pg{position:relative;margin:0 0 12px;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgb(0 0 0/.14);scroll-margin-top:70px}.pg img{display:block;width:100%;height:auto}.pg span{position:absolute;right:10px;bottom:8px;font:700 12px/1 system-ui;background:rgb(23 32 43/.8);color:#fff;border-radius:10px;padding:5px 9px}.pg.hit{outline:4px solid #f0b400;outline-offset:-4px}
+.pg i{position:absolute;background:#ffe500;mix-blend-mode:multiply;border-radius:3px;pointer-events:none}
+.ir{position:fixed;z-index:6;right:max(6px,calc((100vw - 900px)/2 - 50px));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;gap:8px}.ir button{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.18);cursor:pointer;display:grid;place-items:center;opacity:.92}.ir button:focus-visible{outline:2px solid var(--acc)}.ir svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 <span class="claude" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <div class="wrap"><p style="margin:0 0 6px"><a href="../#fyq" class="back vback1">← Volver</a></p>
@@ -20,32 +22,54 @@ h1{margin:4px 0 12px;font-size:26px;letter-spacing:-.01em}h1 small{display:block
 <nav class="docs" id="docs" aria-label="Documentos"></nav>
 <div class="bus"><input id="q" type="search" placeholder="Busca en todos: molalidad, Hund, anhídrido, éster…" autocomplete="off" aria-label="Buscar en los apuntes"><div id="res" aria-live="polite" hidden></div></div>
 <main id="main"></main></div>
+<nav class="ir" aria-label="Moverse por el documento"><button type="button" id="alInicio" aria-label="Ir al inicio del documento" title="Ir al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9M7 13.5l5-5 5 5"/></svg></button><button type="button" id="alFinal" aria-label="Ir al final del documento" title="Ir al final"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 4v11M7 10.5l5 5 5-5"/></svg></button></nav>
 <script>
 const DOCS = [["inorganica", "Formulación inorgánica"], ["manual", "Manual de formulación"], ["tema1", "Tema 1 · Química orgánica"], ["tema2", "Tema 2 · Cálculos químicos"], ["tema3", "Tema 3 · Estructura atómica"]];
 const $ = (s) => document.querySelector(s), H = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const norm = (s) => [...s].map(c => { const x = c.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return x.length === 1 ? x : x[0] || " "; }).join("");
-let P = [], doc = null;
+const palabras = () => norm($("#q").value.trim()).split(/\s+/).filter(Boolean);
+let P = [], doc = null, cajas = {};   // cajas: dónde está cada palabra en cada página, [texto, x, y, ancho, alto] en milésimas
 const deHash = () => { const m = /^#([a-z0-9]+)(?:-p(\d+))?$/.exec(location.hash) || []; return [DOCS.some(d => d[0] === m[1]) ? m[1] : "inorganica", +m[2] || 0]; };
 function pinta() {
   const [d, n] = deHash();
   if (d !== doc) { doc = d; const L = P.filter(p => p.d === d);
     $("#docs").innerHTML = DOCS.map(([k, t]) => `<a href="#${k}" ${k === d ? 'aria-current="page"' : ""}>${t}</a>`).join("");
-    $("#main").innerHTML = `<div class="tit"><h2>${DOCS.find(x => x[0] === d)[1]}</h2><span>${L.length} páginas</span></div>` + L.map((p, i) => `<figure class="pg" id="pg${i + 1}"><img src="p/${p.f}.webp" width="${p.w}" height="${p.h}" ${i > 1 ? 'loading="lazy"' : ""} alt="Página ${i + 1}"><span>${i + 1} / ${L.length}</span></figure>`).join(""); if (!n) scrollTo(0, 0); }
-  document.querySelectorAll(".hit").forEach(x => x.classList.remove("hit")); const e = n && $("#pg" + n); if (e) { e.classList.add("hit"); e.scrollIntoView(); }
+    $("#main").innerHTML = `<div class="tit"><h2>${DOCS.find(x => x[0] === d)[1]}</h2><span>${L.length} páginas</span></div>` + L.map((p, i) => `<figure class="pg" id="pg${i + 1}" data-f="${p.f}"><img src="p/${p.f}.webp" width="${p.w}" height="${p.h}" ${i > 1 ? 'loading="lazy"' : ""} alt="Página ${i + 1}"><span>${i + 1} / ${L.length}</span></figure>`).join(""); marca(); if (!n) scrollTo(0, 0); }
+  document.querySelectorAll(".hit").forEach(x => x.classList.remove("hit")); const e = n && $("#pg" + n); if (e) { e.classList.add("hit"); e.scrollIntoView(); const m = e.querySelector("i"); if (m) m.scrollIntoView({ block: "center" }); }
 }
+// Texto de una página donde salen todas las palabras buscadas: el de los apuntes o, si no, el leído de la imagen. [texto, normalizado, ¿seguidas?]
+function sale(p, t) {
+  p.nx = p.nx || norm(p.x); p.y = p.y || (cajas[p.f] || []).map(c => c[0]).join(" "); p.ny = p.ny || norm(p.y); const v = [[p.x, p.nx], [p.y, p.ny]], f = t.join(" ");
+  const k = v.find(([, n]) => n.includes(f)) || v.find(([, n]) => t.every(w => n.includes(w))); return k && [...k, k[1].includes(f)];
+}
+// Pinta de amarillo, en las páginas del documento abierto, lo que se busca: si las palabras van seguidas, solo donde van seguidas
+function marca() {
+  const t = palabras(), vale = t.join("").length > 1;
+  document.querySelectorAll(".pg").forEach(g => { g.querySelectorAll("i").forEach(x => x.remove());
+    if (!vale || !sale(P.find(p => p.f === g.dataset.f), t)) return;
+    const c = cajas[g.dataset.f] || [], n = c.map(x => norm(x[0])), on = new Set(); n.forEach((_, i) => { if (t.every((w, j) => n[i + j] && n[i + j].includes(w))) t.forEach((_, j) => on.add(i + j)); });
+    if (!on.size) n.forEach((x, i) => { if (t.some(w => w.length > 1 && x.includes(w))) on.add(i); });
+    g.insertAdjacentHTML("beforeend", [...on].map(i => c[i]).map(([, x, y, w, h]) => `<i style="left:${x / 10 - .3}%;top:${y / 10 - .15}%;width:${w / 10 + .6}%;height:${h / 10 + .3}%"></i>`).join("")); });
+}
+const subraya = (x, t) => {   // x con todas las apariciones de t entre <mark>
+  const n = norm(x), on = new Array(x.length).fill(false), f = t.join(" "); (n.includes(f) ? [f] : t).forEach(w => { for (let i = n.indexOf(w); i >= 0; i = n.indexOf(w, i + w.length)) on.fill(true, i, i + w.length); });
+  let r = ""; for (let i = 0, j; i < x.length; i = j) { j = i; while (j < x.length && on[j] === on[i]) j++; r += on[i] ? `<mark>${H(x.slice(i, j))}</mark>` : H(x.slice(i, j)); } return r;
+};
 function busca() {
-  const t = norm($("#q").value.trim()).split(/\s+/).filter(Boolean), r = $("#res"); if (t.join("").length < 2) { r.hidden = true; return; }
-  const cont = {}, hits = []; P.forEach(p => { cont[p.d] = (cont[p.d] || 0) + 1; p.nx = p.nx || norm(p.x); if (t.every(w => p.nx.includes(w))) hits.push([p, cont[p.d]]); });
-  r.hidden = false; r.innerHTML = hits.length ? hits.slice(0, 25).map(([p, n]) => { const i = p.nx.indexOf(t[0]), a = Math.max(0, i - 50), b = i + t[0].length; return `<button type="button" data-ir="${p.d}-p${n}"><b>${DOCS.find(x => x[0] === p.d)[1]}, página ${n}</b>${a ? "…" : ""}${H(p.x.slice(a, i))}<mark>${H(p.x.slice(i, b))}</mark>${H(p.x.slice(b, b + 90))}…</button>`; }).join("") : "<p>No sale en los apuntes. Prueba con otra palabra.</p>";
+  const t = palabras(), r = $("#res"); marca(); if (t.join("").length < 2) { r.hidden = true; return; }
+  const cont = {}, hits = [], f = t.join(" "); P.forEach(p => { cont[p.d] = (cont[p.d] || 0) + 1; const k = sale(p, t); if (k) hits.push([...k, p.d, cont[p.d]]); });
+  hits.sort((a, b) => b[2] - a[2]);   // primero, donde salen seguidas
+  r.hidden = false; r.innerHTML = hits.length ? hits.slice(0, 25).map(([x, nx, seg, d, n]) => { const i = nx.indexOf(seg ? f : t[0]), a = Math.max(0, i - 50), b = i + f.length + 90; return `<button type="button" data-ir="${d}-p${n}"><b>${DOCS.find(z => z[0] === d)[1]}, página ${n}</b>${a ? "…" : ""}${subraya(x.slice(a, b), t)}…</button>`; }).join("") : "<p>No sale en los apuntes. Prueba con otra palabra.</p>";
 }
+$("#alInicio").addEventListener("click", () => scrollTo(0, 0)); $("#alFinal").addEventListener("click", () => scrollTo(0, document.documentElement.scrollHeight));
 $("#q").addEventListener("input", busca); addEventListener("hashchange", pinta);
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-ir]"); if (b) { $("#res").hidden = true; if (location.hash === "#" + b.dataset.ir) pinta(); else location.hash = b.dataset.ir; } });
-fetch("paginas.json").then(r => r.json()).then(j => { P = j; pinta(); }).catch(() => { $("#main").innerHTML = "<p>No se han podido cargar los apuntes. Recarga la página.</p>"; });
+fetch("paginas.json").then(r => r.json()).then(j => { P = j; pinta(); return fetch("cajas.json").then(r => r.json()).then(c => { cajas = c; P.forEach(p => { p.y = p.ny = null; }); marca(); }).catch(() => {}); }).catch(() => { $("#main").innerHTML = "<p>No se han podido cargar los apuntes. Recarga la página.</p>"; });
 </script>
 <script type="module">
-import { exigirCuenta } from "../shared/fb.js?v=1798403577";
+import { exigirCuenta } from "../shared/fb.js?v=1798403596";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1798403577";
+import { iniciarLateral } from "../shared/lateral.js?v=1798403596";
 iniciarLateral({ recurso: "p-fyq-ap-inorg" });
 </script>
 </body></html>
