@@ -42,17 +42,20 @@ function renderPerfil(){const lista=clasificacion("hoy"),pos=lista.findIndex(x=>
 // ---------- notificaciones push e instalar la app (en el perfil) ----------
 let instalarEv=null;addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();instalarEv=ev;if(route()==="perfil"||route()==="resumen")render()});
 const yaInstalada=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-const esIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.MSStream;
+const esIOS=()=>(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!window.MSStream;
+const esAndroid=()=>/Android/.test(navigator.userAgent);
 function pushHTML(){const e=window.push1b?window.push1b.estado():{soportado:false};
-  const push=!e.soportado?`<span class="note">Este navegador no admite notificaciones${esIOS()&&!yaInstalada()?" hasta que añadas 1 BACH a la pantalla de inicio (Compartir → Añadir a pantalla de inicio)":""}.</span>`
+  const push=!e.soportado?`<span class="note">Este navegador no admite notificaciones${esIOS()&&!yaInstalada()?" hasta que instales 1 BACH con los pasos de abajo":""}.</span>`
     :!e.configurado?`<span class="note">Las notificaciones push se activarán en cuanto el administrador las configure.</span>`
     :e.permiso==="denied"?`<span class="note">Tienes las notificaciones bloqueadas en el navegador. Actívalas en los ajustes del sitio.</span>`
-    :e.activo?`<span class="ok-p">🔔 Notificaciones activadas</span><button class="btn-sec" data-pushoff>Desactivar</button>`
-    :`<button class="btn-p" style="--cf:var(--accent)" data-pushon>🔔 Activar notificaciones</button><span class="note">Exámenes de mañana, menciones, privados, apuntes aprobados y adelantos en el ranking, aunque tengas el portal cerrado.</span>`;
-  const inst=yaInstalada()?`<span class="note">📲 Tienes 1 BACH instalada como app.</span>`:instalarEv?`<button class="btn-sec" data-instalar>📲 Instalar 1 BACH como app</button>`:esIOS()?`<span class="note">📲 Para tenerla como app: Compartir → «Añadir a pantalla de inicio».</span>`:"";
+    :e.activo?`<span class="ok-p">🔔 Notificaciones activadas</span><button class="btn-sec" data-pushprueba>Enviarme una prueba</button><button class="btn-sec" data-pushoff>Desactivar</button>`
+    :`<button class="btn-p" style="--cf:var(--accent)" data-pushon>🔔 Activar notificaciones${e.otro?" aquí":""}</button><span class="note">${e.otro?"Ahora te llegan en otro dispositivo. Si las activas aquí, dejarán de llegarte en el otro. ":""}Exámenes de mañana, menciones, privados, apuntes aprobados y adelantos en el ranking, aunque tengas el portal cerrado.</span>`;
+  const inst=yaInstalada()?`<span class="note">📲 Tienes 1 BACH instalada como app.</span>`:instalarEv?`<button class="btn-sec" data-instalar>📲 Instalar 1 BACH como app</button>`:esIOS()?`<div class="note pasos-inst">📲 <b>Instalar 1 BACH en el iPhone</b><ol><li>Abre esta página en Safari.</li><li>Toca Compartir (el cuadrado con la flecha; si no lo ves, está en los tres puntos •••).</li><li>Elige «Añadir a pantalla de inicio» y toca «Añadir».</li><li>Entra desde el icono nuevo, ve a tu perfil y toca «Activar notificaciones».</li></ol></div>`
+    :esAndroid()?`<div class="note pasos-inst">📲 <b>Instalar 1 BACH en Android</b><ol><li>Abre esta página en Chrome.</li><li>Toca los tres puntos ⋮ de arriba a la derecha.</li><li>Elige «Añadir a pantalla de inicio» o «Instalar aplicación».</li></ol></div>`:"";
   return `<div class="push-c">${push}${inst}</div>`}
 document.addEventListener("click",async ev=>{if(!ev.target.closest)return;
   if(ev.target.closest("[data-pushon]")){ev.preventDefault();const ok=await window.push1b.pedir();toast(ok?"¡Notificaciones activadas!":"No se han podido activar.");render();return}
+  if(ev.target.closest("[data-pushprueba]")){ev.preventDefault();const r=await window.push1b.enviar({tipo:"prueba"});toast(r&&r.enviados?"Enviada. Te llegará en unos segundos.":(r&&r.error)||"No se ha podido enviar. Desactiva las notificaciones y vuelve a activarlas.");return}
   if(ev.target.closest("[data-pushoff]")){ev.preventDefault();await window.push1b.quitar();toast("Notificaciones desactivadas.");render();return}
   if(ev.target.closest("[data-instalar]")&&instalarEv){ev.preventDefault();const e=instalarEv;instalarEv=null;e.prompt();try{await e.userChoice}catch(x){}render();return}
   if(ev.target.closest("[data-admpush]")){ev.preventDefault();const e=window.push1b?window.push1b.estado():{};
