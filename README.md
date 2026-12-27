@@ -6,6 +6,8 @@ Portal de estudio de 1.º de Bachillerato: https://guillermobernabeu.github.io/P
 - `shared/`: `fb.js` (Firebase, ranking, avisos, push), `lateral.js` (paneles de las apps), `apuntes.js` (📚 apuntes de la clase),
   `mipanel.js` (Mi panel cifrado del administrador), `prep.js` + `prediccion.js` (🎯 mapa de qué entra y exámenes de prueba con IA).
 - Apps de Inglés: `vocabulary/`, `verbos/`, `afijos/`, `wordformation/`. Visor de apuntes compartidos: `apuntes/`.
+- `quimica/`: apuntes de Química (cada página es una imagen; `paginas.json` es el texto y `cajas.json` dónde está cada palabra, para resaltarla).
+  El manual de formulación se edita en `tools/manual/contenido.js` y se genera con `node tools/manual/generar.js`; para las demás páginas, `tools/cajas-ocr.js`.
 - `cloudflare/worker.js`: conversor de apuntes, exámenes de prueba, notificaciones push y recordatorio de exámenes (se despliega solo desde GitHub).
 - `sw.js` + `manifest.webmanifest` + `iconos/`: app instalable y sin conexión.
 - Antes de cada subida: `sh tools/version.sh` (versión nueva y `?v=` en los scripts) y `sh tools/probar.sh` (pruebas en `tests/`).
