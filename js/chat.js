@@ -8,8 +8,13 @@ const MAXF=3;window.ADJ=window.ADJ||[];
 function pintarAdj(){const a=document.getElementById("chatAdj");if(!a)return;a.innerHTML=window.ADJ.map((u,i)=>`<span class="adj"><img src="${u}" alt=""><button type="button" data-quitaadj="${i}" aria-label="Quitar foto">×</button></span>`).join("")}
 const ETQ={general:"💬 General",mal:"❌ Pregunta o respuesta mal",fecha:"📅 Fecha mal",noentra:"📚 Qué entra",idea:"💡 Idea"};
 const BLQ={chat:"💬 Chat de la clase",privados:"✉️ Mensajes privados"};
-function bloqueado(c){return !!((S.bloq||{})[c])}
+const sinChat=()=>!!S.uid&&!(window.acceso1b&&acceso1b.puede("chat"));   // sin permiso de chat: ni el de la clase ni los privados
+function bloqueado(c){return sinChat()||!!((S.bloq||{})[c])}
 function avisoBloqueo(c){const m=(S.bloq||{}).motivo;return `<div class="bloq-c"><span class="bloq-i">🔇</span><b>El administrador te ha bloqueado ${c==="chat"?"el chat de la clase":"los mensajes privados"}.</b>${m?`<p>${esc(m)}</p>`:""}<span class="note">Si crees que es un error, habla con él.</span></div>`}
+// Mensajes sin leer (los números rojos). Cuenta como leído lo visto en este dispositivo o en cualquier otro (chatLeido).
+function contarChat(){let v=0;try{v=+localStorage.getItem("chatVisto")||0}catch(e){}v=Math.max(v,Number(((S.amigos||{})[S.uid]||{}).chatLeido)||0);
+  const n=bloqueado("chat")?[]:(S.chat||[]).filter(m=>(m.t||0)>v&&m.uid!==S.uid);
+  S.sinLeer=n.length;S.mencNuevas=n.filter(m=>(m.menc||[]).includes(S.uid)).length;S.sinLeerPriv=bloqueado("privados")?0:(S.privs||[]).filter(noLeido).length}
 function tabsChat(){const p=S.sinLeerPriv||0,g=route()==="chat"?0:(S.sinLeer||0),r=route();
   return `<div class="ctabs2" id="ctabs2" role="tablist"><button data-go="chat" aria-pressed="${r==="chat"}">👥 Clase${S.mencNuevas&&r!=="chat"?`<span class="badge-m">@</span>`:""}${g?`<span class="badge">${g}</span>`:""}</button><button data-go="privados" aria-pressed="${r!=="chat"}">🔒 Privados${p?`<span class="badge">${p}</span>`:""}</button></div>`}
 function pintarTabsChat(){const t=document.getElementById("ctabs2");if(t)t.outerHTML=tabsChat()}
@@ -32,8 +37,10 @@ function pintarChat(abajo){const L=document.getElementById("chatlist");if(!L)ret
   L.innerHTML=ms.length?ms.map((m,mi)=>{const yo=m.uid===S.uid;
     return `<div data-mi="${mi}" title="Clic derecho (o mantén pulsado) para ver quién lo ha leído" class="msg ${yo?"mio":""} ${(m.menc||[]).includes(S.uid)?"mencionado":""} ${m.tag&&m.tag!=="general"?"t-"+esc(m.tag):""}"><button class="ava-b" data-perfil="${esc(m.uid)}" aria-label="Ver perfil">${avatar(m.uid,32)}</button><div class="bur"><div class="mh"><b class="nombre-b" data-perfil="${esc(m.uid)}">${esc(nombreDe(m.uid)||m.nombre||"Alguien")}</b><span>${horaChat(m.t||0)}</span>${m.tag&&m.tag!=="general"?`<em>${esc(ETQ[m.tag]||"")}</em>`:""}</div>${m.texto?`<p>${conMenciones(m.texto,m.menc)}</p>`:""}${Array.isArray(m.fotos)&&m.fotos.length?`<div class="mfotos">${m.fotos.filter(u=>/^data:image\/(jpeg|png|webp);base64,/.test(u)).map(u=>`<img src="${u}" alt="Foto" loading="lazy" data-verfoto>`).join("")}</div>`:""}${yo||(S.esAdmin&&!priv)?`<button class="mdel" data-delmsg="${esc(m.id)}">Borrar</button>`:""}${!yo&&!priv?`<button class="mrep" data-reportar="${esc(m.uid)}" data-msgtxt="${esc((m.texto||"").slice(0,200))}">🚩 Reportar</button>`:""}</div></div>`}).join(""):'<div class="empty">Todavía no hay mensajes. Escribe el primero.</div>';
   if(pegado)L.scrollTop=L.scrollHeight;
-  if(ms.length&&!priv){try{localStorage.setItem("chatVisto",String(ms[ms.length-1].t||0))}catch(e){}S.sinLeer=0;S.mencNuevas=0;if(window.marcarChatLeido)marcarChatLeido(ms[ms.length-1].t||0)}
-  if(ms.length&&priv&&window.marcarLeido)window.marcarLeido()}
+  if(document.hidden)return;   // con la pantalla apagada o en otra pestaña no se ha leído nada
+  if(ms.length&&!priv){try{localStorage.setItem("chatVisto",String(ms[ms.length-1].t||0))}catch(e){}if(window.marcarChatLeido)marcarChatLeido(ms[ms.length-1].t||0);contarChat()}
+  if(priv&&window.marcarLeido)window.marcarLeido()}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.uid&&document.getElementById("chatlist")){pintarChat();pintarTabsChat()}});
 
 const convId=(a,b)=>[a,b].sort().join("_");
 const otroDe=c=>(c.miembros||[]).find(x=>x!==S.uid)||"";
@@ -60,11 +67,11 @@ function abrirPerfil(id){if(!id)return;const lista=clasificacion("hoy"),pos=list
   $("#pfm").innerHTML=`<div class="pfm-c" role="dialog" aria-modal="true" aria-label="Perfil de ${esc(n)}"><button class="pfm-x" data-pfmcerrar aria-label="Cerrar">← Volver</button>
     ${f?`<img class="pfm-f" src="${esc(f)}" alt="" referrerpolicy="no-referrer" data-verfoto>`:`<span class="pfm-f av0">${esc(n[0].toUpperCase())}</span>`}
     <h2>${esc(n)}${id===S.uid?" (tú)":""}</h2>${window.AP?AP.nivelHTML(id):""}<span class="pfm-on ${enLinea(u)?"on":""}">${enLinea(u)?"● conectado ahora":"última vez "+new Date(u.visto||0).toLocaleDateString("es-ES")}</span>
-    <div class="pfm-n"><span><b>${puntosHoy(p)}</b><small>puntos hoy</small></span><span><b>${puntosSemana(p)}</b><small>esta semana</small></span><span><b>${pos<0?"—":pos+1+"º"}</b><small>hoy en la clase</small></span></div>
+    <div class="pfm-n"><span><b>${puntosHoy(p)}</b><small>puntos hoy</small></span><span><b>${puntosSemana(p)}</b><small>esta semana</small></span>${sinRk()?"":`<span><b>${pos<0?"—":pos+1+"º"}</b><small>hoy en la clase</small></span>`}</div>
     ${barrasApps(p)}
     ${id===S.uid?`<button class="btn-sec" data-go="perfil" data-pfmcerrar>Ir a mi perfil</button>`:`${bloqueado("privados")?"":`<button class="btn-p" style="--cf:var(--accent)" data-privado="${esc(id)}">💬 Enviar mensaje privado</button>`}<button class="btn-sec" data-reportar="${esc(id)}">🚩 Reportar</button>`}
-    ${S.esAdmin&&id!==S.uid?(()=>{const b=(S.bloqueos||{})[id]||{},act=Object.keys(BLQ).filter(k=>b[k]);return `${act.length?`<span class="bloq-tag">🔇 Bloqueado: ${act.map(k=>BLQ[k]).join(", ")}</span>`:""}<button class="btn-sec" data-bloquear="${esc(id)}">🔇 Bloquear acciones…</button>`})():""}
-    ${S.esAdmin&&id!==S.uid?(u.baneado?`<button class="btn-sec" data-readmitir="${esc(id)}">✅ Readmitir</button>`:`<button class="btn-p" style="--cf:#d4231c" data-expulsar="${esc(id)}">🚫 Expulsar</button>`):""}</div>`;
+    ${S.esAdmin&&id!==S.uid?(()=>{const b=(S.bloqueos||{})[id]||{},act=Object.keys(BLQ).filter(k=>b[k]);return `${act.length?`<span class="bloq-tag">🔇 Bloqueado: ${act.map(k=>BLQ[k]).join(", ")}</span>`:""}<button class="btn-sec" data-acabrir="${esc(id)}" data-pfmcerrar>🔑 Permisos…</button><button class="btn-sec" data-bloquear="${esc(id)}">🔇 Bloquear acciones…</button>`})():""}
+    ${S.esAdmin&&id!==S.uid?(u.baneado?`<button class="btn-sec" data-readmitir="${esc(id)}">✅ Volver a dar acceso</button>`:`<button class="btn-p" style="--cf:#d4231c" data-expulsar="${esc(id)}">🚫 Expulsar</button>`):""}</div>`;
   $("#pfm").hidden=false;history.pushState({modal:"p"},"")}
 function cerrarPerfil(pop){if($("#pfm").hidden)return;if(pop!==true&&history.state&&history.state.modal==="p"){history.back();return}$("#pfm").hidden=true;$("#pfm").innerHTML=""}
 

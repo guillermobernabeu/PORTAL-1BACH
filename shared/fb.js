@@ -2,6 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as fs from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { crearAcceso } from "./acceso.js?v=1798403596";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDD6se-GS7Auxxuunj9FDo1JpP929mvWyc",
@@ -17,6 +18,8 @@ export const auth = getAuth(app);
 export const db = fs.getFirestore(app);
 export { fs };
 getRedirectResult(auth).catch(() => {});
+// quién puede entrar y qué puede usar (solicitudes, chat, ranking, premium). Va antes que todo lo que escucha la sesión.
+export const acceso = crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorreoAdmin: (u) => esCorreoAdmin(u), avisarSolicitud: () => enviarPush({ tipo: "solicitud" }), avisar: (...a) => avisar(...a) });
 
 export async function entrar() {
   const p = new GoogleAuthProvider();
@@ -34,6 +37,7 @@ export function alCambiarSesion(cb) {
   onAuthStateChanged(auth, async (user) => {
     clearInterval(latido);
     if (user) {
+      await acceso.esperar(user); if ((auth.currentUser || {}).uid !== user.uid) return;
       const yo = fs.doc(db, "usuarios", user.uid);
       const datos = { nombreGoogle: user.displayName || "Sin nombre", fotoGoogle: user.photoURL || "", visto: Date.now() };
       try {
@@ -52,6 +56,8 @@ export function alCambiarClase(cb) {
   }, (e) => console.warn(e));
 }
 export const conectado = (u) => Date.now() - (u.visto || 0) < 150000;
+// participa en el ranking: ni expulsado ni sin permiso de ranking
+export const enRanking = (u) => !!u && !u.baneado && !u.sinRanking;
 export const nombreDe = (u) => (u && (u.nombre || u.nombreGoogle)) || "Sin nombre";
 export const fotoDe = (u) => (u && (u.fotoPropia || u.fotoGoogle)) || "";
 // Guarda el resumen de una app en progreso/{uid}.apps[app] = {ok, total, dia, ok0}
@@ -72,6 +78,12 @@ export async function guardarProgreso(app, ok, total) {
     await fs.setDoc(ref, { apps: { [app]: nuevo }, dias }, { merge: true });
   } catch (e) {}
 }
+// Última vez que se usó el portal en esta pestaña (cualquier página): sirve para saber si se vuelve después de un rato
+{
+  const apunta = () => { try { sessionStorage.setItem("vivo", String(Date.now())); } catch (e) {} };
+  addEventListener("pagehide", apunta);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) apunta(); });
+}
 // Páginas que solo se ven con cuenta: si no has entrado, te manda a la portada para entrar con Google
 // y, al entrar, te devuelve aquí.
 export function exigirCuenta() {
@@ -79,8 +91,9 @@ export function exigirCuenta() {
   const raiz = new URL("../", import.meta.url);
   const ir = () => location.replace(raiz.href + "?volver=" + encodeURIComponent(location.pathname + location.search + location.hash));
   // si la sesión tarda en responder (móvil o red lenta), se enseña la página en vez de dejarla en blanco o mandarte a la portada
-  const t = setTimeout(() => { html.style.visibility = ""; }, 4000);
-  onAuthStateChanged(auth, (u) => { clearTimeout(t); if (u) html.style.visibility = ""; else ir(); });
+  // (solo si en este navegador ya había entrado alguien aceptado; si no, se sigue esperando)
+  const t = setTimeout(() => { try { if (Object.keys(localStorage).some(k => k.startsWith("acceso1b_"))) html.style.visibility = ""; } catch (e) {} }, 4000);
+  onAuthStateChanged(auth, (u) => { clearTimeout(t); if (u) acceso.esperar(u).then(() => { html.style.visibility = ""; }); else ir(); });
 }
 // Se actualiza sola: cuando se publica una versión nueva (version.json cambia), la página se recarga
 // (si estás escribiendo algo, espera a que termines).
@@ -163,13 +176,14 @@ const TOP = 5;
 export const WORKER = "https://apuntes-1bach1.maison-ichie.workers.dev";
 const nombreUs = (d) => (d && (d.nombre || d.nombreGoogle)) || "Alguien";
 let quitarRank = null, quitarUsRank = null, quitarAvisosR = null;
-onAuthStateChanged(auth, (u) => {
+onAuthStateChanged(auth, async (u) => {
   if (quitarRank) { quitarRank(); quitarRank = null; }
   if (quitarUsRank) { quitarUsRank(); quitarUsRank = null; }
   if (quitarAvisosR) { quitarAvisosR(); quitarAvisosR = null; }
   if (!u) return;
+  await acceso.esperar(u); if ((auth.currentUser || {}).uid !== u.uid) return;
   let usuarios = {}, pts = {}, yoAntes = null, dia = hoyISO();
-  const activos = () => Object.keys(usuarios).filter(id => !usuarios[id].baneado);
+  const activos = () => Object.keys(usuarios).filter(id => enRanking(usuarios[id]));
   const posicion = (id, tabla) => activos().filter(x => x !== id && (tabla[x] || 0) > (tabla[id] || 0)).length + 1;
   quitarUsRank = fs.onSnapshot(fs.collection(db, "usuarios"), (snap) => { usuarios = {}; snap.docs.forEach(d => { usuarios[d.id] = d.data(); }); }, () => {});
   quitarRank = fs.onSnapshot(fs.collection(db, "progreso"), (snap) => {
@@ -182,7 +196,7 @@ onAuthStateChanged(auth, (u) => {
     if (yoPrev != null && yo > yoPrev && !(snap.metadata && snap.metadata.fromCache)) {
       // a quién he pasado: iban por delante de mí (o empatados) y ahora están por detrás
       const pasados = activos().filter(id => id !== u.uid && (ptsPrev[id] || 0) >= yoPrev && (ptsPrev[id] || 0) > 0 && (nuevo[id] || 0) < yo && (nuevo[id] || 0) === (ptsPrev[id] || 0));
-      if (pasados.length) {
+      if (pasados.length && enRanking(usuarios[u.uid] || {})) {
         const miPos = posicion(u.uid, nuevo), yoDatos = usuarios[u.uid] || {};
         pasados.forEach(id => {
           const posAntes = posicion(id, ptsPrev), posAhora = posicion(id, nuevo);
@@ -221,26 +235,37 @@ onAuthStateChanged(auth, (u) => {
 // ---------- notificaciones push ----------
 // Se activan cuando el administrador guarda la clave VAPID en clase/config (desde el portal) y la persona acepta.
 // El envío lo hace el Worker de Cloudflare (con la cuenta de servicio FIREBASE_SA). Si falta algo, no pasa nada: no se envían.
-let pushCfg = null, pushListo = false;
+// Cada persona recibe los avisos en UN dispositivo (usuarios/{uid}.pushToken). Abrir el portal en otro (p. ej. el ordenador) no se lo quita:
+// solo cambia al pulsar «Activar» o al abrir la app instalada.
+let pushCfg = null, pushListo = false, pushOtro = false;
+const PUSH_MIO = "push1b_token";
+const comoApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 export async function enviarPush(m) {
   try { const u = auth.currentUser; if (!u) return;
     const token = await u.getIdToken();
-    await fetch(WORKER + "/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(m), keepalive: true });
+    const r = await fetch(WORKER + "/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(m), keepalive: true });
+    return await r.json();
   } catch (e) {}
 }
-export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo });
+export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo, otro: pushOtro });
 let regSW = null;
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register(new URL("../sw.js?v=1798402863", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
+  navigator.serviceWorker.register(new URL("../sw.js?v=1798403596", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
 }
-async function activarPush(u) {
+async function activarPush(u, previo) {   // previo: token ya guardado (solo al renovar en silencio)
   if (!("Notification" in window) || !("PushManager" in window) || !pushCfg || !pushCfg.vapid || Notification.permission !== "granted") return;
   try {
     const reg = regSW || await navigator.serviceWorker.ready;
     const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
     if (!(await isSupported())) return;
     const tok = await getToken(getMessaging(app), { vapidKey: pushCfg.vapid, serviceWorkerRegistration: reg });
-    if (tok) { await fs.setDoc(fs.doc(db, "usuarios", u.uid), { pushToken: tok, push: true }, { merge: true }); pushListo = true; document.dispatchEvent(new CustomEvent("push1b", { detail: true })); }
+    if (!tok) return;
+    let mio = ""; try { mio = localStorage.getItem(PUSH_MIO) || ""; } catch (e) {}
+    if (previo && previo !== tok && previo !== mio && !comoApp()) { pushOtro = true; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); return; }
+    try { localStorage.setItem(PUSH_MIO, tok); } catch (e) {}
+    pushOtro = false;
+    if (previo !== tok) await fs.setDoc(fs.doc(db, "usuarios", u.uid), { pushToken: tok, push: true }, { merge: true });   // si ya estaba guardado no se reescribe
+    pushListo = true; document.dispatchEvent(new CustomEvent("push1b", { detail: true }));
   } catch (e) { console.warn("push", e); }
 }
 // pedir permiso desde un botón (hay que llamarla en un clic)
@@ -252,16 +277,18 @@ export async function pedirPush() {
 }
 export async function quitarPush() {
   const u = auth.currentUser; if (!u) return;
-  try { await fs.setDoc(fs.doc(db, "usuarios", u.uid), { push: false, pushToken: fs.deleteField() }, { merge: true }); pushListo = false; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); } catch (e) {}
+  try { await fs.setDoc(fs.doc(db, "usuarios", u.uid), { push: false, pushToken: fs.deleteField() }, { merge: true }); try { localStorage.removeItem(PUSH_MIO); } catch (e) {} pushListo = false; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); } catch (e) {}
 }
 let quitarCfg = null;
 onAuthStateChanged(auth, (u) => {
   if (quitarCfg) { quitarCfg(); quitarCfg = null; }
-  pushListo = false; if (!u) return;
+  pushListo = false; pushOtro = false; if (!u) return;
   quitarCfg = fs.onSnapshot(fs.doc(db, "clase", "config"), async (s) => {
     pushCfg = s.exists() ? s.data() : {}; window.__pushCfg1b = pushCfg;
     // si ya había aceptado antes, se renueva el token en silencio
-    try { const yo = await fs.getDoc(fs.doc(db, "usuarios", u.uid)); if (yo.exists() && yo.data().push !== false && Notification.permission === "granted") activarPush(u); } catch (e) {}
+    try { const yo = await fs.getDoc(fs.doc(db, "usuarios", u.uid)); const d = yo.exists() ? yo.data() : null;
+      // push:false con token = había caducado (lo marca el Worker): se renueva. push:false sin token = lo desactivó la persona.
+      if (d && (d.push !== false || d.pushToken) && Notification.permission === "granted") activarPush(u, d.push === false ? "" : d.pushToken); } catch (e) {}
   }, () => {});
 });
 // ---------- expulsión: mensaje en el centro de la pantalla ----------
@@ -298,9 +325,10 @@ async function avisoMensaje(uid, texto, ir, priv, mencion) {
   avisar(`${foto ? `<img src="${escH(foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${escH(nom.charAt(0).toUpperCase())}</span>`}<span>${mencion ? "📣" : priv ? "🔒" : "💬"} <b>${escH(nom)}</b>${mencion ? " te ha mencionado en el chat" : priv ? " te ha escrito" : " en el chat"}: ${escH(String(texto || "📷 Foto").slice(0, 90))}</span>`, ir, mencion ? 10000 : 7000);
 }
 let quitarAvisos = [];
-onAuthStateChanged(auth, (u) => {
+onAuthStateChanged(auth, async (u) => {
   quitarAvisos.forEach(f => f()); quitarAvisos = [];
   if (!u) return;
+  await acceso.esperar(u); if ((auth.currentUser || {}).uid !== u.uid || !acceso.puede("chat")) return;
   const inicio = Date.now(); let ultChat = inicio; const ultPriv = {}; let bloq = {};
   quitarAvisos.push(fs.onSnapshot(fs.doc(db, "bloqueos", u.uid), s => { bloq = s.exists() ? s.data() : {}; }, () => {}));
   quitarAvisos.push(fs.onSnapshot(fs.query(fs.collection(db, "chat"), fs.orderBy("t"), fs.limitToLast(1)), snap => {
@@ -328,7 +356,7 @@ function sha256js(m) {
   }
   return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
 }
-const ADMIN_HS = ["567368fac0b19f0df9590340c50247491ee14e5df1325c518877acbdeabcb98a", "3f2d11649c13eec8cba8a9851c96d40eb6e2b2d2f139939ed667a5001d2c3bb7", "0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90"];
+const ADMIN_HS = ["0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90"];
 let soyAdmin = false;
 export const esAdmin = () => soyAdmin;
 // el administrador siempre puede editar: ya no hay interruptor jugador/administrador
@@ -338,11 +366,14 @@ function aplicarAdmin() {
   const b = document.querySelector(".adm-1b"); if (b) b.setAttribute("aria-pressed", String(on));
   document.dispatchEvent(new CustomEvent("admin1b", { detail: on }));
 }
-onAuthStateChanged(auth, async (u) => {
+async function esCorreoAdmin(u) {
   const correo = String((u && u.email) || "").trim().toLowerCase();
   let h = ""; try { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(correo)); h = [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join(""); } catch (e) { h = sha256js(correo); }
   if (!h) h = sha256js(correo);
-  soyAdmin = !!u && ADMIN_HS.includes(h);
+  return !!u && ADMIN_HS.includes(h);
+}
+onAuthStateChanged(auth, async (u) => {
+  soyAdmin = await esCorreoAdmin(u);
   // por si el correo no coincide: si Firebase te deja escribir en clase/ (regla admin()), eres administrador
   if (u && !soyAdmin) {
     let ok = false; try { ok = sessionStorage.getItem("admPing_" + u.uid) === "1"; } catch (e) {}

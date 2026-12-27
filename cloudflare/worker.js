@@ -102,21 +102,24 @@ const TEXTOS = {
   apunte: (de, x) => ({ title: "✅ Apunte aprobado", body: `Tu apunte «${x || ""}» ya lo ve toda la clase. ¡+50 puntos!`, url: "#apuntes" }),
   mejora: (de, x) => ({ title: "✏️ Mejora propuesta", body: `${de} propone una mejora en tu apunte «${x || ""}».`, url: "#apuntes" }),
   examen: (de, x) => ({ title: "📅 Examen mañana", body: x || "Mañana tienes examen. Repasa un poco hoy.", url: "#" }),
+  solicitud: (de) => ({ title: "🙋 Alguien pide acceso", body: `${de} quiere entrar en 1 BACH. Toca para aceptar o denegar.`, url: "#solicitudes" }),
+  prueba: () => ({ title: "🔔 Notificación de prueba", body: "¡Funciona! Así te llegarán los avisos de 1 BACH.", url: "#perfil" }),
   aviso: (de, x) => ({ title: "📢 1 BACH", body: x || "", url: "#" }),
 };
-async function enviarFCM(env, token, n, url, tag) {
+async function enviarFCM(env, token, n, url, tag, urgencia = "normal") {
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROYECTO}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + await tokenServicio(env), "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { token, data: { title: n.title, body: n.body, url, tag: tag || "1bach" }, webpush: { headers: { TTL: "86400", Urgency: "normal" } } } }) });
+    body: JSON.stringify({ message: { token, data: { title: n.title, body: n.body, url, tag: tag || "1bach" }, webpush: { headers: { TTL: "86400", Urgency: urgencia } } } }) });
   if (r.ok) return true;
   const d = await r.json().catch(() => ({}));
   return d.error?.details?.some(x => x.errorCode === "UNREGISTERED") ? "caducado" : false;
 }
-async function pushA(env, uids, n, url, tag) {
+async function pushA(env, uids, n, url, tag, urgencia) {
   let enviados = 0;
   for (const uid of uids) {
     const u = await fsGet(env, "usuarios/" + uid).catch(() => null);
     if (!u || !u.pushToken || u.push === false || u.baneado) continue;
-    const ok = await enviarFCM(env, u.pushToken, n, url, tag);
+    const ficha = await fsGet(env, "accesos/" + uid); if (ficha && ficha.estado !== "aceptado") continue;   // se le ha quitado el acceso
+    const ok = await enviarFCM(env, u.pushToken, n, url, tag, urgencia);
     if (ok === "caducado") await fsSet(env, "usuarios/" + uid, { push: false }).catch(() => {});
     else if (ok) enviados++;
   }
@@ -129,20 +132,61 @@ async function cupo(env, uid, clave, max) {
   const k = clave + "_" + dia, n = Number(c[k] || 0); if (n >= max) return false;
   await fsSet(env, ruta, { [k]: n + 1, dia }); return true;
 }
+// aviso al administrador de una solicitud de acceso: solo si existe y está pendiente (accesos/{uid}), y 3 veces al día como mucho.
+// Quien la pide todavía no tiene ficha en usuarios/, así que el nombre sale de su cuenta de Google (el token, ya verificado).
+async function avisarSolicitud(req, env, uid) {
+  const sol = await fsGet(env, "accesos/" + uid);
+  if (!sol || sol.estado !== "pendiente" || !(await cupo(env, uid, "solicitud", 3))) return 0;
+  const t = json64((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").split(".")[1]);
+  const nombre = String(t.name || t.email || "Alguien").slice(0, 60);
+  const admins = []; for (const p of await fsList(env, "privado")) if (await esCorreoAdmin(p.email)) admins.push(p.id);
+  const n = TEXTOS.solicitud(nombre);
+  return pushA(env, admins, n, n.url, "solicitud-" + uid, "high");
+}
 async function rutaPush(req, env, origen) {
   let uid; try { uid = await verificarToken((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return responder({ error: "Sin sesión." }, 401, origen); }
   if (!env.FIREBASE_SA) return responder({ ok: false, motivo: "push no configurado" }, 200, origen);
   const m = await req.json().catch(() => ({})); const plantilla = TEXTOS[m.tipo]; if (!plantilla) return responder({ error: "Tipo no válido." }, 400, origen);
-  const a = [...new Set((m.a || []).filter(x => typeof x === "string" && x !== uid))].slice(0, 40); if (!a.length) return responder({ ok: true, enviados: 0 }, 200, origen);
+  if (m.tipo === "solicitud") return responder({ ok: true, enviados: await avisarSolicitud(req, env, uid) }, 200, origen);
+  if (m.tipo === "prueba") {   // cada uno solo se la puede mandar a sí mismo
+    if (!(await cupo(env, uid, "prueba", 10))) return responder({ error: "Ya has hecho 10 pruebas hoy." }, 429, origen);
+    const n = TEXTOS.prueba(); return responder({ ok: true, enviados: await pushA(env, [uid], n, n.url, "prueba", "high") }, 200, origen);
+  }
+  if (!(await puedePasar(req, env, uid))) return denegado(origen);
+  let a = [...new Set((m.a || []).filter(x => typeof x === "string" && x !== uid))].slice(0, 40); if (!a.length) return responder({ ok: true, enviados: 0 }, 200, origen);
   const r = await remitente(env, uid); if (r.baneado) return responder({ error: "No puedes enviar avisos." }, 403, origen);
   if (m.tipo === "examen" || m.tipo === "aviso") { const sa = await esAdmin(req); if (!sa) return responder({ error: "Solo el administrador." }, 403, origen); }
+  if (m.tipo === "mencion" || m.tipo === "privado") {
+    const que = m.tipo === "mencion" ? "chat" : "privados";
+    if (!(await conChat(env, [uid], que)).length) return responder({ error: "No tienes acceso al chat." }, 403, origen);
+    a = await conChat(env, a, que); if (!a.length) return responder({ ok: true, enviados: 0 }, 200, origen);
+  }
   if (!(await cupo(env, uid, "push", 60))) return responder({ error: "Has enviado demasiados avisos hoy." }, 429, origen);
   const n = plantilla(r.nombre, String(m.extra || "").slice(0, 120));
   const enviados = await pushA(env, a, n, m.url && /^#?[\w-]*$/.test(m.url) ? m.url : n.url, m.tipo + "-" + uid);
   return responder({ ok: true, enviados }, 200, origen);
 }
-const ADMIN_EMAILS = ["guillee.bs15@gmail.com", "guillermobernabeu@gmail.com"];
-async function esAdmin(req) { try { const p = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").split(".")[1]; const d = json64(p); return ADMIN_EMAILS.includes(String(d.email || "").toLowerCase()); } catch (e) { return false; } }
+// administrador: huella SHA-256 de su correo (la misma que en shared/fb.js y firestore.rules)
+const ADMIN_HS = "0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90";
+const esCorreoAdmin = async (correo) => { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(correo || "").trim().toLowerCase())); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("") === ADMIN_HS; };
+// se comprueba la firma del token: sin eso cualquiera podría escribirse uno con el correo del administrador
+async function esAdmin(req) { try { const t = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""); await verificarToken(t); const d = json64(t.split(".")[1]); return d.email_verified === true && await esCorreoAdmin(d.email); } catch (e) { return false; } }
+// ---------- acceso: solo personas aceptadas; los avisos de chat, solo a quien tiene ese permiso (mismas condiciones que firestore.rules) ----------
+async function permisosDe(env, uid) {
+  const [f, u, ban] = await Promise.all([fsGet(env, "accesos/" + uid), fsGet(env, "usuarios/" + uid), fsGet(env, "baneos/" + uid)]);
+  if (ban) return { dentro: false, chat: false };
+  if (f) return { dentro: f.estado === "aceptado", chat: f.estado === "aceptado" && f.chat === true };
+  return { dentro: !!u, chat: !!u };   // ya usaba el portal antes de las solicitudes
+}
+const denegado = (origen) => responder({ error: "Tu acceso a 1 BACH todavía no está aceptado." }, 403, origen);
+const puedePasar = async (req, env, uid) => !env.FIREBASE_SA || (await esAdmin(req)) || (await permisosDe(env, uid)).dentro;
+async function conChat(env, uids, que) {
+  const si = await Promise.all(uids.map(async (id) => {
+    const p = await permisosDe(env, id), b = await fsGet(env, "bloqueos/" + id); if (p.chat) return !(b && b[que]);
+    const priv = await fsGet(env, "privado/" + id); return !!priv && await esCorreoAdmin(priv.email);
+  }));
+  return uids.filter((_, i) => si[i]);
+}
 
 // ---------- anuncios a toda la clase: los que el administrador pone en data/clase.json → "anuncios" (cada 15 min, una sola vez cada uno) ----------
 async function enviarAnuncios(env) {
@@ -202,6 +246,7 @@ async function rutaConvertir(req, env, origen) {
     if (!env.GEMINI_KEY) return responder({ error: "Falta el secreto GEMINI_KEY en Cloudflare." }, 500, origen);
     let uid; try { uid = await verificarToken((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")); }
     catch (e) { return responder({ error: "Entra en el portal con tu cuenta para convertir apuntes." }, 401, origen); }
+    if (!(await puedePasar(req, env, uid))) return denegado(origen);
     // límites: cuerpo de 6 MB como mucho y cada foto hasta 600 KB (el portal las reduce a ~330 KB); 20 conversiones por persona y día
     const tam = Number(req.headers.get("Content-Length") || 0); if (tam > 6e6) return responder({ error: "Demasiadas fotos o demasiado grandes." }, 413, origen);
     if (env.FIREBASE_SA && !(await cupo(env, uid, "conv", 20).catch(() => true))) return responder({ error: "Has hecho 20 conversiones hoy. Mañana podrás seguir." }, 429, origen);
@@ -329,7 +374,7 @@ async function rutaExamen(ruta, req, env, origen) {
   let uid; try { uid = await verificarToken((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")); } catch (e) { return responder({ error: "Entra en el portal con tu cuenta." }, 401, origen); }
   if (Number(req.headers.get("Content-Length") || 0) > 200000) return responder({ error: "Demasiado texto." }, 413, origen);
   const c = await req.json().catch(() => ({}));
-  if (env.FIREBASE_SA) { const r = await remitente(env, uid); if (r.baneado) return responder({ error: "No tienes acceso." }, 403, origen); }
+  if (!(await puedePasar(req, env, uid))) return denegado(origen);
   if (ruta === "/examen") {
     if (!(await cupoExamen(env, uid, "examen", MAX_EXAMENES_DIA))) return responder({ error: `Ya has hecho ${MAX_EXAMENES_DIA} exámenes de prueba hoy (es el límite para no gastar el cupo gratis de la IA). Mañana más.` }, 429, origen);
     const ex = await generarExamen(env, c);

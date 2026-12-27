@@ -43,6 +43,25 @@ module.exports = {
     await A.abrir(q, "#privados");
     assert.ok(/Gonzalo/.test(await A.texto(q, "#view")) && /hola Sergio/.test(await A.texto(q, "#view")));
   },
+  "los números rojos se van al leer el chat, también en los otros dispositivos": async (A, ctx) => {
+    const t = Date.now(), ade = t + 3600e3, d = base();
+    d.chat = { m1: { uid: "u3", texto: "hola", t: t - 5000 }, m2: { uid: "u3", texto: "@Gonzalo Carrera mira", menc: ["u2"], t: t - 4000 } };
+    // el móvil de Sergio va una hora adelantado
+    d.privados = { u2_u3: { miembros: ["u2", "u3"], ultimo: { texto: "eh", t: ade, uid: "u3" }, leido: {} } }; d["privados/u2_u3/mensajes"] = { x: { uid: "u3", texto: "eh", t: ade } };
+    const p = await A.pagina(ctx, { usuario: U.gon, datos: d });
+    const num = q => q.evaluate(() => { const b = document.querySelector(".chat-btn"); return [b.querySelector(".badge")?.textContent || "", !!b.querySelector(".badge-m")]; });
+    const ir = async (h, ms = 500) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(ms); };
+    await A.abrir(p); assert.deepEqual(await num(p), ["3", true]);
+    await ir("chat"); await ir(""); assert.deepEqual(await num(p), ["1", false], "queda el privado");
+    await ir("privado-u3", 150); await ir(""); assert.deepEqual(await num(p), ["", false], "todo leído, aunque salgas enseguida");
+    // en otro dispositivo (sin nada guardado en él) tampoco salen
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: await A.datos(p) });
+    assert.ok(!(await q.evaluate(() => localStorage.chatVisto)));
+    await A.abrir(q); assert.deepEqual(await num(q), ["", false]);
+    // un mensaje nuevo vuelve a contar
+    await q.evaluate(async () => { const { fs, db } = await import("../shared/fb.js?v=1"); await fs.addDoc(fs.collection(db, "chat"), { uid: "u3", texto: "nuevo", t: Date.now() }); }); await q.waitForTimeout(500);
+    assert.deepEqual(await num(q), ["1", false]);
+  },
   "reportar un mensaje: llega al administrador en 🚩 Reportes": async (A, ctx) => {
     const d = base(); d.chat = { m1: { uid: "u3", nombre: "Sergio", texto: "tonto", t: Date.now() - 1000 } };
     const p = await A.pagina(ctx, { usuario: U.gon, datos: d });

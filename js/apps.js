@@ -30,7 +30,7 @@ const esNuevo=r=>{const t=Math.max(r.pub||0,r.nuevo>1?r.nuevo:0);return t>Date.n
 function iconoApp(r,cls=""){return `<span class="ico ${esApp(r)?"":"ico-doc"} ${cls}" style="--t:${tonoDe(r)}" aria-hidden="true">${glifoDe(r)}</span>`}
 // un icono con su nombre; admin=true deja que el modo administrador le ponga sus botones
 function appIcono(r,admin){const p=pctDe(r);
-  return `<div class="app-w" ${admin?`data-rid="${esc(r.id)}"`:""}><button type="button" class="app-i" data-app="${esc(r.id)}" title="${esc(r.titulo)}">${iconoApp(r)}${esNuevo(r)?'<span class="app-n">Nuevo</span>':""}<span class="app-t">${esc(cortoDe(r))}</span>${p?`<span class="app-p" aria-label="Llevas un ${p}%"><i style="width:${p}%"></i></span>`:""}</button></div>`}
+  return `<div class="app-w${premiumCerrado(r)?" app-lock":""}" ${admin?`data-rid="${esc(r.id)}"`:""}><button type="button" class="app-i" data-app="${esc(r.id)}" title="${esc(r.titulo)}">${iconoApp(r)}${r.premium?`<span class="app-cand" title="Documento premium">${premiumCerrado(r)?"🔒":"⭐"}</span>`:""}${esNuevo(r)?'<span class="app-n">Nuevo</span>':""}<span class="app-t">${esc(cortoDe(r))}</span>${p?`<span class="app-p" aria-label="Llevas un ${p}%"><i style="width:${p}%"></i></span>`:""}</button></div>`}
 const rejillaApps=(L,admin)=>`<div class="apps-g">${L.map(r=>appIcono(r,admin)).join("")}</div>`;
 const appMini=r=>`<button type="button" class="app-m" data-app="${esc(r.id)}" title="${esc(r.titulo)}" aria-label="${esc(r.titulo)}">${iconoApp(r,"mini")}</button>`;
 const INTERNO=/^[a-z0-9-]+\/([a-z0-9-]+\.(html|pdf))?(#[a-z0-9-]+)?$/;
@@ -42,7 +42,7 @@ function abrirApp(id){const r=S.recursos.find(x=>x.id===id);if(!r)return;fichaAc
   $("#ficha").innerHTML=`<div class="ficha ficha-app" data-a="${esc(r.asig)}" role="dialog" aria-modal="true" aria-labelledby="ftit">
     <button class="cerrar volver" id="fcerrar" aria-label="Volver">← Volver</button>
     <div class="fa-c">${iconoApp(r,"grande")}<div><span class="chip-asig" data-a="${esc(r.asig)}">${esc(NOM[r.asig]||r.asig)}</span><h2 id="ftit">${esc(cortoDe(r))}</h2><span class="note">${esc(app?"App":r.cat||"Documento")}${t?" · "+esc(t.titulo):""}</span></div></div>
-    <div class="fa-s"><h3>${app?"Para qué sirve":"Qué es"}</h3><p>${esc(r.para||r.nota||r.titulo)}</p></div>
+    <div class="fa-s"><h3>${app?"Para qué sirve":"Qué es"}</h3><p>${esc(r.para||r.nota||r.titulo)}</p></div>${premiumNota(r)}
     ${r.como?`<div class="fa-s"><h3>Cómo funciona</h3><p>${esc(r.como)}</p></div>`:""}
     ${ex?`<p class="fa-e">📅 Entra en <b>${esc(ex.titulo)}</b>, ${dias(ex.fecha)===0?"hoy":dias(ex.fecha)===1?"mañana":"en "+dias(ex.fecha)+" días"}.</p>`:""}
     ${r.app?`<div class="fa-s"><h3>Lo que llevas</h3><div class="fa-p"><span class="fa-b"><i style="width:${p}%"></i></span><b>${p}%</b></div><span class="note">${a&&a.total?`${a.ok} de ${a.total} dominadas · `:"Sin empezar · "}da hasta 100 puntos en el ranking</span></div>`:""}

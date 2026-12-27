@@ -24,13 +24,31 @@ module.exports = {
     assert.equal(d.clase.cambios.examenes[id].titulo, "Control de prueba");
     assert.ok(/Examen en 4 días/.test(await A.texto(p, '.tile[data-a="mates"]')));
     await A.abrir(p, "#mates");
+    await A.mantener(p, ".hero h2, .hero .eyebrow");
     await p.click(`[data-admedit="examenes:${id}"]`); await p.waitForTimeout(300);
     await p.fill("#admForm [name=titulo]", "Control editado"); await p.click("#admForm button[type=submit]"); await p.waitForTimeout(600);
     assert.ok(/Control editado/.test(await A.texto(p, "#view")));
+    await A.mantener(p, ".hero h2, .hero .eyebrow");
     await p.click(`[data-admdel="examenes:${id}"]`); await p.waitForTimeout(200);
     await p.click("[data-admok]"); await p.waitForTimeout(600);
     d = await A.datos(p); assert.equal(d.clase.cambios.examenes[id].borrado, true);
     assert.ok(!/Control editado/.test(await A.texto(p, ".exams")));
+  },
+  "editar y borrar solo salen al mantener pulsado, y no se abre la app al soltar": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: base() });
+    await A.abrir(p, "#ingles");
+    const vis = () => p.evaluate(() => [...document.querySelectorAll(".admx")].filter(x => x.offsetParent).length);
+    assert.ok(await A.hay(p, ".admx")); assert.equal(await vis(), 0, "de entrada no se ve ninguno");
+    await p.click('[data-app="p-idioms"]'); await p.waitForTimeout(200);
+    assert.ok(await p.isVisible("#ficha"), "un toque normal abre la app"); assert.equal(await vis(), 0);
+    await p.click("#fcerrar"); await p.waitForTimeout(300);
+    await A.mantener(p, '[data-app="p-idioms"]');
+    assert.equal(await vis(), 1, "solo los del elemento pulsado"); assert.ok(!(await p.isVisible("#ficha")), "no se abre al soltar");
+    await p.evaluate(() => render()); assert.equal(await vis(), 1, "siguen al repintarse la página");
+    await p.click(".subj-head h2"); assert.equal(await vis(), 0, "se van al tocar en otro sitio");
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: base() });
+    await A.abrir(q, "#ingles"); await A.mantener(q, '[data-app="p-idioms"]');
+    assert.ok(!(await A.hay(q, ".admx")), "un alumno no los tiene");
   },
   "expulsar y readmitir desde el perfil; bloquear acciones": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() });
@@ -39,11 +57,11 @@ module.exports = {
     await p.evaluate(() => document.querySelector('.co-it[data-perfil="u2"]').click()); await p.waitForTimeout(300);
     await p.click("[data-expulsar=u2]"); await p.waitForTimeout(300);
     await p.fill("#banForm textarea", "Fuera por insultar"); await p.click("#banForm button[type=submit]"); await p.waitForTimeout(500);
-    let d = await A.datos(p); assert.equal(d.baneos.u2.motivo, "Fuera por insultar"); assert.equal(d.usuarios.u2.baneado, true);
+    let d = await A.datos(p); assert.equal(d.accesos.u2.estado, "expulsado"); assert.equal(d.accesos.u2.motivo, "Fuera por insultar"); assert.equal(d.usuarios.u2.baneado, true);
     await p.click("[data-admexpulsados]"); await p.waitForTimeout(300);
     assert.ok(/Gonzalo/.test(await A.texto(p, "#adm")));
-    await p.click("[data-readmitir=u2]"); await p.waitForTimeout(500);
-    d = await A.datos(p); assert.ok(!d.baneos.u2 && d.usuarios.u2.baneado === false);
+    await p.click("[data-readmitir=u2]"); await p.waitForTimeout(300); await p.click("#accForm [type=submit]"); await p.waitForTimeout(500);
+    d = await A.datos(p); assert.ok(d.accesos.u2.estado === "aceptado" && d.usuarios.u2.baneado === false);
     await A.abrir(p, "#companeros");
     await p.evaluate(() => document.querySelector('.co-it[data-perfil="u3"]').click()); await p.waitForTimeout(300);
     await p.click("[data-bloquear=u3]"); await p.waitForTimeout(300); await p.check("#bloqForm input[name=chat]"); await p.click("#bloqForm button[type=submit]"); await p.waitForTimeout(500);

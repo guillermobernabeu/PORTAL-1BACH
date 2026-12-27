@@ -67,9 +67,9 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-ir
 fetch("paginas.json").then(r => r.json()).then(j => { P = j; pinta(); return fetch("cajas.json").then(r => r.json()).then(c => { cajas = c; P.forEach(p => { p.y = p.ny = null; }); marca(); }).catch(() => {}); }).catch(() => { $("#main").innerHTML = "<p>No se han podido cargar los apuntes. Recarga la página.</p>"; });
 </script>
 <script type="module">
-import { exigirCuenta } from "../shared/fb.js?v=1798402863";
+import { exigirCuenta } from "../shared/fb.js?v=1798403596";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1798402863";
+import { iniciarLateral } from "../shared/lateral.js?v=1798403596";
 iniciarLateral({ recurso: "p-fyq-ap-inorg" });
 </script>
 </body></html>

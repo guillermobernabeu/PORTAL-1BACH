@@ -7,3 +7,15 @@
 - Librerías de jsdelivr (marked, DOMPurify, KaTeX): si existen en `tests/libs/node_modules` se usan; si no, el portal usa su texto plano de reserva.
 
 Añadir una prueba: exporta funciones `async (A, ctx) => {...}` desde un archivo `tests/NN-nombre.test.js`.
+
+## Reglas de Firestore
+
+`firestore.rules` se prueba aparte, con el emulador de Firestore (hace falta Java). El portal no usa npm, así que se monta en una carpeta temporal:
+
+```sh
+mkdir -p /tmp/reglas && cp -r tests firestore.rules /tmp/reglas/ && cd /tmp/reglas
+npm init -y && npm i firebase @firebase/rules-unit-testing firebase-tools
+npx firebase emulators:exec --only firestore --project demo-1bach "node tests/reglas/reglas.mjs"
+```
+
+El repositorio no publica las reglas: después de cambiarlas hay que pegarlas en Firebase → Firestore Database → Reglas → Publicar.

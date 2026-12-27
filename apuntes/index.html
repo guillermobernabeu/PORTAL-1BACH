@@ -21,7 +21,7 @@ figcaption{color:#c9cede;font-size:13px;text-align:center}
 <span class="marca" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <main id="pags"><div class="msg">Cargando…</div></main>
 <script type="module">
-import { db, fs, alCambiarSesion, exigirCuenta } from "../shared/fb.js?v=1798402863";
+import { db, fs, alCambiarSesion, exigirCuenta, acceso } from "../shared/fb.js?v=1798403596";
 exigirCuenta();
 const $ = s => document.querySelector(s), H = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b64d = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -46,7 +46,9 @@ alCambiarSesion(async user => {
     const imgs = [...document.querySelectorAll("img[data-i]")];
     // se cargan de 3 en 3 para que no se atasque el móvil
     for (let i = 0; i < P.length; i += 3) await Promise.all(P.slice(i, i + 3).map((p, j) => pagina(p).then(u => { imgs[i + j].src = u; }).catch(() => { imgs[i + j].alt = "No se ha podido cargar esta página"; })));
-  } catch (e) { $("#pags").innerHTML = `<div class="msg">No se ha podido abrir (${H(e.code || e.message)}).</div>`; }
+  } catch (e) { if (e.code === "permission-denied" && !acceso.puede("premium")) { $("#pags").innerHTML = ""; acceso.bloqueoPremium(""); return; }
+    if (e.code === "permission-denied") { location.replace("../"); return; }
+    $("#pags").innerHTML = `<div class="msg">No se ha podido abrir (${H(e.code || e.message)}).</div>`; }
 });
 $("#zoom").onclick = () => { const z = $("#pags").classList.toggle("zoom"); $("#zoom").textContent = z ? "Ajustar" : "Ampliar"; };
 $("#volver").onclick = e => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} };

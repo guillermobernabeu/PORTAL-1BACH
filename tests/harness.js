@@ -1,5 +1,5 @@
 // Arnés de pruebas del portal 1 BACH: servidor estático + navegador (Playwright) + Firebase simulado.
-const http = require("http"), fs = require("fs"), path = require("path");
+const crypto = require("crypto"), http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const mods = require("./mock-firebase");
 const RAIZ = path.resolve(__dirname, "..");
@@ -11,7 +11,10 @@ function servidor() {
       let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
       const f = path.join(RAIZ, p);
       if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end("no"); return; }
-      r.writeHead(200, { "Content-Type": MIME[path.extname(f).slice(1)] || "application/octet-stream", "Cache-Control": "no-store" }); fs.createReadStream(f).pipe(r);
+      r.writeHead(200, { "Content-Type": MIME[path.extname(f).slice(1)] || "application/octet-stream", "Cache-Control": "no-store" });
+      // en las pruebas el administrador es una cuenta inventada: se cambia la huella de su correo
+      if (f.endsWith("shared" + path.sep + "fb.js")) { r.end(fs.readFileSync(f, "utf8").replace(/ADMIN_HS = \["[0-9a-f]{64}"/, `ADMIN_HS = ["${crypto.createHash("sha256").update("admin@prueba.es").digest("hex")}"`)); return; }
+      fs.createReadStream(f).pipe(r);
     });
     s.listen(0, "127.0.0.1", () => res({ s, url: `http://127.0.0.1:${s.address().port}` }));
   });
@@ -60,7 +63,15 @@ class Arnes {
   // Abre una ruta del portal y pasa la pantalla de bienvenida.
   async abrir(p, ruta = "", ms = 1500) {
     await p.goto(this.url + "/" + ruta); await p.waitForTimeout(700);
-    await p.evaluate(() => document.getElementById("entrar")?.click()); await p.waitForTimeout(ms);
+    await p.evaluate(() => document.getElementById("entrar")?.click());
+    // al entrar de nuevas el portal empieza en el inicio: a las asignaturas se va después
+    if (ruta.startsWith("#")) await p.evaluate(r => { if (location.hash !== r) location.hash = r; }, ruta);
+    await p.waitForTimeout(ms);
+  }
+  // Mantiene pulsado un elemento (como con el dedo) hasta que salen los botones del administrador
+  async mantener(p, sel, ms = 900) {
+    await p.locator(sel).first().scrollIntoViewIfNeeded(); const b = await p.locator(sel).first().boundingBox();
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); await p.waitForTimeout(150);
   }
   datos(p) { return p.evaluate(() => JSON.parse(localStorage.st || "{}")); }
   texto(p, sel) { return p.evaluate(s => document.querySelector(s)?.innerText.replace(/\s+/g, " ").trim() ?? null, sel); }
@@ -71,7 +82,7 @@ class Arnes {
 const HOY = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
 const enDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const U = {
-  admin: { uid: "u1", displayName: "Guillermo Bernabéu", email: "guillee.bs15@gmail.com", photoURL: "" },
+  admin: { uid: "u1", displayName: "Guillermo Bernabéu", email: "admin@prueba.es", photoURL: "" },
   gon: { uid: "u2", displayName: "Gonzalo Carrera", email: "gon@x", photoURL: "" },
   ser: { uid: "u3", displayName: "Sergio Arjona", email: "ser@x", photoURL: "" },
 };

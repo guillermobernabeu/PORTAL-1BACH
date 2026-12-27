@@ -18,7 +18,7 @@ function render(){actualizarSplash();const r=route(),v=$("#view");
   {const f=document.getElementById("chatform");if(S.uid&&S.loaded&&f&&f.dataset.ruta===r&&!bloqueado(r==="chat"?"chat":"privados")){pintarChat();pintarTabsChat();return}}
   if(S.error){v.innerHTML=`<div class="sheet"><b>No se ha podido cargar el curso.</b><span class="muted">${esc(S.error)} Abre la página de nuevo en un rato.</span></div>`;return}
   if(!S.loaded){v.innerHTML=`<div class="sheet"><span class="muted">Cargando temas y exámenes…</span></div>`;return}
-  v.innerHTML=r==="resumen"?renderResumen():!S.uid&&r!=="resumen"?renderEntra(r):r==="apuntes"||r==="subir-apunte"||r.startsWith("apunte-")?(window.AP?AP.html(r):(cargarApuntes(),'<div class="sheet"><span class="muted">Cargando apuntes…</span></div>')):r.startsWith("prep-")?(window.PR?PR.html(r):(cargarPrep(),'<div class="sheet"><span class="muted">Preparando el examen…</span></div>')):r.startsWith("mipanel")?(!S.esAdmin?'<div class="vista"><button class="back" data-go="resumen">← Inicio</button><div class="sheet"><b>Esto es solo para el administrador.</b></div></div>':window.MP?MP.html(r):(cargarMiPanel(),'<div class="sheet"><span class="muted">Abriendo tu panel…</span></div>')):r==="companeros"?renderCompaneros():r==="amigos"?renderAmigos():r==="perfil"?renderPerfil():r==="chat"?renderChat():r==="privados"?renderPrivados():r.startsWith("privado-")?renderPrivado(r.slice(8)):r.startsWith("practica-")?renderPractica(r.slice(9)):renderAsig(r);filtrarVocab();if(r==="resumen")montarCal();admDecorar();admTabs(r);if(window.PR&&r.startsWith("prep-"))PR.montar();if(window.AP&&(r==="subir-apunte"||r.startsWith("apunte-")))AP.montar(r);if((r==="chat"||r.startsWith("privado-"))&&S.uid){pintarChat(true);pintarAdj()}
+  v.innerHTML=r==="resumen"?renderResumen():!S.uid&&r!=="resumen"?renderEntra(r):r==="apuntes"||r==="subir-apunte"||r.startsWith("apunte-")?(window.AP?AP.html(r):(cargarApuntes(),'<div class="sheet"><span class="muted">Cargando apuntes…</span></div>')):r.startsWith("prep-")?(window.PR?PR.html(r):(cargarPrep(),'<div class="sheet"><span class="muted">Preparando el examen…</span></div>')):r.startsWith("mipanel")?(!S.esAdmin?'<div class="vista"><button class="back" data-go="resumen">← Inicio</button><div class="sheet"><b>Esto es solo para el administrador.</b></div></div>':window.MP?MP.html(r):(cargarMiPanel(),'<div class="sheet"><span class="muted">Abriendo tu panel…</span></div>')):r==="solicitudes"?renderSolicitudes():r==="companeros"?renderCompaneros():r==="amigos"?renderAmigos():r==="perfil"?renderPerfil():r==="chat"?renderChat():r==="privados"?renderPrivados():r.startsWith("privado-")?renderPrivado(r.slice(8)):r.startsWith("practica-")?renderPractica(r.slice(9)):renderAsig(r);filtrarVocab();if(r==="resumen")montarCal();admDecorar();admTabs(r);if(window.PR&&r.startsWith("prep-"))PR.montar();if(window.AP&&(r==="subir-apunte"||r.startsWith("apunte-")))AP.montar(r);if((r==="chat"||r.startsWith("privado-"))&&S.uid){pintarChat(true);pintarAdj()}
   if(enfocar&&r!=="resumen"){const el=document.querySelector(`[data-det="${CSS.escape(enfocar)}"],[data-exam="${CSS.escape(enfocar)}"]`);enfocar=null;
     if(el){el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});el.classList.add("flash")}}}
 
@@ -148,6 +148,12 @@ $("#splash").hidden=false;document.body.classList.add("con-splash");actualizarSp
 $("#entrar").addEventListener("click",entrar);
 addEventListener("keydown",ev=>{const el=$("#splash");if(el&&!el.hidden&&!el.classList.contains("out")&&(ev.code==="Space"||ev.key===" "||ev.key==="Enter")){ev.preventDefault();entrar()}});
 let db=null;
+empezarEnInicio();
 render();
+// La app se quedó abierta en segundo plano: si vuelves al cabo de un rato, también empieza en el inicio
+// (salvo que estés a medias de algo: una práctica, un examen o un texto sin enviar).
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!haceRato())return;const r=route();
+  if(r==="resumen"||/^(practica|prep)-/.test(r)||!$("#adm").hidden||window.ADJ.length||[...document.querySelectorAll("#view textarea")].some(t=>t.value.trim()))return;
+  $("#lb").hidden=true;cerrarExamen(true);cerrarFicha(true);cerrarPerfil(true);location.hash="";window.scrollTo({top:0})});
 
 

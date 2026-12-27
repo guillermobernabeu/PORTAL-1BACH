@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado } from "../shared/fb.js?v=1798402863";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798403596";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -24,7 +24,13 @@ window.push1b = { pedir: pedirPush, quitar: quitarPush, estado: pushEstado, envi
 document.addEventListener("push1b", () => { if (route() === "perfil") render(); });
 window.reportar = (a, motivo, msg) => fs.addDoc(fs.collection(fdb, "reportes"), { de: S.uid, a, motivo, msg, t: Date.now() });
 window.descartarReporte = (id) => fs.deleteDoc(fs.doc(fdb, "reportes", id));
-window.expulsar = async (uid, motivo) => { await fs.setDoc(fs.doc(fdb, "baneos", uid), { motivo, t: Date.now() }); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: true }, { merge: true }); };
+// Expulsar: sale al momento y puede volver a pedir acceso, que pasa otra vez por el administrador.
+// Si aún no están puestas las reglas nuevas en Firebase, se usa la expulsión de siempre (baneos).
+window.expulsar = async (uid, motivo) => {
+  const d = accDe(uid);
+  try { await acceso.guardar(uid, { estado: "expulsado", nombre: d.nombre, foto: d.foto || "", motivo, expulsado: Date.now(), chat: false, ranking: false, premium: false }); return; }
+  catch (e) { if (e.code !== "permission-denied") throw e; }
+  await fs.setDoc(fs.doc(fdb, "baneos", uid), { motivo, t: Date.now() }); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: true }, { merge: true }); };
 window.readmitir = async (uid) => { await fs.deleteDoc(fs.doc(fdb, "baneos", uid)); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: false }, { merge: true }); };
 let quitarRep = null, quitarBloq = null;
 function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (quitarBloq) { quitarBloq(); quitarBloq = null; } if (!S.esAdmin) { S.reportes = []; S.bloqueos = {}; return; }
@@ -40,14 +46,17 @@ function aplicar() {
   const [exs, exB] = mezclar(datos.examenes, cambios.examenes || {}), [recs, recB] = mezclar(datos.recursos, cambios.recursos || {});
   S.borradosEx = exB; S.borradosRec = recB;
   const [tms, tmB] = mezclar(datos.temas, cambios.temas || {}); S.borradosTem = tmB;
-  S.temas = tms.map(t => ({ ...t, ...(pt[t.id] || {}) }));
-  S.examenes = exs.map(e => { const x = pp[e.id] ? { ...e, practica: pp[e.id] } : { ...e }; if (caducado(x)) x.hecho = true; return x; });
+  // las asignaturas que no tiene esta persona no aparecen en ningún sitio
+  const suya = x => puedeAsig(x.asig);
+  S.temas = tms.filter(suya).map(t => ({ ...t, ...(pt[t.id] || {}) }));
+  S.examenes = exs.filter(suya).map(e => { const x = pp[e.id] ? { ...e, practica: pp[e.id] } : { ...e }; if (caducado(x)) x.hecho = true; return x; });
   firmaCad = S.examenes.filter(e => e.hecho).map(e => e.id).join();
-  S.recursos = recs.filter(r => !oc[r.id]);
-  S.ocultos = recs.filter(r => oc[r.id]);
+  S.recursos = recs.filter(r => suya(r) && !oc[r.id]);
+  S.ocultos = recs.filter(r => suya(r) && oc[r.id]);
   S.vocab = datos.vocab || []; S.practica = datos.practica || []; S.fallos = [];
   S.loaded = true; S.error = null; render();
 }
+document.addEventListener("acceso1b", aplicar);
 setInterval(() => { if (!datos) return; const f = (S.examenes || []).filter(e => e.hecho || caducado(e)).map(e => e.id).join(); if (f !== firmaCad) aplicar(); }, 60000);
 // Mismo "db" que usaba el panel, pero cada uno guarda SU progreso en progreso/{uid}
 function adaptador(uid) {
@@ -75,8 +84,6 @@ document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m =
 function primerNombre() { const u = (S.amigos || {})[S.uid] || {}; return String(u.nombre || S.nombreCompleto || "").trim().split(/\s+/)[0] || ""; }
 window.entrarGoogle = () => gEntrar().catch(e => toast("No se pudo entrar (" + (e.code || "error") + ")."));
 window.salirPortal = async () => { try { sessionStorage.removeItem("dentro"); } catch (e) {} await gSalir(); location.hash = ""; location.reload(); };
-const ADMIN = "567368fac0b19f0df9590340c50247491ee14e5df1325c518877acbdeabcb98a";
-async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 const RUTAS_VIVAS = ["amigos", "resumen", "perfil", "companeros", "apuntes"];
 alCambiarSesion(async user => {
   quitar.forEach(f => f()); quitar = [];
@@ -93,24 +100,23 @@ alCambiarSesion(async user => {
   quitar.push(fs.onSnapshot(fs.doc(fdb, "progreso", user.uid), snap => { prog = snap.data() || {}; aplicar(); }, () => aplicar()));
   quitar.push(alCambiarClase(us => {
     S.amigos = us; S.conectados = Object.values(us).filter(conectado).length;
-    S.nombre = primerNombre(); actualizarSplash();
-    if (RUTAS_VIVAS.includes(route())) render(); else if (route() === "chat") pintarChat();
+    S.nombre = primerNombre(); actualizarSplash(); contarChat();
+    if (RUTAS_VIVAS.includes(route())) render(); else if (route() === "chat") pintarChat(); else if (route().startsWith("privado")) pintarTabsChat();
   }));
   quitar.push(fs.onSnapshot(fs.collection(fdb, "progreso"), snap => {
     const r = {}; snap.docs.forEach(d => r[d.id] = d.data()); S.rank = r; if (RUTAS_VIVAS.includes(route())) render();
   }, () => {}));
-  quitar.push(suscribirPrivados(user.uid));
+  if (acceso.puede("chat")) quitar.push(suscribirPrivados(user.uid));
   cargarApuntes();
   S.bloq = {};
   quitar.push(fs.onSnapshot(fs.doc(fdb, "bloqueos", user.uid), snap => { const antes = JSON.stringify(S.bloq || {}); S.bloq = snap.exists() ? snap.data() : {};
-    if (antes !== JSON.stringify(S.bloq)) { const r = route(); if (r === "chat" || r === "privados" || r.startsWith("privado-")) render(); } }, () => { S.bloq = {}; }));
+    if (antes !== JSON.stringify(S.bloq)) { contarChat(); const r = route(); if (r === "resumen" || r === "chat" || r === "privados" || r.startsWith("privado-")) render(); } }, () => { S.bloq = {}; }));
   quitar.push(() => { if (quitarConv) { quitarConv(); quitarConv = null; } convAbierta = null; });
   setTimeout(abrirConv, 0);
-  quitar.push(fs.onSnapshot(fs.query(fs.collection(fdb, "chat"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
+  if (acceso.puede("chat")) quitar.push(fs.onSnapshot(fs.query(fs.collection(fdb, "chat"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
     S.chatError = null; S.chat = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    let visto = 0; try { visto = +localStorage.getItem("chatVisto") || 0; } catch (e) {}
     if (route() === "chat") pintarChat();
-    else { S.sinLeer = S.chat.filter(m => (m.t || 0) > visto && m.uid !== S.uid).length; S.mencNuevas = S.chat.filter(m => (m.t || 0) > visto && m.uid !== S.uid && (m.menc || []).includes(S.uid)).length; if (route() === "resumen") render(); else if (route().startsWith("privado")) pintarTabsChat(); }
+    else { contarChat(); if (route() === "resumen") render(); else if (route().startsWith("privado")) pintarTabsChat(); }
   }, (err) => { S.chatError0 = 1; S.chatError = err && err.code === "permission-denied" ? "El chat todavía no tiene permiso en Firebase: hay que pegar las reglas nuevas (Firestore → Reglas)." : "No se puede cargar el chat ahora mismo."; if (route() === "chat") pintarChat(); }));
 });
 // ---------- chats privados: privados/{uidA_uidB} con mensajes dentro ----------
@@ -118,8 +124,8 @@ let quitarConv = null, convAbierta = null;
 function suscribirPrivados(uid) {
   return fs.onSnapshot(fs.query(fs.collection(fdb, "privados"), fs.where("miembros", "array-contains", uid)), snap => {
     S.privs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    S.sinLeerPriv = S.privs.filter(noLeido).length;
-    const r = route();
+    contarChat();
+    const r = route(); if (r.startsWith("privado-")) window.marcarLeido();
     if (r === "privados" || r === "resumen") render(); else if (r === "chat" || r.startsWith("privado-")) pintarTabsChat();
   }, () => { S.privs = []; S.sinLeerPriv = 0; });
 }
@@ -129,19 +135,19 @@ function abrirConv() {
   if (c === convAbierta) return;
   if (quitarConv) { quitarConv(); quitarConv = null; }
   convAbierta = c; S.privMsgs = []; S.privError = null;
-  if (!c) return;
+  if (!c || !acceso.puede("chat")) return;
   quitarConv = fs.onSnapshot(fs.query(fs.collection(fdb, "privados", c, "mensajes"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
     S.privError = null; S.privMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (route() === "privado-" + o) pintarChat();
   }, err => { S.privError = err && err.code === "permission-denied" ? "Los chats privados todavía no tienen permiso en Firebase: hay que añadir la regla nueva de «privados»." : "No se puede cargar este chat ahora mismo."; pintarChat(); });
 }
 addEventListener("hashchange", abrirConv);
 // chat general: guarda hasta qué mensaje has leído (para «quién lo ha leído»)
-let chatLeidoYo = 0, tChatLeido = null;
+let chatLeidoYo = 0;
 window.marcarChatLeido = (t) => { if (!S.uid || !t || t <= chatLeidoYo || document.hidden) return; const yo = (S.amigos || {})[S.uid] || {}; if ((yo.chatLeido || 0) >= t) { chatLeidoYo = t; return; }
-  chatLeidoYo = t; clearTimeout(tChatLeido); tChatLeido = setTimeout(() => fs.updateDoc(fs.doc(fdb, "usuarios", S.uid), { chatLeido: t }).catch(() => { chatLeidoYo = 0; }), 1500); };
-let tLeido = null;
-window.marcarLeido = () => { if (!convAbierta || !S.uid) return; const c = (S.privs || []).find(x => x.id === convAbierta); if (c && !noLeido(c)) return;
-  clearTimeout(tLeido); tLeido = setTimeout(() => fs.setDoc(fs.doc(fdb, "privados", convAbierta), { miembros: convAbierta.split("_"), leido: { [S.uid]: Date.now() } }, { merge: true }).catch(() => {}), 400); };
+  chatLeidoYo = t; fs.updateDoc(fs.doc(fdb, "usuarios", S.uid), { chatLeido: t }).catch(() => { chatLeidoYo = 0; }); };
+// privados: se marca al momento y nunca con una hora anterior a la del último mensaje (el reloj del otro puede ir adelantado)
+window.marcarLeido = () => { if (!convAbierta || !S.uid || document.hidden || S.privError) return; const c = (S.privs || []).find(x => x.id === convAbierta); if (!c || !noLeido(c)) return;
+  fs.setDoc(fs.doc(fdb, "privados", c.id), { miembros: c.id.split("_"), leido: { [S.uid]: Math.max(Date.now(), c.ultimo.t) } }, { merge: true }).catch(() => {}); };
 setInterval(() => { if (route() === "amigos") render(); }, 60000);
 // ---------- chat ----------
 window.enviarMsg = async (tag, texto, form) => {

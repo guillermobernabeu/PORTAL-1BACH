@@ -1,6 +1,9 @@
 const assert = require("assert");
 const { U, base, app, HOY } = require("./harness");
 
+// nombres del ranking en el panel lateral de las apps
+const lateral = async (A, p) => { await p.goto(A.url + "/idioms/"); await p.waitForTimeout(2500); return p.evaluate(() => [...document.querySelectorAll("#latRkL .nm")].map(x => x.textContent)); };
+
 module.exports = {
   "ranking de hoy: orden por puntos del día, medallas y tú marcado": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() });
@@ -36,6 +39,32 @@ module.exports = {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: d });
     await A.abrir(p, "#amigos");
     assert.ok(!/Sergio/.test(await A.texto(p, ".ranking")));
+  },
+  "solo salen quienes han hecho puntos, en cada periodo; si nadie los ha hecho, vacío": async (A, ctx) => {
+    const d = base(); d.progreso = { u1: {}, u2: { apps: { vocab: app(40, 100, "2026-11-20") } }, u3: { apps: { vocab: app(30, 100) } } };
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: d });
+    await A.abrir(p, "#amigos");
+    const filas = () => p.evaluate(() => [...document.querySelectorAll(".rk")].map(r => r.dataset.perfil).join());
+    const modo = async m => { await p.click(`[data-rkmodo="${m}"]`); await p.waitForTimeout(200); };
+    assert.equal(await filas(), "u3", "hoy: solo Sergio");
+    await modo("semana"); assert.equal(await filas(), "u3");
+    await modo("dominio"); assert.equal(await filas(), "u2,u3", "dominio: quien tiene algo dominado");
+    assert.ok(/3 en la clase/.test(await A.texto(p, "#view")), "la clase sigue contando a todos");
+    await modo("hoy");
+    await A.abrir(p, "#perfil"); assert.ok(/—/.test(await A.texto(p, ".pf-big")), "sin puntos no tengo puesto");
+    assert.deepEqual(await lateral(A, p), ["Sergio Arjona"], "panel lateral de las apps");
+    d.progreso = {}; const q = await A.pagina(ctx, { usuario: U.admin, datos: d });
+    await A.abrir(q, "#amigos");
+    assert.ok(!(await A.hay(q, ".rk")) && /no ha hecho puntos nadie/.test(await A.texto(q, ".ranking")));
+    assert.deepEqual(await lateral(A, q), []);
+  },
+  "quien no tiene permiso de ranking (sinRanking) no sale en ningún sitio": async (A, ctx) => {
+    const d = base(); d.usuarios.u1.sinRanking = true;
+    const p = await A.pagina(ctx, { usuario: U.gon, datos: d });
+    await A.abrir(p, "#amigos", 2500);
+    assert.ok(!/Guillermo/.test(await A.texto(p, "#view")));
+    await A.abrir(p, "#"); assert.ok(/Gonzalo|Tú/.test(await A.texto(p, ".lider")), "tampoco va en cabeza");
+    assert.deepEqual(await lateral(A, p), ["Tú", "Sergio Arjona"]);
   },
   "perfil de un compañero: puntos de hoy y de la semana, enviar privado": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.gon, datos: base() });
