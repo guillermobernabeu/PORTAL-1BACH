@@ -41,4 +41,24 @@ module.exports = {
     await p.click("#res button"); await p.waitForTimeout(300); assert.ok(await A.hay(p, ".pg.hit"));
     for (const x of ["organica", "disoluciones", "isomeria"]) { await p.goto(A.url + "/quimica/" + x + ".html"); await p.waitForTimeout(700); assert.ok(!/claude/i.test(await A.texto(p, "body")), x); }
   },
+  "apuntes de química: lo buscado sale en amarillo en la lista y en las páginas, y las flechas llevan al inicio y al final": async (A, ctx) => {
+    const p = await abrir(A, ctx, "/quimica/#manual");
+    await p.fill("#q", "ácido sulfúrico"); const r = await p.evaluate(() => [...document.querySelectorAll("#res button")].map(b => [...b.querySelectorAll("mark")].map(m => m.textContent.toLowerCase())));
+    assert.ok(r.length > 3 && r.every(m => m.length && m.every(x => ["ácido", "acido", "sulfúrico", "sulfurico", "ácido sulfúrico", "acido sulfurico"].includes(x))), JSON.stringify(r.slice(0, 5)));
+    const enMarca = () => p.evaluate(() => [...document.querySelectorAll(".pg i")].length); assert.ok(await enMarca() >= 4);
+    assert.ok(r[0].some(x => x === "ácido sulfúrico"), "primero, la frase seguida: " + r[0]);
+    await p.fill("#q", "estibina"); assert.equal(await enMarca(), 1);
+    await p.click("#res button[data-ir^=manual]"); await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => { const b = document.querySelector(".pg i").getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), "la palabra queda a la vista");
+    for (const d of ["inorganica", "tema1", "tema2", "tema3"]) { await p.goto(A.url + "/quimica/#" + d); await p.fill("#q", "de"); assert.ok(await enMarca() > 20, d); }
+    await p.fill("#q", ""); assert.equal(await enMarca(), 0);
+    await p.click("#alFinal"); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2));
+    await p.click("#alInicio"); await p.waitForTimeout(200); assert.equal(await p.evaluate(() => scrollY), 0);
+  },
+  "manual de formulación: están los apartados pedidos y no los quitados": async (A, ctx) => {
+    const p = await abrir(A, ctx, "/quimica/#manual");
+    const t = await p.evaluate(() => P.filter(x => x.d === "manual").map(x => x.x).join(" "));
+    for (const x of ["Hidruros volátiles", "Haluros de hidrógeno", "Óxidos ácidos (anhídridos)", "5 Ácidos oxoácidos", "HMnO4 permangánico", "Zigzag"]) assert.ok(t.includes(x), x);
+    for (const x of ["Aniones que más salen", "Errores que no hay que repetir", "Anhídridos (óxidos ácidos)"]) assert.ok(!t.includes(x), x);
+  },
 };
