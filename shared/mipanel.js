@@ -130,6 +130,8 @@ function formPub(tipo, x) {
    ${tipo === "recursos" && /claude\.ai/.test(x.url || "") ? `<p class="note">⚠️ Es un enlace de Claude: para que tus compañeros puedan abrirlo, compártelo también desde Claude.</p>` : ""}
    <div class="adm-b"><button type="submit" class="btn-p" style="--cf:var(--accent)">Publicar</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`;
 }
+// al volver a publicar un documento se conserva si era premium
+const esPremium = id => [...(S.recursos || []), ...(S.borradosRec || [])].some(r => r.id === id && r.premium);
 async function publicar(tipo, id, titulo, desc) {
   const x = MP.D[tipo].find(y => y.id === id); if (!x) return;
   const t = Date.now(), base = { titulo, asig: x.asig, nuevo: true, borrado: false, pub: t };
@@ -139,12 +141,12 @@ async function publicar(tipo, id, titulo, desc) {
     // los apuntes del tema se comparten como un material más de ese tema
     const P = paginasDe(x);
     if (P.length) { const rid = "ap-" + id;
-      await fs.setDoc(fs.doc(db, "compartidos", rid), { titulo: "Apuntes: " + titulo, asig: x.asig, cat: "Apuntes", paginas: P.map(p => MP.D.pag[p]), t });
+      await fs.setDoc(fs.doc(db, "compartidos", rid), { titulo: "Apuntes: " + titulo, asig: x.asig, cat: "Apuntes", paginas: P.map(p => MP.D.pag[p]), premium: esPremium(rid), t });
       await window.guardarCambio("recursos", rid, { titulo: "Apuntes: " + titulo, asig: x.asig, nuevo: true, borrado: false, pub: t, tri: x.tri || 1, tema: id, tipo: "doc", cat: "Apuntes", nota: P.length + " páginas", url: "apuntes/#" + rid }); } }
   else {
     const P = paginasDe(x);
     campos = { ...base, tri: x.tri ?? 1, tema: pubDe("temas", x.tema) ? x.tema : "", tipo: P.length ? "doc" : x.tipo, cat: x.cat || "", nota: desc, claude: !!x.claude, destacado: !!x.destacado, url: P.length ? "apuntes/#" + id : (x.url || "") };
-    if (P.length) await fs.setDoc(fs.doc(db, "compartidos", id), { titulo, asig: x.asig, cat: x.cat || "", paginas: P.map(p => MP.D.pag[p]), t });
+    if (P.length) await fs.setDoc(fs.doc(db, "compartidos", id), { titulo, asig: x.asig, cat: x.cat || "", paginas: P.map(p => MP.D.pag[p]), premium: esPremium(id), t });
   }
   await window.guardarCambio(tipo, id, campos);
 }

@@ -2,6 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as fs from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { crearAcceso } from "./acceso.js?v=1798132311";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDD6se-GS7Auxxuunj9FDo1JpP929mvWyc",
@@ -17,6 +18,8 @@ export const auth = getAuth(app);
 export const db = fs.getFirestore(app);
 export { fs };
 getRedirectResult(auth).catch(() => {});
+// quién puede entrar y qué puede usar (solicitudes, chat, ranking, premium). Va antes que todo lo que escucha la sesión.
+export const acceso = crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorreoAdmin: (u) => esCorreoAdmin(u), avisarSolicitud: () => enviarPush({ tipo: "solicitud" }), avisar: (...a) => avisar(...a) });
 
 export async function entrar() {
   const p = new GoogleAuthProvider();
@@ -34,6 +37,7 @@ export function alCambiarSesion(cb) {
   onAuthStateChanged(auth, async (user) => {
     clearInterval(latido);
     if (user) {
+      await acceso.esperar(user); if ((auth.currentUser || {}).uid !== user.uid) return;
       const yo = fs.doc(db, "usuarios", user.uid);
       const datos = { nombreGoogle: user.displayName || "Sin nombre", fotoGoogle: user.photoURL || "", visto: Date.now() };
       try {
@@ -79,8 +83,9 @@ export function exigirCuenta() {
   const raiz = new URL("../", import.meta.url);
   const ir = () => location.replace(raiz.href + "?volver=" + encodeURIComponent(location.pathname + location.search + location.hash));
   // si la sesión tarda en responder (móvil o red lenta), se enseña la página en vez de dejarla en blanco o mandarte a la portada
-  const t = setTimeout(() => { html.style.visibility = ""; }, 4000);
-  onAuthStateChanged(auth, (u) => { clearTimeout(t); if (u) html.style.visibility = ""; else ir(); });
+  // (solo si en este navegador ya había entrado alguien aceptado; si no, se sigue esperando)
+  const t = setTimeout(() => { try { if (Object.keys(localStorage).some(k => k.startsWith("acceso1b_"))) html.style.visibility = ""; } catch (e) {} }, 4000);
+  onAuthStateChanged(auth, (u) => { clearTimeout(t); if (u) acceso.esperar(u).then(() => { html.style.visibility = ""; }); else ir(); });
 }
 // Se actualiza sola: cuando se publica una versión nueva (version.json cambia), la página se recarga
 // (si estás escribiendo algo, espera a que termines).
@@ -163,11 +168,12 @@ const TOP = 5;
 export const WORKER = "https://apuntes-1bach1.maison-ichie.workers.dev";
 const nombreUs = (d) => (d && (d.nombre || d.nombreGoogle)) || "Alguien";
 let quitarRank = null, quitarUsRank = null, quitarAvisosR = null;
-onAuthStateChanged(auth, (u) => {
+onAuthStateChanged(auth, async (u) => {
   if (quitarRank) { quitarRank(); quitarRank = null; }
   if (quitarUsRank) { quitarUsRank(); quitarUsRank = null; }
   if (quitarAvisosR) { quitarAvisosR(); quitarAvisosR = null; }
   if (!u) return;
+  await acceso.esperar(u); if ((auth.currentUser || {}).uid !== u.uid) return;
   let usuarios = {}, pts = {}, yoAntes = null, dia = hoyISO();
   const activos = () => Object.keys(usuarios).filter(id => !usuarios[id].baneado);
   const posicion = (id, tabla) => activos().filter(x => x !== id && (tabla[x] || 0) > (tabla[id] || 0)).length + 1;
@@ -298,9 +304,10 @@ async function avisoMensaje(uid, texto, ir, priv, mencion) {
   avisar(`${foto ? `<img src="${escH(foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${escH(nom.charAt(0).toUpperCase())}</span>`}<span>${mencion ? "📣" : priv ? "🔒" : "💬"} <b>${escH(nom)}</b>${mencion ? " te ha mencionado en el chat" : priv ? " te ha escrito" : " en el chat"}: ${escH(String(texto || "📷 Foto").slice(0, 90))}</span>`, ir, mencion ? 10000 : 7000);
 }
 let quitarAvisos = [];
-onAuthStateChanged(auth, (u) => {
+onAuthStateChanged(auth, async (u) => {
   quitarAvisos.forEach(f => f()); quitarAvisos = [];
   if (!u) return;
+  await acceso.esperar(u); if ((auth.currentUser || {}).uid !== u.uid || !acceso.puede("chat")) return;
   const inicio = Date.now(); let ultChat = inicio; const ultPriv = {}; let bloq = {};
   quitarAvisos.push(fs.onSnapshot(fs.doc(db, "bloqueos", u.uid), s => { bloq = s.exists() ? s.data() : {}; }, () => {}));
   quitarAvisos.push(fs.onSnapshot(fs.query(fs.collection(db, "chat"), fs.orderBy("t"), fs.limitToLast(1)), snap => {
@@ -328,7 +335,7 @@ function sha256js(m) {
   }
   return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
 }
-const ADMIN_HS = ["567368fac0b19f0df9590340c50247491ee14e5df1325c518877acbdeabcb98a", "3f2d11649c13eec8cba8a9851c96d40eb6e2b2d2f139939ed667a5001d2c3bb7", "0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90"];
+const ADMIN_HS = ["0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90"];
 let soyAdmin = false;
 export const esAdmin = () => soyAdmin;
 // el administrador siempre puede editar: ya no hay interruptor jugador/administrador
@@ -338,11 +345,14 @@ function aplicarAdmin() {
   const b = document.querySelector(".adm-1b"); if (b) b.setAttribute("aria-pressed", String(on));
   document.dispatchEvent(new CustomEvent("admin1b", { detail: on }));
 }
-onAuthStateChanged(auth, async (u) => {
+async function esCorreoAdmin(u) {
   const correo = String((u && u.email) || "").trim().toLowerCase();
   let h = ""; try { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(correo)); h = [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join(""); } catch (e) { h = sha256js(correo); }
   if (!h) h = sha256js(correo);
-  soyAdmin = !!u && ADMIN_HS.includes(h);
+  return !!u && ADMIN_HS.includes(h);
+}
+onAuthStateChanged(auth, async (u) => {
+  soyAdmin = await esCorreoAdmin(u);
   // por si el correo no coincide: si Firebase te deja escribir en clase/ (regla admin()), eres administrador
   if (u && !soyAdmin) {
     let ok = false; try { ok = sessionStorage.getItem("admPing_" + u.uid) === "1"; } catch (e) {}

@@ -1,5 +1,5 @@
 // Arnés de pruebas del portal 1 BACH: servidor estático + navegador (Playwright) + Firebase simulado.
-const http = require("http"), fs = require("fs"), path = require("path");
+const crypto = require("crypto"), http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const mods = require("./mock-firebase");
 const RAIZ = path.resolve(__dirname, "..");
@@ -11,7 +11,10 @@ function servidor() {
       let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
       const f = path.join(RAIZ, p);
       if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end("no"); return; }
-      r.writeHead(200, { "Content-Type": MIME[path.extname(f).slice(1)] || "application/octet-stream", "Cache-Control": "no-store" }); fs.createReadStream(f).pipe(r);
+      r.writeHead(200, { "Content-Type": MIME[path.extname(f).slice(1)] || "application/octet-stream", "Cache-Control": "no-store" });
+      // en las pruebas el administrador es una cuenta inventada: se cambia la huella de su correo
+      if (f.endsWith("shared" + path.sep + "fb.js")) { r.end(fs.readFileSync(f, "utf8").replace(/ADMIN_HS = \["[0-9a-f]{64}"/, `ADMIN_HS = ["${crypto.createHash("sha256").update("admin@prueba.es").digest("hex")}"`)); return; }
+      fs.createReadStream(f).pipe(r);
     });
     s.listen(0, "127.0.0.1", () => res({ s, url: `http://127.0.0.1:${s.address().port}` }));
   });
@@ -71,7 +74,7 @@ class Arnes {
 const HOY = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
 const enDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const U = {
-  admin: { uid: "u1", displayName: "Guillermo Bernabéu", email: "guillee.bs15@gmail.com", photoURL: "" },
+  admin: { uid: "u1", displayName: "Guillermo Bernabéu", email: "admin@prueba.es", photoURL: "" },
   gon: { uid: "u2", displayName: "Gonzalo Carrera", email: "gon@x", photoURL: "" },
   ser: { uid: "u3", displayName: "Sergio Arjona", email: "ser@x", photoURL: "" },
 };

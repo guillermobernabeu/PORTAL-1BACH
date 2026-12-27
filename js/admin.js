@@ -2,7 +2,7 @@
 // (parte del antiguo script de index.html; los archivos js/ se cargan en orden y comparten las variables)
 // ---------- modo administrador: editar, borrar y añadir exámenes y materiales ----------
 const ADM_CAMPOS={temas:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["titulo","Título del tema","text"],["nota","Nota (qué entra, páginas…)","area"]],examenes:[["asig","Asignatura","asig"],["titulo","Título","text"],["fecha","Fecha","date"],["alcance","Qué entra","area"],["horas","Horas de estudio (aprox.)","num"],["hecho","Ya hecho","check"]],
-  recursos:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["tema","Tema","tema"],["titulo","Título","text"],["nota","Descripción corta","text"],["para","Para qué sirve (sale al tocar el icono)","area"],["icono","Icono: un emoji o hasta 4 letras (vacío = automático)","text"],["url","Enlace (https://… o carpeta del portal, p. ej. verbos/)","text"]]};
+  recursos:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["tema","Tema","tema"],["titulo","Título","text"],["nota","Descripción corta","text"],["para","Para qué sirve (sale al tocar el icono)","area"],["icono","Icono: un emoji o hasta 4 letras (vacío = automático)","text"],["url","Enlace (https://… o carpeta del portal, p. ej. verbos/)","text"],["premium","⭐ Documento premium: solo lo abre quien tenga el permiso","check"]]};
 function admDecorar(){document.querySelectorAll(".admx,.adm-bar").forEach(x=>x.remove());if(!S.admin)return;
   const pon=(sel,tipo,attr)=>document.querySelectorAll(sel).forEach(el=>{const id=el.getAttribute(attr);const b=document.createElement("span");b.className="admx";
     b.innerHTML=`${tipo!=="examenes"?`<button type="button" data-admmove="${tipo}:${esc(id)}:-1" title="Subir">↑</button><button type="button" data-admmove="${tipo}:${esc(id)}:1" title="Bajar">↓</button>`:""}<button type="button" data-admedit="${tipo}:${esc(id)}" title="Editar">✏️</button><button type="button" data-admdel="${tipo}:${esc(id)}" title="Borrar para todos">🗑</button>`;el.append(b)});
@@ -34,7 +34,9 @@ async function admGuardar(form){const tipo=form.dataset.tipo,id=form.dataset.id|
   if(!c.titulo){toast("Pon un título.");return}
   if(tipo==="recursos"&&c.url&&!/^https:\/\//.test(c.url)&&!INTERNO.test(c.url)){toast("El enlace tiene que empezar por https:// o ser una carpeta del portal (p. ej. verbos/).");return}
   if(!form.dataset.id)c.nuevo=true;c.borrado=false;
-  try{await window.guardarCambio(tipo,id,c);admCerrar();toast("Guardado. Ya lo ven todos.")}catch(e){toast("No se ha podido guardar ("+(e.code||"error")+").")}}
+  // un documento de «Mi panel» lleva el candado también en Firebase, que es lo que impide leerlo
+  const comp=tipo==="recursos"&&/^apuntes\/#([A-Za-z0-9_-]+)$/.exec(c.url||"");
+  try{if(comp)await acceso1b.marcarPremium(comp[1],c.premium);await window.guardarCambio(tipo,id,c);admCerrar();toast("Guardado. Ya lo ven todos.")}catch(e){toast("No se ha podido guardar ("+(e.code||"error")+").")}}
 document.addEventListener("click",ev=>{if(!ev.target.closest)return;
   const mv=ev.target.closest("[data-admmove]");if(mv){ev.preventDefault();ev.stopImmediatePropagation();admMover(...mv.dataset.admmove.split(":"));return}
   const ed=ev.target.closest("[data-admedit]"),dl=ev.target.closest("[data-admdel]"),nw=ev.target.closest("[data-admnew]"),pp=ev.target.closest("[data-admpapelera]"),rs=ev.target.closest("[data-admrest]");

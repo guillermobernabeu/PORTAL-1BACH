@@ -1,0 +1,152 @@
+rules_version = '2';
+// Reglas de seguridad de 1 BACH. Se pegan enteras en Firebase → Firestore Database → Reglas → Publicar.
+// Esto es lo que de verdad impide entrar, leer los chats o abrir documentos premium: la web solo enseña o esconde.
+// Pruebas: node tests/reglas/reglas.mjs (ver tests/README.md). Lo que no aparece aquí está cerrado para todos.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function yo() { return request.auth.uid; }
+    function ruta(col, id) { return /databases/$(db)/documents/$(col)/$(id); }
+
+    // El administrador es una sola cuenta de Google (aquí va la huella SHA-256 de su correo, no el correo).
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() == '0ae3100b6386404bc796d8a829ec4de9537464551200084507056c389ce17e90';
+    }
+
+    // ---------- quién está aceptado y qué puede usar ----------
+    function hayFicha() { return exists(ruta('accesos', yo())); }
+    function ficha() { return get(ruta('accesos', yo())).data; }
+    // Quien ya usaba el portal antes de las solicitudes no tiene ficha, pero sí usuarios/{uid}
+    // (nadie nuevo puede crearse ese documento sin estar aceptado): entra con chat y ranking, sin premium.
+    function deAntes() { return !hayFicha() && exists(ruta('usuarios', yo())); }
+    function dentro() {
+      return admin() || (request.auth != null && !exists(ruta('baneos', yo()))
+        && (hayFicha() ? ficha().get('estado', '') == 'aceptado' : deAntes()));
+    }
+    function sinBloqueo(que) { return !exists(ruta('bloqueos', yo())) || get(ruta('bloqueos', yo())).data.get(que, false) != true; }
+    function conChat(que) {
+      return admin() || (dentro() && (hayFicha() ? ficha().get('chat', false) == true : true) && sinBloqueo(que));
+    }
+    function conPremium() { return admin() || (dentro() && hayFicha() && ficha().get('premium', false) == true); }
+
+    function cambia() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // solo se quita o se pone uno mismo en una lista (votos, «útil»)
+    function soloYoEn(campo) {
+      let antes = resource.data.get(campo, []).toSet(); let ahora = request.resource.data.get(campo, []).toSet();
+      return cambia().hasOnly([campo]) && ahora.difference(antes).union(antes.difference(ahora)).hasOnly([yo()]);
+    }
+
+    // ---------- solicitudes y permisos ----------
+    match /accesos/{uid} {
+      allow get: if request.auth != null && yo() == uid || admin();
+      allow list, delete: if admin();
+      allow create: if admin() || (request.auth != null && yo() == uid && !exists(ruta('usuarios', uid))
+        && request.resource.data.keys().hasOnly(['estado', 'nombre', 'foto', 'correo', 't'])
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 80
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 600
+        && request.resource.data.t is number);
+      // cada uno solo puede apuntar que quiere el chat; los permisos los cambia el administrador
+      allow update: if admin() || (dentro() && yo() == uid && cambia().hasOnly(['pideChat']) && request.resource.data.pideChat is number);
+    }
+
+    // ---------- personas ----------
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && yo() == uid || dentro();
+      allow create: if admin() || (dentro() && yo() == uid && !request.resource.data.keys().hasAny(['baneado', 'sinRanking']));
+      allow update: if admin() || (dentro() && yo() == uid && !cambia().hasAny(['baneado', 'sinRanking']));
+      allow delete: if admin();
+    }
+    match /privado/{uid} {
+      allow read: if admin() || (request.auth != null && yo() == uid);
+      allow write: if admin() || (dentro() && yo() == uid && request.resource.data.email == request.auth.token.email);
+    }
+    match /progreso/{uid} {
+      allow read: if dentro();
+      // los puntos de los exámenes con IA (bonus) los pone el servidor
+      allow create: if dentro() && yo() == uid && !('bonus' in request.resource.data);
+      allow update: if admin() || (dentro() && yo() == uid && !cambia().hasAny(['bonus']));
+      allow delete: if admin();
+    }
+    match /avisos/{uid}/items/{id} {
+      allow read, delete: if request.auth != null && yo() == uid;
+      allow create: if dentro() && request.resource.data.de == yo() && request.resource.data.tipo == 'adelanto'
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 400;
+    }
+
+    // ---------- chats: sin el permiso no se lee ni se escribe nada ----------
+    match /chat/{id} {
+      allow read: if conChat('chat');
+      allow create: if conChat('chat') && request.resource.data.uid == yo() && request.resource.data.texto.size() <= 800 && request.resource.data.get('fotos', []).size() <= 3;
+      allow delete: if admin() || (conChat('chat') && resource.data.uid == yo());
+    }
+    match /privados/{conv} {
+      allow get: if conChat('privados') && yo() in conv.split('_');
+      allow list: if conChat('privados') && yo() in resource.data.miembros;
+      allow create, update: if conChat('privados') && yo() in conv.split('_') && request.resource.data.miembros == conv.split('_');
+      match /mensajes/{id} {
+        allow read: if conChat('privados') && yo() in conv.split('_');
+        allow create: if conChat('privados') && yo() in conv.split('_') && request.resource.data.uid == yo()
+          && request.resource.data.texto.size() <= 800 && request.resource.data.get('fotos', []).size() <= 3;
+        allow delete: if conChat('privados') && yo() in conv.split('_') && resource.data.uid == yo();
+      }
+    }
+
+    // ---------- moderación ----------
+    match /bloqueos/{uid} { allow read: if admin() || (request.auth != null && yo() == uid); allow write: if admin(); }
+    match /baneos/{uid} { allow read: if admin() || (request.auth != null && yo() == uid); allow write: if admin(); }
+    match /reportes/{id} {
+      allow read, delete: if admin();
+      allow create: if dentro() && request.resource.data.de == yo() && request.resource.data.motivo.size() <= 400;
+    }
+
+    // ---------- contenido ----------
+    // cambios del curso (títulos y fechas): se ven también en la portada sin cuenta, como hasta ahora
+    match /clase/{doc} { allow read: if true; allow write: if admin(); }
+    // documentos publicados desde «Mi panel»: aquí están las claves de sus páginas
+    match /compartidos/{id} {
+      allow get: if dentro() && (resource == null || resource.data.get('premium', false) != true || conPremium());
+      allow list, write: if admin();
+    }
+    match /adminpriv/{doc} { allow read, write: if admin(); }
+    match /vocabulary_palabras/{id} {
+      allow read: if dentro();
+      allow create: if admin() || (dentro() && request.resource.data.por == yo());
+      allow update: if admin() || (dentro() && resource.data.por == yo() && !cambia().hasAny(['por']));
+      allow delete: if admin() || (dentro() && resource.data.por == yo());
+    }
+
+    match /apuntes/{id} {
+      function apunte() { return get(ruta('apuntes', id)).data; }
+      allow read: if admin() || (dentro() && (resource.data.estado == 'aprobado' || resource.data.autor == yo()));
+      allow create: if dentro() && request.resource.data.autor == yo() && request.resource.data.estado == 'pendiente'
+        && request.resource.data.utiles == [] && request.resource.data.colaboradores == [] && !('aprobadoT' in request.resource.data);
+      allow update: if admin() || (dentro() && resource.data.estado == 'aprobado'
+        && (resource.data.autor == yo() ? cambia().hasOnly(['md', 'colaboradores']) : soloYoEn('utiles')));
+      allow delete: if admin() || (dentro() && resource.data.autor == yo() && resource.data.estado != 'aprobado');
+      match /fotos/{n} {
+        allow read: if admin() || (dentro() && (apunte().estado == 'aprobado' || apunte().autor == yo()));
+        allow create: if dentro() && apunte().autor == yo();
+        allow delete: if admin();
+      }
+      match /mejoras/{m} {
+        allow read: if dentro();
+        allow create: if dentro() && request.resource.data.autor == yo() && request.resource.data.estado == 'pendiente';
+        allow update: if admin() || (dentro() && apunte().autor == yo() && cambia().hasOnly(['estado']));
+        allow delete: if admin();
+      }
+    }
+
+    match /pistas/{id} {
+      allow read: if dentro();
+      allow create: if dentro() && request.resource.data.de == yo() && request.resource.data.votos == []
+        && request.resource.data.texto.size() <= 200 && (request.resource.data.admin == false || admin());
+      allow update: if admin() || (dentro() && soloYoEn('votos'));
+      allow delete: if admin() || (dentro() && resource.data.de == yo());
+    }
+    match /prediccion/{id} { allow read: if dentro(); allow write: if admin(); }
+    // los exámenes con IA los guarda y corrige el servidor
+    match /examenesIA/{uid}/items/{id} { allow read: if dentro() && yo() == uid; }
+  }
+}

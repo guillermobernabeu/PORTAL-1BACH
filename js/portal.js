@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado } from "../shared/fb.js?v=1798132311";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798132311";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -75,8 +75,6 @@ document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m =
 function primerNombre() { const u = (S.amigos || {})[S.uid] || {}; return String(u.nombre || S.nombreCompleto || "").trim().split(/\s+/)[0] || ""; }
 window.entrarGoogle = () => gEntrar().catch(e => toast("No se pudo entrar (" + (e.code || "error") + ")."));
 window.salirPortal = async () => { try { sessionStorage.removeItem("dentro"); } catch (e) {} await gSalir(); location.hash = ""; location.reload(); };
-const ADMIN = "567368fac0b19f0df9590340c50247491ee14e5df1325c518877acbdeabcb98a";
-async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 const RUTAS_VIVAS = ["amigos", "resumen", "perfil", "companeros", "apuntes"];
 alCambiarSesion(async user => {
   quitar.forEach(f => f()); quitar = [];
@@ -99,14 +97,14 @@ alCambiarSesion(async user => {
   quitar.push(fs.onSnapshot(fs.collection(fdb, "progreso"), snap => {
     const r = {}; snap.docs.forEach(d => r[d.id] = d.data()); S.rank = r; if (RUTAS_VIVAS.includes(route())) render();
   }, () => {}));
-  quitar.push(suscribirPrivados(user.uid));
+  if (acceso.puede("chat")) quitar.push(suscribirPrivados(user.uid));
   cargarApuntes();
   S.bloq = {};
   quitar.push(fs.onSnapshot(fs.doc(fdb, "bloqueos", user.uid), snap => { const antes = JSON.stringify(S.bloq || {}); S.bloq = snap.exists() ? snap.data() : {};
     if (antes !== JSON.stringify(S.bloq)) { const r = route(); if (r === "chat" || r === "privados" || r.startsWith("privado-")) render(); } }, () => { S.bloq = {}; }));
   quitar.push(() => { if (quitarConv) { quitarConv(); quitarConv = null; } convAbierta = null; });
   setTimeout(abrirConv, 0);
-  quitar.push(fs.onSnapshot(fs.query(fs.collection(fdb, "chat"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
+  if (acceso.puede("chat")) quitar.push(fs.onSnapshot(fs.query(fs.collection(fdb, "chat"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
     S.chatError = null; S.chat = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     let visto = 0; try { visto = +localStorage.getItem("chatVisto") || 0; } catch (e) {}
     if (route() === "chat") pintarChat();
@@ -129,7 +127,7 @@ function abrirConv() {
   if (c === convAbierta) return;
   if (quitarConv) { quitarConv(); quitarConv = null; }
   convAbierta = c; S.privMsgs = []; S.privError = null;
-  if (!c) return;
+  if (!c || !acceso.puede("chat")) return;
   quitarConv = fs.onSnapshot(fs.query(fs.collection(fdb, "privados", c, "mensajes"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
     S.privError = null; S.privMsgs = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (route() === "privado-" + o) pintarChat();
   }, err => { S.privError = err && err.code === "permission-denied" ? "Los chats privados todavía no tienen permiso en Firebase: hay que añadir la regla nueva de «privados»." : "No se puede cargar este chat ahora mismo."; pintarChat(); });
