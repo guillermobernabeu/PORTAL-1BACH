@@ -91,8 +91,8 @@ alCambiarSesion(async user => {
   quitar.push(fs.onSnapshot(fs.doc(fdb, "progreso", user.uid), snap => { prog = snap.data() || {}; aplicar(); }, () => aplicar()));
   quitar.push(alCambiarClase(us => {
     S.amigos = us; S.conectados = Object.values(us).filter(conectado).length;
-    S.nombre = primerNombre(); actualizarSplash();
-    if (RUTAS_VIVAS.includes(route())) render(); else if (route() === "chat") pintarChat();
+    S.nombre = primerNombre(); actualizarSplash(); contarChat();
+    if (RUTAS_VIVAS.includes(route())) render(); else if (route() === "chat") pintarChat(); else if (route().startsWith("privado")) pintarTabsChat();
   }));
   quitar.push(fs.onSnapshot(fs.collection(fdb, "progreso"), snap => {
     const r = {}; snap.docs.forEach(d => r[d.id] = d.data()); S.rank = r; if (RUTAS_VIVAS.includes(route())) render();
@@ -101,14 +101,13 @@ alCambiarSesion(async user => {
   cargarApuntes();
   S.bloq = {};
   quitar.push(fs.onSnapshot(fs.doc(fdb, "bloqueos", user.uid), snap => { const antes = JSON.stringify(S.bloq || {}); S.bloq = snap.exists() ? snap.data() : {};
-    if (antes !== JSON.stringify(S.bloq)) { const r = route(); if (r === "chat" || r === "privados" || r.startsWith("privado-")) render(); } }, () => { S.bloq = {}; }));
+    if (antes !== JSON.stringify(S.bloq)) { contarChat(); const r = route(); if (r === "resumen" || r === "chat" || r === "privados" || r.startsWith("privado-")) render(); } }, () => { S.bloq = {}; }));
   quitar.push(() => { if (quitarConv) { quitarConv(); quitarConv = null; } convAbierta = null; });
   setTimeout(abrirConv, 0);
   if (acceso.puede("chat")) quitar.push(fs.onSnapshot(fs.query(fs.collection(fdb, "chat"), fs.orderBy("t"), fs.limitToLast(80)), snap => {
     S.chatError = null; S.chat = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    let visto = 0; try { visto = +localStorage.getItem("chatVisto") || 0; } catch (e) {}
     if (route() === "chat") pintarChat();
-    else { S.sinLeer = S.chat.filter(m => (m.t || 0) > visto && m.uid !== S.uid).length; S.mencNuevas = S.chat.filter(m => (m.t || 0) > visto && m.uid !== S.uid && (m.menc || []).includes(S.uid)).length; if (route() === "resumen") render(); else if (route().startsWith("privado")) pintarTabsChat(); }
+    else { contarChat(); if (route() === "resumen") render(); else if (route().startsWith("privado")) pintarTabsChat(); }
   }, (err) => { S.chatError0 = 1; S.chatError = err && err.code === "permission-denied" ? "El chat todavía no tiene permiso en Firebase: hay que pegar las reglas nuevas (Firestore → Reglas)." : "No se puede cargar el chat ahora mismo."; if (route() === "chat") pintarChat(); }));
 });
 // ---------- chats privados: privados/{uidA_uidB} con mensajes dentro ----------
@@ -116,8 +115,8 @@ let quitarConv = null, convAbierta = null;
 function suscribirPrivados(uid) {
   return fs.onSnapshot(fs.query(fs.collection(fdb, "privados"), fs.where("miembros", "array-contains", uid)), snap => {
     S.privs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    S.sinLeerPriv = S.privs.filter(noLeido).length;
-    const r = route();
+    contarChat();
+    const r = route(); if (r.startsWith("privado-")) window.marcarLeido();
     if (r === "privados" || r === "resumen") render(); else if (r === "chat" || r.startsWith("privado-")) pintarTabsChat();
   }, () => { S.privs = []; S.sinLeerPriv = 0; });
 }
@@ -134,12 +133,12 @@ function abrirConv() {
 }
 addEventListener("hashchange", abrirConv);
 // chat general: guarda hasta qué mensaje has leído (para «quién lo ha leído»)
-let chatLeidoYo = 0, tChatLeido = null;
+let chatLeidoYo = 0;
 window.marcarChatLeido = (t) => { if (!S.uid || !t || t <= chatLeidoYo || document.hidden) return; const yo = (S.amigos || {})[S.uid] || {}; if ((yo.chatLeido || 0) >= t) { chatLeidoYo = t; return; }
-  chatLeidoYo = t; clearTimeout(tChatLeido); tChatLeido = setTimeout(() => fs.updateDoc(fs.doc(fdb, "usuarios", S.uid), { chatLeido: t }).catch(() => { chatLeidoYo = 0; }), 1500); };
-let tLeido = null;
-window.marcarLeido = () => { if (!convAbierta || !S.uid) return; const c = (S.privs || []).find(x => x.id === convAbierta); if (c && !noLeido(c)) return;
-  clearTimeout(tLeido); tLeido = setTimeout(() => fs.setDoc(fs.doc(fdb, "privados", convAbierta), { miembros: convAbierta.split("_"), leido: { [S.uid]: Date.now() } }, { merge: true }).catch(() => {}), 400); };
+  chatLeidoYo = t; fs.updateDoc(fs.doc(fdb, "usuarios", S.uid), { chatLeido: t }).catch(() => { chatLeidoYo = 0; }); };
+// privados: se marca al momento y nunca con una hora anterior a la del último mensaje (el reloj del otro puede ir adelantado)
+window.marcarLeido = () => { if (!convAbierta || !S.uid || document.hidden || S.privError) return; const c = (S.privs || []).find(x => x.id === convAbierta); if (!c || !noLeido(c)) return;
+  fs.setDoc(fs.doc(fdb, "privados", c.id), { miembros: c.id.split("_"), leido: { [S.uid]: Math.max(Date.now(), c.ultimo.t) } }, { merge: true }).catch(() => {}); };
 setInterval(() => { if (route() === "amigos") render(); }, 60000);
 // ---------- chat ----------
 window.enviarMsg = async (tag, texto, form) => {

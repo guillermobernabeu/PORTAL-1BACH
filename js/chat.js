@@ -11,6 +11,10 @@ const BLQ={chat:"💬 Chat de la clase",privados:"✉️ Mensajes privados"};
 const sinChat=()=>!!S.uid&&!(window.acceso1b&&acceso1b.puede("chat"));   // sin permiso de chat: ni el de la clase ni los privados
 function bloqueado(c){return sinChat()||!!((S.bloq||{})[c])}
 function avisoBloqueo(c){if(sinChat())return pedirChatHTML();const m=(S.bloq||{}).motivo;return `<div class="bloq-c"><span class="bloq-i">🔇</span><b>El administrador te ha bloqueado ${c==="chat"?"el chat de la clase":"los mensajes privados"}.</b>${m?`<p>${esc(m)}</p>`:""}<span class="note">Si crees que es un error, habla con él.</span></div>`}
+// Mensajes sin leer (los números rojos). Cuenta como leído lo visto en este dispositivo o en cualquier otro (chatLeido).
+function contarChat(){let v=0;try{v=+localStorage.getItem("chatVisto")||0}catch(e){}v=Math.max(v,Number(((S.amigos||{})[S.uid]||{}).chatLeido)||0);
+  const n=bloqueado("chat")?[]:(S.chat||[]).filter(m=>(m.t||0)>v&&m.uid!==S.uid);
+  S.sinLeer=n.length;S.mencNuevas=n.filter(m=>(m.menc||[]).includes(S.uid)).length;S.sinLeerPriv=bloqueado("privados")?0:(S.privs||[]).filter(noLeido).length}
 function tabsChat(){const p=S.sinLeerPriv||0,g=route()==="chat"?0:(S.sinLeer||0),r=route();
   return `<div class="ctabs2" id="ctabs2" role="tablist"><button data-go="chat" aria-pressed="${r==="chat"}">👥 Clase${S.mencNuevas&&r!=="chat"?`<span class="badge-m">@</span>`:""}${g?`<span class="badge">${g}</span>`:""}</button><button data-go="privados" aria-pressed="${r!=="chat"}">🔒 Privados${p?`<span class="badge">${p}</span>`:""}</button></div>`}
 function pintarTabsChat(){const t=document.getElementById("ctabs2");if(t)t.outerHTML=tabsChat()}
@@ -33,8 +37,10 @@ function pintarChat(abajo){const L=document.getElementById("chatlist");if(!L)ret
   L.innerHTML=ms.length?ms.map((m,mi)=>{const yo=m.uid===S.uid;
     return `<div data-mi="${mi}" title="Clic derecho (o mantén pulsado) para ver quién lo ha leído" class="msg ${yo?"mio":""} ${(m.menc||[]).includes(S.uid)?"mencionado":""} ${m.tag&&m.tag!=="general"?"t-"+esc(m.tag):""}"><button class="ava-b" data-perfil="${esc(m.uid)}" aria-label="Ver perfil">${avatar(m.uid,32)}</button><div class="bur"><div class="mh"><b class="nombre-b" data-perfil="${esc(m.uid)}">${esc(nombreDe(m.uid)||m.nombre||"Alguien")}</b><span>${horaChat(m.t||0)}</span>${m.tag&&m.tag!=="general"?`<em>${esc(ETQ[m.tag]||"")}</em>`:""}</div>${m.texto?`<p>${conMenciones(m.texto,m.menc)}</p>`:""}${Array.isArray(m.fotos)&&m.fotos.length?`<div class="mfotos">${m.fotos.filter(u=>/^data:image\/(jpeg|png|webp);base64,/.test(u)).map(u=>`<img src="${u}" alt="Foto" loading="lazy" data-verfoto>`).join("")}</div>`:""}${yo||(S.esAdmin&&!priv)?`<button class="mdel" data-delmsg="${esc(m.id)}">Borrar</button>`:""}${!yo&&!priv?`<button class="mrep" data-reportar="${esc(m.uid)}" data-msgtxt="${esc((m.texto||"").slice(0,200))}">🚩 Reportar</button>`:""}</div></div>`}).join(""):'<div class="empty">Todavía no hay mensajes. Escribe el primero.</div>';
   if(pegado)L.scrollTop=L.scrollHeight;
-  if(ms.length&&!priv){try{localStorage.setItem("chatVisto",String(ms[ms.length-1].t||0))}catch(e){}S.sinLeer=0;S.mencNuevas=0;if(window.marcarChatLeido)marcarChatLeido(ms[ms.length-1].t||0)}
-  if(ms.length&&priv&&window.marcarLeido)window.marcarLeido()}
+  if(document.hidden)return;   // con la pantalla apagada o en otra pestaña no se ha leído nada
+  if(ms.length&&!priv){try{localStorage.setItem("chatVisto",String(ms[ms.length-1].t||0))}catch(e){}if(window.marcarChatLeido)marcarChatLeido(ms[ms.length-1].t||0);contarChat()}
+  if(priv&&window.marcarLeido)window.marcarLeido()}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.uid&&document.getElementById("chatlist")){pintarChat();pintarTabsChat()}});
 
 const convId=(a,b)=>[a,b].sort().join("_");
 const otroDe=c=>(c.miembros||[]).find(x=>x!==S.uid)||"";

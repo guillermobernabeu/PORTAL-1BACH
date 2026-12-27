@@ -154,6 +154,6 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
     else if (d.estado === "aceptado") await fs.setDoc(r, { nombreGoogle: d.nombre || "Sin nombre", fotoGoogle: d.foto || "", visto: Date.now(), sinRanking });
   };
   A.marcarPremium = async (id, v) => { const r = fs.doc(db, "compartidos", id); if ((await fs.getDoc(r)).exists()) await fs.setDoc(r, { premium: !!v }, { merge: true }); };
-  window.acceso1b = A;
+  window.acceso1b = window.acceso1b || A;
   return A;
 }

@@ -19,7 +19,7 @@ function renderSolicitudes(){if(!S.esAdmin)return `<div class="sheet"><b>Esto es
   const P=pendientesAcc(),ids=[...new Set([...Object.keys(S.accesos||{}),...Object.keys(S.amigos||{})])].filter(id=>id!==S.uid&&!((S.amigos||{})[id]||{}).baneado);
   const por=(a,b)=>accDe(a).nombre.localeCompare(accDe(b).nombre),den=ids.filter(id=>accDe(id).estado==="denegado").sort(por);
   const den1=ids.filter(id=>accDe(id).estado==="aceptado").sort((a,b)=>pideChat(b)-pideChat(a)||por(a,b));
-  return `<div class="vista"><button class="back" data-go="resumen">← Inicio</button>
+  return `<div class="vista acc-v"><button class="back" data-go="resumen">← Inicio</button>
    <section class="sheet"><header><h2>🔑 Solicitudes de acceso</h2><span class="note">${P.length?`${P.length} por revisar`:"Todo revisado"}</span></header>
    ${S.accError?`<p class="ac-err">Las solicitudes todavía no funcionan: faltan las reglas nuevas en Firebase (Firestore → Reglas).</p>`:""}
    <div class="ac-g">${P.map(([id,d])=>`<article class="ac-c" data-acficha="${esc(id)}"><div class="ac-h">${avatarAcc(id,54)}<div><b>${esc(d.nombre||"Sin nombre")}</b><span>${esc(d.correo||"")}</span><span>Lo ha pedido ${haceAcc(d.t)}</span></div></div>

@@ -148,6 +148,12 @@ $("#splash").hidden=false;document.body.classList.add("con-splash");actualizarSp
 $("#entrar").addEventListener("click",entrar);
 addEventListener("keydown",ev=>{const el=$("#splash");if(el&&!el.hidden&&!el.classList.contains("out")&&(ev.code==="Space"||ev.key===" "||ev.key==="Enter")){ev.preventDefault();entrar()}});
 let db=null;
+empezarEnInicio();
 render();
+// La app se quedó abierta en segundo plano: si vuelves al cabo de un rato, también empieza en el inicio
+// (salvo que estés a medias de algo: una práctica, un examen o un texto sin enviar).
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!haceRato())return;const r=route();
+  if(r==="resumen"||/^(practica|prep)-/.test(r)||!$("#adm").hidden||window.ADJ.length||[...document.querySelectorAll("#view textarea")].some(t=>t.value.trim()))return;
+  $("#lb").hidden=true;cerrarExamen(true);cerrarFicha(true);cerrarPerfil(true);location.hash="";window.scrollTo({top:0})});
 
 

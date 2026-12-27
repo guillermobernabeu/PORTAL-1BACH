@@ -38,6 +38,29 @@ module.exports = {
     assert.equal(asig.hecho, true, "a las 14:00 del día del examen pasa a hecho");
     assert.ok(/Prueba de mates/.test(await A.texto(p, ".recos")) || /Prueba de mates/.test(await A.texto(p, "#view")), "aparece en la portada");
   },
+  "al entrar de nuevas sale el inicio aunque la dirección sea de una asignatura; al recargar enseguida, no se pierde el sitio": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.gon, datos: base() });
+    const ver = () => p.evaluate(() => [route(), document.querySelectorAll(".tile").length]);
+    await p.goto(A.url + "/#fyq"); await p.waitForTimeout(900);
+    await p.click("#entrar"); await p.waitForTimeout(700);
+    assert.deepEqual(await ver(), ["resumen", 9]);
+    await p.evaluate(() => { location.hash = "ef"; }); await p.waitForTimeout(300);
+    await p.reload(); await p.waitForTimeout(900);
+    assert.equal((await ver())[0], "ef", "recargar en el momento te deja donde estabas");
+    // vuelve de una app a la asignatura con el botón de atrás
+    await p.goto(A.url + "/idioms/"); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(900);
+    assert.equal((await ver())[0], "ef");
+    // la app se quedó abierta en segundo plano y vuelve una hora después
+    const volver = () => p.evaluate(() => { sessionStorage.vivo = Date.now() - 36e5; document.dispatchEvent(new Event("visibilitychange")); });
+    await volver(); await p.waitForTimeout(400);
+    assert.deepEqual(await ver(), ["resumen", 9]);
+    await p.evaluate(() => { location.hash = "chat"; }); await p.waitForTimeout(400); await p.fill("#chatTxt", "a medias"); await volver(); await p.waitForTimeout(300);
+    assert.equal((await ver())[0], "chat", "no se pierde un mensaje a medio escribir");
+    // una notificación del chat sí abre el chat
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: base() });
+    await q.goto(A.url + "/#chat"); await q.waitForTimeout(900);
+    assert.equal(await q.evaluate(() => route()), "chat");
+  },
   "calendario: el examen sale en su día con el nombre de la asignatura": async (A, ctx) => {
     const d = base(); const f = enDias(2);
     d.clase = { cambios: { examenes: { t1: { nuevo: true, titulo: "Prueba de mates", asig: "mates", fecha: f, temas: [] } } } };

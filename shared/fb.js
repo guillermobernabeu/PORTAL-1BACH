@@ -56,6 +56,8 @@ export function alCambiarClase(cb) {
   }, (e) => console.warn(e));
 }
 export const conectado = (u) => Date.now() - (u.visto || 0) < 150000;
+// participa en el ranking: ni expulsado ni sin permiso de ranking
+export const enRanking = (u) => !!u && !u.baneado && !u.sinRanking;
 export const nombreDe = (u) => (u && (u.nombre || u.nombreGoogle)) || "Sin nombre";
 export const fotoDe = (u) => (u && (u.fotoPropia || u.fotoGoogle)) || "";
 // Guarda el resumen de una app en progreso/{uid}.apps[app] = {ok, total, dia, ok0}
@@ -75,6 +77,12 @@ export async function guardarProgreso(app, ok, total) {
     if (prev && prev.dia && prev.dia !== hoy) { const v = ptsHoyDe({ ...datos, bonus: null }, prev.dia); if (v > 0) dias[prev.dia] = v; }
     await fs.setDoc(ref, { apps: { [app]: nuevo }, dias }, { merge: true });
   } catch (e) {}
+}
+// Última vez que se usó el portal en esta pestaña (cualquier página): sirve para saber si se vuelve después de un rato
+{
+  const apunta = () => { try { sessionStorage.setItem("vivo", String(Date.now())); } catch (e) {} };
+  addEventListener("pagehide", apunta);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) apunta(); });
 }
 // Páginas que solo se ven con cuenta: si no has entrado, te manda a la portada para entrar con Google
 // y, al entrar, te devuelve aquí.
@@ -175,7 +183,7 @@ onAuthStateChanged(auth, async (u) => {
   if (!u) return;
   await acceso.esperar(u); if ((auth.currentUser || {}).uid !== u.uid) return;
   let usuarios = {}, pts = {}, yoAntes = null, dia = hoyISO();
-  const activos = () => Object.keys(usuarios).filter(id => !usuarios[id].baneado);
+  const activos = () => Object.keys(usuarios).filter(id => enRanking(usuarios[id]));
   const posicion = (id, tabla) => activos().filter(x => x !== id && (tabla[x] || 0) > (tabla[id] || 0)).length + 1;
   quitarUsRank = fs.onSnapshot(fs.collection(db, "usuarios"), (snap) => { usuarios = {}; snap.docs.forEach(d => { usuarios[d.id] = d.data(); }); }, () => {});
   quitarRank = fs.onSnapshot(fs.collection(db, "progreso"), (snap) => {
@@ -188,7 +196,7 @@ onAuthStateChanged(auth, async (u) => {
     if (yoPrev != null && yo > yoPrev && !(snap.metadata && snap.metadata.fromCache)) {
       // a quién he pasado: iban por delante de mí (o empatados) y ahora están por detrás
       const pasados = activos().filter(id => id !== u.uid && (ptsPrev[id] || 0) >= yoPrev && (ptsPrev[id] || 0) > 0 && (nuevo[id] || 0) < yo && (nuevo[id] || 0) === (ptsPrev[id] || 0));
-      if (pasados.length) {
+      if (pasados.length && enRanking(usuarios[u.uid] || {})) {
         const miPos = posicion(u.uid, nuevo), yoDatos = usuarios[u.uid] || {};
         pasados.forEach(id => {
           const posAntes = posicion(id, ptsPrev), posAhora = posicion(id, nuevo);

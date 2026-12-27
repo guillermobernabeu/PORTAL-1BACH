@@ -4,10 +4,11 @@ const { U, base } = require("./harness");
 const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
 const aFS = (o) => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "boolean" ? { booleanValue: v } : typeof v === "number" ? { integerValue: String(v) } : { stringValue: v }])) });
 
+const HUELLA = crypto.createHash("sha256").update("admin@example.com").digest("hex");
 async function conWorker(docs, fn) {
   // la lista de administradores se cambia por una de prueba
-  const src = fs.readFileSync(path.join(__dirname, "../cloudflare/worker.js"), "utf8").replace(/const ADMIN_EMAILS = \[[^\]]*\]/, 'const ADMIN_EMAILS = ["admin@example.com"]');
-  assert.ok(src.includes("admin@example.com"));
+  const src = fs.readFileSync(path.join(__dirname, "../cloudflare/worker.js"), "utf8").replace(/ADMIN_HS = "[0-9a-f]{64}"/, `ADMIN_HS = "${HUELLA}"`);
+  assert.ok(src.includes(HUELLA));
   const worker = (await import("data:text/javascript;base64," + Buffer.from(src + "\n//" + Math.random()).toString("base64"))).default;
   const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
   const env = { FIREBASE_SA: JSON.stringify({ client_email: "sa@example.com", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) }) };
@@ -56,6 +57,14 @@ module.exports = {
   }),
   "prueba: cada uno se la envía solo a sí mismo": () => conWorker(ALUMNOS(), async (pedir, env) => {
     assert.equal((await pedir("gon", { tipo: "prueba", a: ["adm"] })).enviados, 1); assert.deepEqual(env.map(m => m.token), ["tok-gon"]);
+  }),
+  "sin acceso aceptado no se avisa a nadie, y los avisos de chat solo llegan a quien tiene chat": () => conWorker({ ...ALUMNOS(), "usuarios/sin": { nombre: "Sin", pushToken: "tok-sin", push: true }, "accesos/sin": { estado: "aceptado", chat: false }, "accesos/pen": { estado: "pendiente" }, "usuarios/fue": { pushToken: "tok-fue" }, "accesos/fue": { estado: "denegado", chat: true } }, async (pedir, env) => {
+    for (const id of ["pen", "fue", "nadie"]) assert.equal((await pedir(id, { tipo: "adelanto", a: ["gon"] })).estado, 403, id);
+    assert.equal((await pedir("sin", { tipo: "mencion", a: ["gon"] })).estado, 403); assert.equal(env.length, 0);
+    assert.equal((await pedir("gon", { tipo: "privado", a: ["sin", "fue"] })).enviados, 0); assert.equal(env.length, 0);
+    assert.equal((await pedir("gon", { tipo: "mencion", a: ["sin", "adm"] })).enviados, 1); assert.deepEqual(env.map(m => m.token), ["tok-adm"]);
+    assert.equal((await pedir("gon", { tipo: "adelanto", a: ["sin", "fue"] })).enviados, 1);
+    assert.equal((await pedir("gon", { tipo: "aviso", a: ["sin"] }, { email: "admin@example.com" })).estado, 403, "correo sin verificar");
   }),
   "perfil: activar y enviarse una prueba": async (A, ctx) => {
     const p = await paginaPush(A, ctx, conPush({ push: false })); await A.abrir(p, "#perfil");

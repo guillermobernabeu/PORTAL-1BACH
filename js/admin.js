@@ -3,13 +3,32 @@
 // ---------- modo administrador: editar, borrar y añadir exámenes y materiales ----------
 const ADM_CAMPOS={temas:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["titulo","Título del tema","text"],["nota","Nota (qué entra, páginas…)","area"]],examenes:[["asig","Asignatura","asig"],["titulo","Título","text"],["fecha","Fecha","date"],["alcance","Qué entra","area"],["horas","Horas de estudio (aprox.)","num"],["hecho","Ya hecho","check"]],
   recursos:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["tema","Tema","tema"],["titulo","Título","text"],["nota","Descripción corta","text"],["para","Para qué sirve (sale al tocar el icono)","area"],["icono","Icono: un emoji o hasta 4 letras (vacío = automático)","text"],["url","Enlace (https://… o carpeta del portal, p. ej. verbos/)","text"],["premium","⭐ Documento premium: solo lo abre quien tenga el permiso","check"]]};
-function admDecorar(){document.querySelectorAll(".admx,.adm-bar").forEach(x=>x.remove());if(!S.admin)return;
+function admDecorar(){document.querySelectorAll(".admx,.adm-bar").forEach(x=>x.remove());document.body.classList.toggle("modo-adm",!!S.admin);if(!S.admin)return;
   const pon=(sel,tipo,attr)=>document.querySelectorAll(sel).forEach(el=>{const id=el.getAttribute(attr);const b=document.createElement("span");b.className="admx";
     b.innerHTML=`${tipo!=="examenes"?`<button type="button" data-admmove="${tipo}:${esc(id)}:-1" title="Subir">↑</button><button type="button" data-admmove="${tipo}:${esc(id)}:1" title="Bajar">↓</button>`:""}<button type="button" data-admedit="${tipo}:${esc(id)}" title="Editar">✏️</button><button type="button" data-admdel="${tipo}:${esc(id)}" title="Borrar para todos">🗑</button>`;el.append(b)});
   pon("[data-exid]","examenes","data-exid");pon(".hero[data-heroid]","examenes","data-heroid");pon("[data-rid]","recursos","data-rid");document.querySelectorAll("[data-tid] > .body > b").forEach(b=>{const t=b.closest("[data-tid]");if(t.querySelector(":scope > .admx"))return;const x=document.createElement("span");x.className="admx admx-t";const id=t.dataset.tid;x.innerHTML=`<button type="button" data-admmove="temas:${esc(id)}:-1" title="Subir tema">↑</button><button type="button" data-admmove="temas:${esc(id)}:1" title="Bajar tema">↓</button><button type="button" data-admedit="temas:${esc(id)}">✏️</button><button type="button" data-admdel="temas:${esc(id)}">🗑</button>`;t.append(x)});
   const f=document.querySelector("#ficha .ficha");if(f&&fichaActual){const b=document.createElement("div");b.className="admx admx-f";b.innerHTML=`<button type="button" data-admedit="examenes:${esc(fichaActual.id)}">✏️ Editar examen</button><button type="button" data-admdel="examenes:${esc(fichaActual.id)}">🗑 Borrar examen</button>`;f.insertBefore(b,f.children[1]||null)}
   const v=$("#view");if(v&&!v.querySelector(".adm-bar")){const nb=(S.borradosEx||[]).length+(S.borradosRec||[]).length+(S.borradosTem||[]).length;const bar=document.createElement("div");bar.className="adm-bar";
-    bar.innerHTML=`<b>🛠 Administrador</b><span>Lo que cambies lo ven todos al momento.</span><button type="button" data-admnew="examenes">+ Añadir examen</button><button type="button" data-admnew="recursos">+ Añadir material</button><button type="button" data-admnew="temas">+ Añadir tema</button><button type="button" data-admreportes>🚩 Reportes${(S.reportes||[]).length?` (${S.reportes.length})`:""}</button><button type="button" data-admexpulsados>🚫 Expulsados y bloqueos</button><button type="button" data-admpush>🔔 Push</button>${nb?`<button type="button" data-admpapelera>🗑 Borrados (${nb})</button>`:""}`;v.prepend(bar)}}
+    bar.innerHTML=`<b>🛠 Administrador</b><span>Mantén pulsado un elemento para editarlo, moverlo o borrarlo. Lo que cambies lo ven todos al momento.</span><button type="button" data-admnew="examenes">+ Añadir examen</button><button type="button" data-admnew="recursos">+ Añadir material</button><button type="button" data-admnew="temas">+ Añadir tema</button><button type="button" data-admreportes>🚩 Reportes${(S.reportes||[]).length?` (${S.reportes.length})`:""}</button><button type="button" data-admexpulsados>🚫 Expulsados y bloqueos</button><button type="button" data-admpush>🔔 Push</button>${nb?`<button type="button" data-admpapelera>🗑 Borrados (${nb})</button>`:""}`;v.prepend(bar)}admMarcar()}
+// Los botones de cada elemento están escondidos: salen al mantenerlo pulsado (o con clic derecho) y se van al tocar en otro sitio.
+let admSel=null,admTraga=false;
+const ADM_SITIO="[data-exid],[data-heroid],[data-rid],[data-tid],#ficha .ficha",ADM_PULSA=700;
+const admClave=el=>{const d=el.dataset;return d.exid?"ex:"+d.exid:d.heroid?"hero:"+d.heroid:d.rid?"rec:"+d.rid:d.tid?"tem:"+d.tid:el.querySelector(":scope > .admx")?"ficha":null};
+function admMarcar(){document.querySelectorAll(ADM_SITIO).forEach(el=>el.classList.toggle("adm-ver",!!admSel&&admClave(el)===admSel))}
+function admMostrar(k){admSel=k;admMarcar();if(k&&navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}
+{let tm=null,x0=0,y0=0;const fin=()=>{clearTimeout(tm);tm=null};
+  const sitio=ev=>{if(!S.admin||!ev.target.closest||ev.target.closest(".admx,input,textarea,select"))return null;const el=ev.target.closest(ADM_SITIO);return el&&admClave(el)};
+  addEventListener("pointerdown",ev=>{fin();admTraga=false;const k=ev.button===0&&sitio(ev);if(!k)return;x0=ev.clientX;y0=ev.clientY;
+    tm=setTimeout(()=>{tm=null;admTraga=true;admMostrar(k)},ADM_PULSA)},true);
+  addEventListener("pointermove",ev=>{if(tm&&Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>12)fin()},true);
+  addEventListener("pointerup",()=>{fin();if(admTraga)setTimeout(()=>{admTraga=false},400)},true);
+  addEventListener("pointercancel",fin,true);
+  addEventListener("contextmenu",ev=>{const k=sitio(ev);if(!k||k==="ficha")return;ev.preventDefault();if(tm){fin();admTraga=true}if(admSel!==k)admMostrar(k)},true);
+  // al soltar después de mantener pulsado no se abre el elemento
+  addEventListener("click",ev=>{if(admTraga){admTraga=false;ev.preventDefault();ev.stopImmediatePropagation();return}
+    if(admSel&&!(ev.target.closest&&ev.target.closest("[data-admmove]")))admMostrar(null)},true);
+  addEventListener("keydown",ev=>{if(ev.key==="Escape"&&admSel)admMostrar(null)});
+  addEventListener("hashchange",()=>{admSel=null;admMarcar()})}
 function admMover(tipo,id,dir){const L=admLista(tipo),o=L.find(x=>x.id===id);if(!o)return;
   const her=L.filter(x=>x.asig===o.asig&&x.tri===o.tri&&(tipo==="temas"||(x.tema||"")===(o.tema||""))).sort((a,b)=>(a.orden??999)-(b.orden??999)||0);
   const i=her.indexOf(o),j=i+Number(dir);if(j<0||j>=her.length){toast(dir<0?"Ya está el primero.":"Ya está el último.");return}
