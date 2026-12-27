@@ -659,13 +659,13 @@
    "cat": "Apuntes",
    "claude": true,
    "titulo": "Manual de formulación (inorgánica y orgánica)",
-   "nota": "Toda la formulación en un solo documento: inorgánica, orgánica y los errores que no hay que repetir.",
+   "nota": "Toda la formulación en un solo documento: inorgánica, orgánica y los nombres especiales en zigzag.",
    "url": "quimica/#manual",
    "corto": "Manual formulación",
    "icono": "libro",
    "tono": 340,
-   "para": "Toda la formulación en un solo documento: inorgánica, orgánica y los errores que no hay que repetir.",
-   "como": "18 páginas. Arriba tienes un buscador que mira en todos los apuntes de Química a la vez."
+   "para": "Toda la formulación en un solo documento: inorgánica, orgánica y los nombres especiales en zigzag.",
+   "como": "16 páginas. Arriba tienes un buscador que mira en todos los apuntes de Química a la vez."
   },
   {
    "id": "p-fyq-ap-t1",
