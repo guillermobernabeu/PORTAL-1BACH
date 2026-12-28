@@ -1,0 +1,38 @@
+// Descargar la app móvil: el manifest se detecta, el aviso del inicio y la página de pasos (#app).
+const assert = require("assert");
+const { U, base } = require("./harness");
+const movil = (ctx, tipo, app) => ctx.addInitScript(({ tipo, app }) => {
+  Object.defineProperty(navigator, "userAgent", { get: () => tipo });
+  if (app) Object.defineProperty(navigator, "standalone", { get: () => true });
+}, { tipo, app });
+module.exports = {
+  "el navegador encuentra el manifest y el icono (tienen que ir en el <head>)": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: null, datos: {} }); await A.abrir(p);
+    const c = await ctx.newCDPSession(p), m = await c.send("Page.getAppManifest");
+    assert.ok(m.url.endsWith("/manifest.webmanifest"), "sin manifest no se puede instalar"); assert.deepEqual(m.errors, []);
+    assert.ok(await A.hay(p, "head link[rel=apple-touch-icon]"));
+  },
+  "inicio: el aviso lleva a los pasos del móvil que se usa": async (A, ctx) => {
+    await movil(ctx, "iPhone"); const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p);
+    await p.click(".bajar-app", { timeout: 4000 }); await p.waitForTimeout(300);
+    assert.equal(await A.texto(p, "[data-apptab][aria-pressed=true]"), "iPhone"); assert.ok(/Safari.*Añadir a pantalla de inicio/.test(await A.texto(p, ".app-pasos")));
+    await p.click("[data-apptab=android]", { timeout: 4000 }); assert.ok(/Chrome.*Instalar aplicación/.test(await A.texto(p, ".app-pasos")));
+    await p.click("[data-apptab=pc]", { timeout: 4000 }); assert.ok(await A.hay(p, ".app-qr img"));
+  },
+  "al abrir la app instalada el aviso desaparece, y también después en el navegador": async (A, ctx) => {
+    await movil(ctx, "iPhone", true); const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p);
+    assert.ok(!(await A.hay(p, ".bajar-app"))); const d = await A.datos(p); assert.equal(d.usuarios.u2.appMovil, true); await p.close();
+    const ctx2 = await A.contexto(); try { const q = await A.pagina(ctx2, { usuario: U.gon, datos: d }); await A.abrir(q); assert.ok(!(await A.hay(q, ".bajar-app"))); assert.ok(await A.hay(q, ".tiles")); } finally { await ctx2.close(); }
+  },
+  "Android: al instalarla desde el botón desaparece": async (A, ctx) => {
+    await movil(ctx, "Android"); const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p, "#app");
+    await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => dispatchEvent(new Event("appinstalled")); e.userChoice = Promise.resolve({ outcome: "accepted" }); dispatchEvent(e); });
+    await p.click("[data-instalar]", { timeout: 4000 }); await p.waitForTimeout(500);
+    assert.equal((await A.datos(p)).usuarios.u2.appMovil, true);
+    await p.evaluate(() => { location.hash = ""; }); await p.waitForTimeout(500); assert.ok(!(await A.hay(p, ".bajar-app")));
+  },
+  "dentro de otra app avisa de que hay que abrirlo en el navegador": async (A, ctx) => {
+    await movil(ctx, "iPhone Instagram"); const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p, "#app");
+    assert.ok(/dentro de otra app.*Safari/.test(await A.texto(p, ".app-ojo")));
+  },
+};
