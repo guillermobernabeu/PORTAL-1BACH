@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798481665";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798482259";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -50,7 +50,7 @@ window.expulsar = async (uid, motivo) => {
 let quitarRep = null, quitarBloq = null;
 function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (quitarBloq) { quitarBloq(); quitarBloq = null; } if (!S.esAdmin) { S.reportes = []; S.bloqueos = {}; S.bloqListos = false; return; }
   quitarBloq = fs.onSnapshot(fs.collection(fdb, "bloqueos"), snap => { const b = {}; snap.docs.forEach(d => b[d.id] = d.data()); S.bloqueos = b; S.bloqListos = true; pasarAntiguos(); if (["companeros", "solicitudes"].includes(route())) render(); }, () => { S.bloqueos = {}; });
-  quitarRep = fs.onSnapshot(fs.collection(fdb, "reportes"), snap => { S.reportes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.t || 0) - (a.t || 0)); if (S.admin) { document.querySelector(".adm-bar")?.remove(); admDecorar(); } }, () => { S.reportes = []; }); }
+  quitarRep = fs.onSnapshot(fs.collection(fdb, "reportes"), snap => { S.reportes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.t || 0) - (a.t || 0)); if (S.admin) admZona(); }, () => { S.reportes = []; }); }
 window.guardarCambios = (tipo, mapa) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: mapa }, { merge: true });
 window.guardarCambio = (tipo, id, campos) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: { [id]: campos } }, { merge: true });
 S.admin = modoAdmin();

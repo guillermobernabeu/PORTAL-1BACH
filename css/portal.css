@@ -608,8 +608,15 @@ body.con-splash .wrap{visibility:hidden;opacity:0}
 .pfm-n{display:flex;gap:22px;justify-content:center}.pfm-n span{display:flex;flex-direction:column}.pfm-n b{font:800 28px/1 var(--f-display);color:var(--accent)}.pfm-n small{font-size:12px;color:var(--ink-2)}
 .pfm-c .rk-apps{width:100%}
 
-.adm-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#141a2e;color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
-.adm-bar b{color:#ffd75e}.adm-bar span{font-size:13px;opacity:.8;flex:1;min-width:160px}
+/* lo del administrador en «Mi panel»: Accesos y Administrador, una línea cada uno */
+.adm-zona{display:flex;flex-direction:column;gap:8px}#view>.adm-zona{margin-bottom:14px}
+.adm-acc,.adm-bar{background:#141a2e;color:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.adm-acc,.adm-bar summary{display:flex;color:#fff;font-size:15px;font-weight:400;gap:10px;align-items:center;min-height:46px;padding:8px 14px;box-sizing:border-box;cursor:pointer;text-decoration:none;list-style:none;border-radius:14px}
+.adm-bar summary::-webkit-details-marker{display:none}.adm-zona :is(a,summary):focus-visible{outline:2px solid #ffd75e;outline-offset:2px}
+.adm-zona b{flex:none;color:#ffd75e}.adm-zona span{flex:1;min-width:0;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-zona em{flex:none;font-style:normal;font-weight:800;font-size:13px;background:#d4231c;border-radius:999px;padding:3px 10px}
+.adm-zona i{flex:none;font-style:normal;font-weight:800}.adm-bar[open] summary i{transform:rotate(180deg)}
+.adm-bar-c{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:2px 14px 14px}.adm-bar-c p{flex:1 1 100%;margin:0;font-size:13px;opacity:.8}
 .adm-bar button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:#fff;color:#141a2e}
 .admx{display:none;gap:4px;margin-left:6px;vertical-align:middle}.adm-ver>.admx{display:inline-flex}
 .modo-adm :is([data-exid],[data-heroid],[data-rid],[data-tid]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -660,7 +667,7 @@ button.pts{background:none;border:0;cursor:pointer;padding:4px 6px;border-radius
 #bloqForm{display:flex;flex-direction:column;gap:10px}
 
 .admtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.admtabs a{text-decoration:none;font-weight:800;font-size:14px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.88);color:#141a2e;border:1px solid rgba(20,26,46,.15)}
+.admtabs a{position:relative;text-decoration:none;font-weight:800;font-size:14px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.88);color:#141a2e;border:1px solid rgba(20,26,46,.15)}
 .admtabs a[aria-current=true]{background:#141a2e;color:#fff;border-color:#141a2e}
 .mp-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .mp-it{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--rule);border-radius:12px;padding:10px 12px;background:var(--paper)}

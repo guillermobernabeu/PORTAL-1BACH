@@ -27,7 +27,7 @@ function renderSolicitudes(){if(!S.esAdmin)return `<div class="sheet"><b>Esto es
   const P=pendientesAcc(),ids=[...new Set([...Object.keys(S.accesos||{}),...Object.keys(S.amigos||{})])].filter(id=>id!==S.uid);
   const por=(a,b)=>accDe(a).nombre.localeCompare(accDe(b).nombre),den=ids.filter(id=>["denegado","expulsado"].includes(accDe(id).estado)).sort(por);
   const den1=ids.filter(id=>accDe(id).estado==="aceptado").sort(por);
-  return `<div class="vista acc-v"><button class="back" data-go="resumen">← Inicio</button>
+  return `<div class="vista acc-v"><button class="back" data-go="mipanel">← Mi panel</button>
    <section class="sheet"><header><h2>🔑 Solicitudes de acceso</h2><span class="note">${P.length?`${P.length} por revisar`:"Todo revisado"}</span></header>
    ${S.accError?`<p class="ac-err">Las solicitudes todavía no funcionan: faltan las reglas nuevas en Firebase (Firestore → Reglas).</p>`:""}
    <div class="ac-g">${P.map(([id,d])=>`<article class="ac-c" data-acficha="${esc(id)}"><div class="ac-h">${avatarAcc(id,54)}<div><b>${esc(d.nombre||"Sin nombre")}</b><span>${esc(d.correo||"")}</span><span>Lo ha pedido ${haceAcc(d.t)}</span>${d.expulsado?'<span class="ac-pide">Ya le expulsaste antes</span>':""}</div></div>
@@ -49,13 +49,13 @@ const leerPerm=el=>({...Object.fromEntries(PERM.map(([k])=>[k,!!el.querySelector
 
 // ---------- aviso en pantalla para el administrador ----------
 function avisoSolicitudes(){let a=document.getElementById("accAviso");const P=S.esAdmin?pendientesAcc():[];
-  if(!P.length||route()==="solicitudes"){a&&a.remove();return}
+  if(!P.length||["solicitudes","mipanel"].includes(route())){a&&a.remove();return}
   if(!a){a=document.createElement("a");a.id="accAviso";a.className="acc-aviso";a.href="#solicitudes";a.setAttribute("role","status");document.body.append(a)}
   a.innerHTML=`<span aria-hidden="true">🔑</span><span><b>${esc(P[P.length-1][1].nombre||"Alguien")}</b>${P.length>1?` y ${P.length-1} más quieren`:" quiere"} entrar en 1 BACH</span><em>Revisar</em>`}
 addEventListener("hashchange",avisoSolicitudes);
 let quitarAcc=null;
 document.addEventListener("admin1b",()=>{if(!window.__esAdmin1b){if(quitarAcc){quitarAcc();quitarAcc=null}S.accesos={};avisoSolicitudes();return}
-  if(quitarAcc)return;quitarAcc=acceso1b.escuchar(m=>{S.accError=false;S.accesos=m;S.esAdmin=true;S.accListos=true;window.pasarAntiguos&&pasarAntiguos();avisoSolicitudes();if(route()==="solicitudes"||S.loaded&&route()==="resumen")render()},()=>{S.accError=true;quitarAcc=null;if(route()==="solicitudes")render()})});
+  if(quitarAcc)return;quitarAcc=acceso1b.escuchar(m=>{S.accError=false;S.accesos=m;S.esAdmin=true;S.accListos=true;window.pasarAntiguos&&pasarAntiguos();avisoSolicitudes();if(route()==="mipanel"&&S.loaded){admTabs("mipanel");admZona()}else if(route()==="solicitudes"||S.loaded&&route()==="resumen")render()},()=>{S.accError=true;quitarAcc=null;if(route()==="solicitudes")render()})});
 document.addEventListener("acceso1b",()=>{if(S.loaded)render()});
 
 // ---------- documentos premium ----------

@@ -43,7 +43,7 @@ function route(){const h=location.hash.slice(1);if(S.uid&&vetada(h))return "resu
 // Al entrar de nuevas (o al volver después de un buen rato) se empieza siempre en la pantalla de inicio, no en la última
 // asignatura que se quedó en la dirección. "vivo" lo apunta shared/fb.js al salir de cualquier página del portal.
 const RATO=30*60000;
-const DIRECTAS=/^(chat|privados|privado-.+|amigos|apuntes|apunte-.+)$/;   // las abren las notificaciones y los accesos directos
+const DIRECTAS=/^(chat|privados|privado-.+|amigos|apuntes|apunte-.+|solicitudes)$/;   // las abren las notificaciones y los accesos directos
 function haceRato(){try{return Date.now()-(+sessionStorage.getItem("vivo")||0)>RATO}catch(e){return false}}
 function empezarEnInicio(){const r=route();if(r==="resumen"||DIRECTAS.test(r))return;
   let dentro=false;try{dentro=sessionStorage.getItem("dentro")==="1"}catch(e){}
