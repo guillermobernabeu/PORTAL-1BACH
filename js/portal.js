@@ -165,7 +165,8 @@ function listo() {
   const saluda = () => { document.getElementById("splash").classList.add("lista"); if (!tel) setTimeout(() => document.getElementById("entrar")?.focus(), 50); };
   if (ya || (!S.uid && valido)) entrar();
   // en el teléfono hay dos pasos: pantalla de carga (con un mínimo para que no sea un parpadeo) y saludo con «Empezar»
-  else setTimeout(saluda, tel ? Math.max(0, 1500 - performance.now()) : 0);
+  // (la app instalada en Android ya trae su propia pantalla de carga: ahí no se añade espera, para que no se vean dos)
+  else setTimeout(saluda, tel && !(esAndroid() && yaInstalada()) ? Math.max(0, 1500 - performance.now()) : 0);
   if (!S.uid && valido) setTimeout(() => window.pideCuenta && window.pideCuenta(), 500);
 }
 document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m = document.getElementById("splmsg"); if (m) m.textContent = "No se pudo entrar (" + (e.code || "error") + "). Inténtalo otra vez."; });
