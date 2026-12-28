@@ -21,11 +21,13 @@ figcaption{color:#c9cede;font-size:13px;text-align:center}
 <span class="marca" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <main id="pags"><div class="msg">Cargando…</div></main>
 <script type="module">
-import { db, fs, alCambiarSesion, exigirCuenta, acceso } from "../shared/fb.js?v=1798482466";
+import { db, fs, alCambiarSesion, exigirCuenta, acceso } from "../shared/fb.js?v=1798483384";
 exigirCuenta();
 const $ = s => document.querySelector(s), H = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b64d = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 async function pagina(p) {
+  // subido desde Mi panel: cada página es un documento de compartidos/, con el mismo candado
+  if (p.n !== undefined) return (await fs.getDoc(fs.doc(db, "compartidos", location.hash.slice(1) + "-p" + p.n))).data().d;
   const r = await fetch("../" + p.f), u = new Uint8Array(await r.arrayBuffer());
   const k = await crypto.subtle.importKey("raw", b64d(p.k), "AES-GCM", false, ["decrypt"]);
   return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12))], { type: "image/jpeg" }));
@@ -39,7 +41,7 @@ alCambiarSesion(async user => {
   try {
     const s = await fs.getDoc(fs.doc(db, "compartidos", id));
     if (!s.exists()) { $("#meta").textContent = ""; $("#pags").innerHTML = '<div class="msg">Este documento ya no está compartido.</div>'; return; }
-    const d = s.data(), P = d.paginas || [];
+    const d = s.data(), P = d.np ? Array.from({ length: d.np }, (_, i) => ({ n: i })) : d.paginas || [];
     document.title = d.titulo + " · 1 BACH"; $("#tit").textContent = d.titulo;
     $("#meta").textContent = [ASIG[d.asig] || d.asig, d.cat, P.length + (P.length === 1 ? " página" : " páginas")].filter(Boolean).join(" · ");
     $("#pags").innerHTML = P.map((_, i) => `<figure><img alt="Página ${i + 1}" data-i="${i}"><figcaption>${i + 1} de ${P.length}</figcaption></figure>`).join("");

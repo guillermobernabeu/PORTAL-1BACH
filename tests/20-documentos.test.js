@@ -1,0 +1,68 @@
+// Documentos de Mi panel: estrella premium/estándar, subir un PDF o fotos y apuntes de compañeros.
+const assert = require("assert"), fs = require("fs"), path = require("path"); const { U, base } = require("./harness");
+const FOTO = path.join(__dirname, "fixtures", "apunte.jpg"), PDF = path.join(__dirname, "..", "mates", "tema4-trigonometria.pdf");
+const HAYPDF = fs.existsSync(path.join(__dirname, "libs", "node_modules", "pdfjs-dist"));
+const ficha = premium => ({ estado: "aceptado", nombre: "Gonzalo", foto: "", correo: "gon@x", t: 1, chat: false, ranking: true, premium });
+const con = (premium, extra = {}) => ({ ...base(), accesos: { u2: ficha(premium) }, ...extra });
+const servidor = (p, n, id, d) => p.evaluate(([n, id, d]) => window.__servidor(n, id, d), [n, id, d]);
+const est = id => `[data-estrella="rec:${id}"]`;
+const subir = async (A, p, archivos, titulo, premium) => { await p.click("[data-docsubir]"); await p.setInputFiles("#docForm [name=f]", archivos); await p.fill("#docForm [name=titulo]", titulo); await p.selectOption("#docForm [name=asig]", "mates");
+  await p.click(`#docForm .dc-e label:has([value="${premium ? 1 : 0}"])`); await p.click("#docForm [type=submit]"); await p.waitForSelector("#adm", { state: "hidden", timeout: 8000 }); await p.waitForTimeout(300); };
+
+module.exports = {
+  "la estrella cambia un documento al momento, y se filtra": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#mipanel"); await p.click('.adm-acc[href="#documentos"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator(".dc-c").count(), 29); assert.equal(await p.getAttribute(est("p-mat-t4"), "aria-pressed"), "false");
+    await p.click(est("p-mat-t4")); await p.waitForTimeout(300); assert.equal((await A.datos(p)).clase.cambios.recursos["p-mat-t4"].premium, true);
+    assert.equal(await p.getAttribute(est("p-mat-t4"), "aria-pressed"), "true"); assert.ok(/solo en el portal/.test(await A.texto(p, `.dc-c:has(${est("p-mat-t4")})`)));
+    await p.click('[data-docf="premium"]'); assert.equal(await p.locator(".dc-c").count(), 1);
+    await p.click(est("p-mat-t4")); await p.waitForTimeout(300); assert.equal((await A.datos(p)).clase.cambios.recursos["p-mat-t4"].premium, false); assert.equal(await p.locator(".dc-c").count(), 0);
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(q, "#documentos"); assert.ok(/solo para el administrador/.test(await A.texto(q, "#view"))); assert.ok(!(await A.hay(q, "[data-estrella]")));
+  },
+  "quien lo tiene abierto lo ve cerrarse y abrirse sin recargar": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.gon, datos: con(false) }); await p.goto(A.url + "/quimica/#tema1"); await p.waitForTimeout(1500); assert.ok(!(await A.hay(p, "#prem1b")));
+    await servidor(p, "clase", "cambios", { recursos: { "p-fyq-ap-t1": { premium: true } } }); await p.waitForTimeout(300); assert.ok(/No eres usuario premium/.test(await A.texto(p, "#prem1b")));
+    await p.evaluate(() => { location.hash = "tema2"; }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1b")), "el otro tema es estándar");
+    await p.evaluate(() => { location.hash = "tema1-p3"; }); await p.waitForTimeout(300); assert.ok(await A.hay(p, "#prem1b"), "también al ir a una de sus páginas");
+    await servidor(p, "accesos", "u2", { premium: true }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1b")), "al hacerle premium se abre");
+  },
+  "subir fotos como premium: candado en el documento y en cada página": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#documentos");
+    await p.click("[data-docsubir]"); assert.equal(await p.evaluate(() => document.querySelector("#docForm").elements.premium.value), "", "hay que elegir"); await p.click("[data-admcerrar]");
+    await subir(A, p, [FOTO, FOTO], "Límites", true); let d = await A.datos(p); const id = Object.keys(d.clase.cambios.recursos)[0], r = d.clase.cambios.recursos[id];
+    assert.deepEqual([r.titulo, r.asig, r.premium, r.url], ["Límites", "mates", true, "apuntes/#" + id]); assert.deepEqual([d.compartidos[id].np, d.compartidos[id].premium, d.compartidos[id + "-p0"].premium, d.compartidos[id + "-p1"].premium], [2, true, true, true]);
+    assert.ok(!/solo en el portal/.test(await A.texto(p, `.dc-c:has(${est(id)})`)));
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: { ...d, accesos: { u2: ficha(false) } } }); await q.goto(A.url + "/apuntes/#" + id); await q.waitForTimeout(1500); assert.ok(await A.hay(q, "#prem1b"));
+    await servidor(q, "accesos", "u2", { premium: true }); await q.waitForTimeout(1800); assert.ok(!(await A.hay(q, "#prem1b"))); assert.equal(await q.evaluate(() => [...document.querySelectorAll("img[data-i]")].filter(i => i.naturalWidth > 0).length), 2, "se ven sus dos páginas");
+    await p.evaluate(d => { localStorage.st = JSON.stringify(d); }, d); await A.abrir(p, "#documentos"); await p.click(est(id)); await p.waitForTimeout(400); d = await A.datos(p);
+    assert.deepEqual([d.clase.cambios.recursos[id].premium, d.compartidos[id].premium, d.compartidos[id + "-p0"].premium, d.compartidos[id + "-p1"].premium], [false, false, false, false]);
+  },
+  "subir un PDF: una imagen legible por página": async (A, ctx) => {
+    if (!HAYPDF) { console.log("     (sin pdfjs-dist en tests/libs: se omite)"); return; }
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: { ...base() } }); await A.abrir(p, "#documentos");
+    await p.click("[data-docsubir]"); await p.setInputFiles("#docForm [name=f]", PDF); assert.ok(/trigonometria/.test(await p.inputValue("#docForm [name=titulo]")));
+    await p.selectOption("#docForm [name=asig]", "mates"); await p.click('#docForm .dc-e label:has([value="1"])'); await p.click("#docForm [type=submit]");
+    await p.waitForFunction(() => document.querySelector("#adm").hidden || /No se ha podido/.test(document.querySelector("#docEst").textContent), null, { timeout: 90000 });
+    const x = await p.evaluate(() => document.querySelector("#docEst")?.textContent || "bien"); assert.equal(x, "bien");
+  },
+  "un PDF que no se puede leer avisa y no deja nada a medias": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#documentos"); await p.click("[data-docsubir]");
+    await p.setInputFiles("#docForm [name=f]", { name: "roto.pdf", mimeType: "application/pdf", buffer: Buffer.from("nada") }); await p.selectOption("#docForm [name=asig]", "mates"); await p.click('#docForm .dc-e label:has([value="0"])'); await p.click("#docForm [type=submit]"); await p.waitForTimeout(1500);
+    assert.ok(/no se puede leer el PDF/.test(await A.texto(p, "#docEst"))); const d = await A.datos(p); assert.equal(Object.keys(d.compartidos || {}).length, 0); assert.ok(!((d.clase || {}).cambios || {}).recursos); assert.ok(await p.isEnabled("#docForm [type=submit]"));
+  },
+  "apunte de un compañero: al hacerlo premium su texto y sus fotos salen de lo que lee la clase, y vuelve entero": async (A, ctx) => {
+    const datos = { ...base(), apuntes: { a1: { autor: "u3", asig: "mates", titulo: "Derivadas", md: "# Texto secreto", estado: "aprobado", t: 1, aprobadoT: Date.now(), utiles: ["u2"], colaboradores: [] } }, "apuntes/a1/fotos": { 0: { d: "data:,foto0", i: 0 }, 1: { d: "data:,foto1", i: 1 } }, "apuntes/a1/mejoras": { m: { autor: "u2", md: "mejora secreta", estado: "pendiente", t: 1 } } };
+    const p = await A.pagina(ctx, { usuario: U.admin, datos }); await A.abrir(p, "#documentos"); await p.click('[data-estrella="ap:a1"]'); await p.waitForTimeout(400); let d = await A.datos(p);
+    assert.ok(!/secret|foto/.test(JSON.stringify([d.apuntes, d["apuntes/a1/fotos"], d["apuntes/a1/mejoras"]]))); assert.ok(Object.keys(d.compartidos).length === 3 && Object.values(d.compartidos).every(x => x.premium && x.asig === "mates"));
+    await A.abrir(p, "#apunte-a1"); assert.ok(/Texto secreto/.test(await A.texto(p, "#apMd")));
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: { ...d, accesos: { u2: ficha(false) } } }); await A.abrir(q, "#apunte-a1"); const t = await A.texto(q, "#view"); assert.ok(/No eres usuario premium/.test(t) && !/secreto/.test(t)); assert.ok(!(await A.hay(q, "[data-apfotos]")));
+    await servidor(q, "accesos", "u2", { premium: true }); await q.waitForTimeout(500); assert.ok(/Texto secreto/.test(await A.texto(q, "#apMd")), "con permiso se lee");
+    await p.evaluate(d => { localStorage.st = JSON.stringify(d); }, d); await A.abrir(p, "#documentos"); await p.click('[data-estrella="ap:a1"]'); await p.waitForTimeout(400); d = await A.datos(p);
+    assert.equal(d.apuntes.a1.md, "# Texto secreto"); assert.equal(d["apuntes/a1/mejoras"].m.md, "mejora secreta"); assert.deepEqual([d.compartidos["apm-a1-p1"].premium, d.compartidos["apm-a1-p1"].d, d.apuntes.a1.nfc], [false, "data:,foto1", 2]);
+    await p.click('[data-estrella="ap:a1"]'); await p.waitForTimeout(400); d = await A.datos(p); assert.deepEqual([d.apuntes.a1.md, d.compartidos["apm-a1"].np, d.compartidos["apm-a1-p1"].d, d.compartidos["apm-a1-p1"].premium], ["", 2, "data:,foto1", true], "se puede volver a cerrar");
+  },
+  "aprobar un apunte directamente como premium": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: { ...base(), apuntes: { a1: { autor: "u3", asig: "mates", titulo: "Derivadas", md: "secreto", estado: "pendiente", t: 1, utiles: [], colaboradores: [] } } } });
+    await A.abrir(p, "#apunte-a1"); await p.click("[data-apaprobar][data-premium]"); await p.waitForTimeout(500); const d = await A.datos(p); assert.deepEqual([d.apuntes.a1.estado, d.apuntes.a1.premium, d.apuntes.a1.md, d.compartidos["apm-a1"].md], ["aprobado", true, "", "secreto"]);
+  },
+};

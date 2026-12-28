@@ -1,8 +1,8 @@
 // 🎯 Preparar un examen: pistas de la clase, mapa de lo que va a entrar (predicción que aprende sola)
 // y exámenes de prueba hechos por la IA (Gemini, a través del Worker de Cloudflare) con corrección y puntos.
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, fs, auth, WORKER } from "./fb.js?v=1798482466";
-import { predecir, aprender, acierto, FUENTES, NIVELES, parecido } from "./prediccion.js?v=1798482466";
+import { db, fs, auth, WORKER } from "./fb.js?v=1798483384";
+import { predecir, aprender, acierto, FUENTES, NIVELES, parecido } from "./prediccion.js?v=1798483384";
 
 const H = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const PR = window.PR = { pistas: [], modelo: null, historial: [], misEx: [], ex: null, resp: [], res: null, cargando: false, abierto: null };
@@ -121,7 +121,7 @@ async function generar(e, pide) {
     const M = mapaDe(e);
     const d = await llamar("/examen", { examen: e.id, asig: e.asig, titulo: e.titulo, especificaciones: pide,
       mapa: M.slice(0, 30).map(x => ({ texto: x.texto, p: x.p })), temario: temasDe(e).map(t => t.titulo + ((t.puntos || []).length ? ": " + t.puntos.join(", ") : "")),
-      material: apuntesDe(e).sort((a, b) => (b.utiles || []).length - (a.utiles || []).length).slice(0, 6).map(a => `# ${a.titulo}\n${a.md}`) });
+      material: apuntesDe(e).filter(a => a.md).sort((a, b) => (b.utiles || []).length - (a.utiles || []).length).slice(0, 6).map(a => `# ${a.titulo}\n${a.md}`) });
     PR.ex = { id: d.id || null, examen: d.examen, puntos: !!d.puntos, t: Date.now() }; PR.resp = []; PR.res = null;
     if (!d.id) { const L = locales(); L.unshift({ lid: "l" + Date.now(), examen: e.id, titulo: d.examen.titulo, t: Date.now(), nota: null }); guardarLocal(L); PR.ex.lid = L[0].lid; }
     render(); document.getElementById("prEx")?.scrollIntoView({ block: "start" });

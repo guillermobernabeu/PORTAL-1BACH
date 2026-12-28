@@ -86,7 +86,7 @@ module.exports = {
   },
   "administrador: marcar un material como premium": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: { ...base(), compartidos: { doc1: { titulo: "x", paginas: [] } }, clase: { cambios: { recursos: { doc1: { nuevo: true, titulo: "Resumen secreto", asig: "bio", tri: 1, tema: "", tipo: "doc", url: "apuntes/#doc1" } } } } } });
-    await A.abrir(p, "#bio"); await p.evaluate(() => admForm("recursos", "doc1")); await p.check('#admForm [name="premium"]'); await p.click("#admForm [type=submit]"); await p.waitForTimeout(400);
+    await A.abrir(p, "#bio"); await p.evaluate(() => admForm("recursos", "doc1")); await p.click('#admForm .dc-e label:has([value="1"])'); await p.click("#admForm [type=submit]"); await p.waitForTimeout(400);
     const d = await A.datos(p); assert.equal(d.clase.cambios.recursos.doc1.premium, true); assert.equal(d.compartidos.doc1.premium, true, "también en el documento de Firebase");
   },
 };
