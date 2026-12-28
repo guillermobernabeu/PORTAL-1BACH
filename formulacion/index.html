@@ -99,12 +99,12 @@ sub,sup{font-size:.68em;line-height:0}
 <div class="card dominio" id="dominio"></div>
 <main id="main"></main>
 </div>
-<script src="motor.js?v=1798481330"></script>
-<script src="juego.js?v=1798481330"></script>
+<script src="motor.js?v=1798482256"></script>
+<script src="juego.js?v=1798482256"></script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1798481330";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1798482256";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1798481330";
+import { iniciarLateral } from "../shared/lateral.js?v=1798482256";
 copiaEnLaNube("form", () => ["form_v1"]);
 let ult = "", t = null;
 function enviar() { const r = [nOk(), TOTAL], k = r.join("/"); if (k === ult) return; ult = k; guardarProgreso("form", r[0], r[1]); }

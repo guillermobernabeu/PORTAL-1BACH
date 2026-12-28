@@ -71,7 +71,9 @@ module.exports = {
     const d2 = await A.datos(p); const r = Object.values(d2.reportes)[0];
     assert.equal(r.de, "u2"); assert.equal(r.a, "u3"); assert.equal(r.motivo, "Insulta");
     const q = await A.pagina(ctx, { usuario: U.admin, datos: d2 });
-    await A.abrir(q);
+    await A.abrir(q, "#mipanel");
+    assert.ok(/🚩 1/.test(await A.texto(q, ".adm-bar summary")), "se ve sin desplegar");
+    await q.click(".adm-bar summary");
     assert.ok(/Reportes \(1\)/.test(await A.texto(q, ".adm-bar")));
     await q.click("[data-admreportes]"); await q.waitForTimeout(300);
     assert.ok(/Gonzalo.*reportó a.*Sergio/.test(await A.texto(q, "#adm")));
