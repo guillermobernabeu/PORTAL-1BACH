@@ -1,0 +1,28 @@
+/* Documentos premium y estándar (Mi panel) */
+.dc-f{display:flex;flex-wrap:wrap;gap:8px}
+.dc-g{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dc-c{position:relative;display:flex;border:1px solid var(--rule);border-radius:14px;background:var(--paper)}
+.dc-c.pr{border-color:#d99a00;box-shadow:inset 0 0 0 1px #d99a00}
+.dc-o{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px 12px;border:0;border-radius:14px;background:none;color:var(--ink);font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.dc-o b{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere;margin-top:4px}.dc-o small{margin-top:auto;font-size:12.5px;line-height:1.3;color:var(--ink-2)}
+.dc-c.pr small{color:var(--ink);font-weight:700}
+.dc-o:focus-visible,.dc-s:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dc-s{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.dc-c .dc-s{position:absolute;top:2px;right:2px}
+.dc-s svg{width:26px;height:26px;fill:transparent;stroke:var(--ink-2);stroke-width:1.7;stroke-linejoin:round}
+.dc-s:hover svg{stroke:#d99a00}.dc-s[aria-pressed=true] svg{fill:#ffc531;stroke:#b87d00}.dc-s:disabled{cursor:progress}
+/* en las listas de Mi panel la estrella va también en la esquina */
+.mp-it.con-s{position:relative;padding-right:52px}.mp-it.con-s .dc-s{position:absolute;top:2px;right:4px}
+/* elegir premium o estándar en un formulario */
+.dc-e{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dc-e legend{padding:0 0 6px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.dc-e label,#admForm .dc-e label{position:relative;display:block;cursor:pointer}
+.dc-e input,#admForm .dc-e input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.dc-e label>span{display:flex;flex-direction:column;gap:2px;height:100%;box-sizing:border-box;padding:11px 12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink)}
+.dc-e b{font-size:15px}.dc-e small{font-size:12.5px;font-weight:400;color:var(--ink-2)}
+.dc-e input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in oklab,var(--accent) 10%,var(--paper))}
+.dc-e input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.dc-form{display:flex;flex-direction:column;gap:12px}
+.dc-form :is(input:not([type=radio]),select){width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink)}
+@media (max-width:600px){.dc-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.dc-f .fchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--sheet)}

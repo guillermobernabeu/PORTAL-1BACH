@@ -29,6 +29,7 @@ const $ = (s) => document.querySelector(s), H = (s) => String(s).replace(/[&<>"]
 const norm = (s) => [...s].map(c => { const x = c.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return x.length === 1 ? x : x[0] || " "; }).join("");
 const palabras = () => norm($("#q").value.trim()).split(/\s+/).filter(Boolean);
 let P = [], doc = null, cajas = {};   // cajas: dónde está cada palabra en cada página, [texto, x, y, ancho, alto] en milésimas
+document.documentElement.dataset.doc = "inorganica";   // el que se abre sin nada en la dirección (candado premium)
 const deHash = () => { const m = /^#([a-z0-9]+)(?:-p(\d+))?$/.exec(location.hash) || []; return [DOCS.some(d => d[0] === m[1]) ? m[1] : "inorganica", +m[2] || 0]; };
 function pinta() {
   const [d, n] = deHash();
@@ -67,9 +68,9 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-ir
 fetch("paginas.json").then(r => r.json()).then(j => { P = j; pinta(); return fetch("cajas.json").then(r => r.json()).then(c => { cajas = c; P.forEach(p => { p.y = p.ny = null; }); marca(); }).catch(() => {}); }).catch(() => { $("#main").innerHTML = "<p>No se han podido cargar los apuntes. Recarga la página.</p>"; });
 </script>
 <script type="module">
-import { exigirCuenta } from "../shared/fb.js?v=1798482466";
+import { exigirCuenta } from "../shared/fb.js?v=1798483384";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1798482466";
+import { iniciarLateral } from "../shared/lateral.js?v=1798483384";
 iniciarLateral({ recurso: "p-fyq-ap-inorg" });
 </script>
 </body></html>

@@ -145,19 +145,28 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
   });
   // ---------- documentos premium ----------
   A.tarjetaPremium = (titulo) => `<div class="prem-i" aria-hidden="true">🔒</div><h2 id="premT">No eres usuario premium</h2><p>${titulo ? `«${H(titulo)}» es un documento premium` : "Estos son documentos premium"} y no tienes acceso.</p><p>Para abrirlo tienes que hacerte premium: pídeselo al administrador.</p>`;
-  // páginas del portal abiertas con el enlace directo: si es premium sale el candado; si es de una asignatura quitada, se vuelve al inicio sin decir nada
+  // páginas del portal abiertas con el enlace directo: si es premium sale el candado; si es de una asignatura quitada, se vuelve al inicio sin decir nada.
+  // Se queda escuchando: si el administrador cambia un documento mientras está abierto, se cierra o se abre al momento.
+  let base = null, cb = {}, quitarCb = null, cerrado = false;
   async function mirarPremium() {
     const ruta = location.pathname.slice(RAIZ.pathname.length).replace(/index\.html$/, "");
     if (!ruta) return;
-    if (A.permisos.premium) document.getElementById("prem1b")?.remove();
-    if (A.permisos.premium && !A.permisos.asigNo.length) return;
+    if (quitarCb) { comprobar(ruta, true); return; }
+    quitarCb = fs.onSnapshot(fs.doc(db, "clase", "cambios"), s => { cb = (s.exists() && s.data().recursos) || {}; comprobar(ruta, true); }, () => comprobar(ruta, true));
+    addEventListener("hashchange", () => comprobar(ruta, false));
+  }
+  async function comprobar(ruta, recargar) {
     try {
-      const [base, cb] = await Promise.all([fetch(new URL("data/clase.json", RAIZ), { cache: "no-store" }).then(r => r.json()), fs.getDoc(fs.doc(db, "clase", "cambios")).then(s => (s.exists() && s.data().recursos) || {}).catch(() => ({}))]);
+      base = base || await fetch(new URL("data/clase.json", RAIZ), { cache: "no-store" }).then(r => r.json());
+      if (A.estado !== "aceptado") return;
       const L = [...(base.recursos || []).map(r => ({ ...r, ...(cb[r.id] || {}) })), ...Object.keys(cb).filter(id => cb[id] && cb[id].nuevo).map(id => cb[id])];
-      const deAqui = L.filter(r => !r.borrado && r.url && [ruta, ruta + location.hash].includes(String(r.url).replace(/index\.html/, "")));
+      // dentro de un documento la dirección puede llevar la página (#tema1-p3); sin nada, vale el que la página abre de entrada (data-doc)
+      const h = location.hash.replace(/-p\d+$/, "") || (document.documentElement.dataset.doc ? "#" + document.documentElement.dataset.doc : "");
+      const deAqui = L.filter(r => !r.borrado && r.url && [ruta, ruta + h].includes(String(r.url).replace(/index\.html/, "")));
       if (deAqui.length && deAqui.every(r => !A.puedeAsig(r.asig))) { location.replace(RAIZ.href); return; }
-      const r = deAqui.find(r => r.premium);
-      if (r && !A.permisos.premium) A.bloqueoPremium(r.titulo);
+      const r = deAqui.find(r => r.premium), puesto = document.getElementById("prem1b");
+      if (r && !A.permisos.premium) { cerrado = true; A.bloqueoPremium(r.titulo); }
+      else if (cerrado) { cerrado = false; if (puesto) puesto.remove(); if (recargar && ruta === "apuntes/") location.reload(); }   // su contenido no se había podido cargar
     } catch (e) {}
   }
   A.bloqueoPremium = (titulo) => {
@@ -178,7 +187,12 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
     if (ya) await fs.setDoc(r, quien, { merge: true });
     else if (dentro) await fs.setDoc(r, { nombreGoogle: d.nombre || "Sin nombre", fotoGoogle: d.foto || "", visto: Date.now(), ...quien });
   };
-  A.marcarPremium = async (id, v) => { const r = fs.doc(db, "compartidos", id); if ((await fs.getDoc(r)).exists()) await fs.setDoc(r, { premium: !!v }, { merge: true }); };
+  // añade a una escritura en bloque el candado de un documento de compartidos/ y el de cada una de sus páginas (compartidos/{id}-pN)
+  A.marcarPremium = async (b, id, v, asig) => {
+    const r = fs.doc(db, "compartidos", id), s = await fs.getDoc(r); if (!s.exists()) return;
+    const c = { premium: !!v, ...(asig ? { asig } : {}) }; b.set(r, c, { merge: true });
+    for (let i = 0; i < (s.data().np || 0); i++) b.set(fs.doc(db, "compartidos", id + "-p" + i), c, { merge: true });
+  };
   window.acceso1b = window.acceso1b || A;
   return A;
 }

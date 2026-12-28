@@ -122,7 +122,7 @@ module.exports = {
     assert.ok(!/Word formation|Vocabulary.*en \d+ días/.test(await A.texto(p, "#view")));
     const pub = await p.evaluate(() => document.querySelector("[data-mppub^='recursos:']")?.dataset.mppub);
     assert.ok(pub, "hay algo que publicar");
-    await p.click(`[data-mppub="${pub}"]`); await p.waitForTimeout(300); await p.click("#mpPubF button[type=submit]"); await p.waitForTimeout(800);
+    await p.click(`[data-mppub="${pub}"]`); await p.waitForTimeout(300); if (await A.hay(p, "#mpPubF .dc-e")) await p.click('#mpPubF .dc-e label:has([value="0"])'); await p.click("#mpPubF button[type=submit]"); await p.waitForTimeout(800);
     const d2 = await A.datos(p); const id = pub.split(":")[1];
     assert.ok(d2.clase.cambios.recursos[id] && d2.clase.cambios.recursos[id].nuevo, "publicado en la clase");
     const q = await A.pagina(ctx, { usuario: U.gon, datos: d2 });

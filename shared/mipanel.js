@@ -1,7 +1,7 @@
 // Mi panel: el proyecto 1 BACH completo de Guillermo, solo para el administrador.
 // Los datos y las páginas están cifrados (AES-GCM) en el repositorio público: sin la clave no se pueden leer.
 // Cada página tiene su propia clave; al publicar un documento solo se comparten las claves de sus páginas.
-import { db, fs, auth } from "./fb.js?v=1798482466";
+import { db, fs, auth } from "./fb.js?v=1798483384";
 
 const BASE = new URL("../", import.meta.url).href;
 const b64d = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -64,13 +64,14 @@ function filaExamen(e) {
     <div class="mp-a">${hp ? `<button type="button" class="mp-b" data-mpver="examenes:${H(e.id)}">📄 Ver ${hp} ${hp === 1 ? "hoja" : "hojas"}</button>` : ""}${botonPub("examenes", e)}</div></li>`;
 }
 function filaRecurso(r) {
+  const pub = r.tipo !== "chat" && (S.recursos || []).find(x => x.id === r.id);
   const n = paginasDe(r).length, abrir = n ? `<button type="button" class="mp-b" data-mpver="recursos:${H(r.id)}">📄 Ver ${n} ${n === 1 ? "página" : "páginas"}</button>` : r.url ? `<a class="mp-b" href="${H(r.url)}" target="_blank" rel="noopener">Abrir ↗</a>` : "";
-  return `<li class="mp-it${r.oculto ? " mp-oc" : ""}"><div class="mp-t"><b>${r.destacado ? "⭐ " : ""}${H(r.titulo)}</b><span>${H(r.cat || TIPOS.recursos)}${r.oculto ? " · oculto en tu panel" : ""}</span>${r.nota ? `<small>${H(r.nota)}</small>` : ""}</div><div class="mp-a">${abrir}${botonPub("recursos", r)}</div></li>`;
+  return `<li class="mp-it${r.oculto ? " mp-oc" : ""}${pub ? " con-s" : ""}">${pub ? estrella("rec:" + r.id, pub.premium, r.titulo) : ""}<div class="mp-t"><b>${r.destacado ? "📌 " : ""}${H(r.titulo)}</b><span>${H(r.cat || TIPOS.recursos)}${r.oculto ? " · oculto en tu panel" : ""}</span>${r.nota ? `<small>${H(r.nota)}</small>` : ""}</div><div class="mp-a">${abrir}${botonPub("recursos", r)}</div></li>`;
 }
 const ESTADO = { sin: "Sin ver", visto: "Visto", repasado: "Repasado", dominado: "Dominado" };
 function filaTema(t) {
-  const n = paginasDe(t).length;
-  return `<li class="mp-it"><div class="mp-t"><b>${H(t.titulo)}</b><span>${ESTADO[t.estado] || "Sin ver"}${t.tri ? ` · ${t.tri}.º trimestre` : ""}</span>${t.nota ? `<small>${H(t.nota)}</small>` : ""}</div>
+  const n = paginasDe(t).length, pub = (S.recursos || []).find(x => x.id === "ap-" + t.id);   // sus apuntes, si están publicados
+  return `<li class="mp-it${pub ? " con-s" : ""}">${pub ? estrella("rec:" + pub.id, pub.premium, pub.titulo) : ""}<div class="mp-t"><b>${H(t.titulo)}</b><span>${ESTADO[t.estado] || "Sin ver"}${t.tri ? ` · ${t.tri}.º trimestre` : ""}</span>${t.nota ? `<small>${H(t.nota)}</small>` : ""}</div>
     <div class="mp-a">${n ? `<button type="button" class="mp-b" data-mpver="temas:${H(t.id)}">📄 Apuntes (${n})</button>` : ""}${botonPub("temas", t)}</div></li>`;
 }
 function cabecera(titulo, extra) {
@@ -132,11 +133,12 @@ function formPub(tipo, x) {
    ${tipo === "examenes" ? `<p class="note">Se publica la fecha y lo que entra. ${x.nota ? "<b>Tu nota no se publica.</b> " : ""}${n ? "Tus hojas del examen tampoco." : ""}</p>` : ""}
    ${tipo !== "examenes" && n ? `<p class="note">Se compartirán ${tipo === "temas" ? "también los apuntes del tema: " : "sus "}${n} ${n === 1 ? "página" : "páginas"} (solo con los que entran con cuenta).</p>` : ""}
    ${tipo === "recursos" && /claude\.ai/.test(x.url || "") ? `<p class="note">⚠️ Es un enlace de Claude: para que tus compañeros puedan abrirlo, compártelo también desde Claude.</p>` : ""}
+   ${tipo === "recursos" || (tipo === "temas" && n) ? elegirPremium(esPremium(tipo === "temas" ? "ap-" + x.id : x.id)) : ""}
    <div class="adm-b"><button type="submit" class="btn-p" style="--cf:var(--accent)">Publicar</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`;
 }
-// al volver a publicar un documento se conserva si era premium
-const esPremium = id => [...(S.recursos || []), ...(S.borradosRec || [])].some(r => r.id === id && r.premium);
-async function publicar(tipo, id, titulo, desc) {
+// al volver a publicar un documento sale marcado lo que era; si es la primera vez, hay que elegir
+const esPremium = id => { const r = [...(S.recursos || []), ...(S.borradosRec || [])].find(r => r.id === id); return r ? !!r.premium : null; };
+async function publicar(tipo, id, titulo, desc, premium) {
   const x = MP.D[tipo].find(y => y.id === id); if (!x) return;
   const t = Date.now(), base = { titulo, asig: x.asig, nuevo: true, borrado: false, pub: t };
   let campos;
@@ -145,12 +147,12 @@ async function publicar(tipo, id, titulo, desc) {
     // los apuntes del tema se comparten como un material más de ese tema
     const P = paginasDe(x);
     if (P.length) { const rid = "ap-" + id;
-      await fs.setDoc(fs.doc(db, "compartidos", rid), { titulo: "Apuntes: " + titulo, asig: x.asig, cat: "Apuntes", paginas: P.map(p => MP.D.pag[p]), premium: esPremium(rid), t });
-      await window.guardarCambio("recursos", rid, { titulo: "Apuntes: " + titulo, asig: x.asig, nuevo: true, borrado: false, pub: t, tri: x.tri || 1, tema: id, tipo: "doc", cat: "Apuntes", nota: P.length + " páginas", url: "apuntes/#" + rid }); } }
+      await fs.setDoc(fs.doc(db, "compartidos", rid), { titulo: "Apuntes: " + titulo, asig: x.asig, cat: "Apuntes", paginas: P.map(p => MP.D.pag[p]), premium, t });
+      await window.guardarCambio("recursos", rid, { titulo: "Apuntes: " + titulo, asig: x.asig, nuevo: true, borrado: false, pub: t, tri: x.tri || 1, tema: id, tipo: "doc", cat: "Apuntes", nota: P.length + " páginas", url: "apuntes/#" + rid, premium }); } }
   else {
     const P = paginasDe(x);
-    campos = { ...base, tri: x.tri ?? 1, tema: pubDe("temas", x.tema) ? x.tema : "", tipo: P.length ? "doc" : x.tipo, cat: x.cat || "", nota: desc, claude: !!x.claude, destacado: !!x.destacado, url: P.length ? "apuntes/#" + id : (x.url || "") };
-    if (P.length) await fs.setDoc(fs.doc(db, "compartidos", id), { titulo, asig: x.asig, cat: x.cat || "", paginas: P.map(p => MP.D.pag[p]), premium: esPremium(id), t });
+    campos = { ...base, tri: x.tri ?? 1, tema: pubDe("temas", x.tema) ? x.tema : "", tipo: P.length ? "doc" : x.tipo, cat: x.cat || "", nota: desc, claude: !!x.claude, destacado: !!x.destacado, premium, url: P.length ? "apuntes/#" + id : (x.url || "") };
+    if (P.length) await fs.setDoc(fs.doc(db, "compartidos", id), { titulo, asig: x.asig, cat: x.cat || "", paginas: P.map(p => MP.D.pag[p]), premium, t });
   }
   await window.guardarCambio(tipo, id, campos);
 }
@@ -174,7 +176,7 @@ document.addEventListener("submit", ev => {
   const f = ev.target;
   if (f.id === "mpClaveF") { ev.preventDefault(); const k = f.elements.k.value.trim(); if (k) cargar(k); return; }
   if (f.id === "mpPubF") { ev.preventDefault(); const b = f.querySelector("[type=submit]"); b.disabled = true;
-    publicar(f.dataset.t, f.dataset.id, f.elements.titulo.value.trim(), f.elements.desc.value.trim())
+    publicar(f.dataset.t, f.dataset.id, f.elements.titulo.value.trim(), f.elements.desc.value.trim(), f.elements.premium ? f.elements.premium.value === "1" : false)
       .then(() => { admCerrar(); toast("Publicado: ya lo ve toda la clase."); })
       .catch(e => { b.disabled = false; toast("No se ha podido publicar (" + (e.code || e.message || "error") + ")."); }); }
 });

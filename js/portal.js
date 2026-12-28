@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798482466";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798483384";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -53,6 +53,53 @@ function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (q
   quitarRep = fs.onSnapshot(fs.collection(fdb, "reportes"), snap => { S.reportes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.t || 0) - (a.t || 0)); if (S.admin) admZona(); }, () => { S.reportes = []; }); }
 window.guardarCambios = (tipo, mapa) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: mapa }, { merge: true });
 window.guardarCambio = (tipo, id, campos) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: { [id]: campos } }, { merge: true });
+// ---------- documentos: premium o estándar, y subirlos ----------
+// Todo va en una sola escritura: o cambian a la vez el candado (compartidos/, lo que miran las reglas) y lo que se enseña (clase/cambios), o no cambia nada.
+window.ponerPremium = async (r, v, campos = {}) => {
+  const b = fs.writeBatch(fdb), comp = compDe(r);
+  if (comp) await acceso.marcarPremium(b, comp, v, campos.asig);
+  b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [r.id]: { ...campos, premium: !!v } } }, { merge: true });
+  await b.commit();
+};
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/", MAX_PAG = 80, MAX_B = 450000;   // un documento de Firestore admite 1 MB
+const conAviso = t => Object.assign(new Error(t), { aviso: t });
+function aJpeg(c) { let q = 0.86, d = c.toDataURL("image/jpeg", q); while (d.length * 0.75 > MAX_B && q > 0.4) { q -= 0.1; d = c.toDataURL("image/jpeg", q); } return d.length * 0.75 <= MAX_B * 1.5 ? d : null; }
+async function* paginasDe(files, est) {
+  for (const f of files) {
+    if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { let d; try { d = await reducir(f, 1600, false, MAX_B); } catch (e) { throw conAviso(`no se puede leer «${f.name}»`); } yield d; continue; }
+    let pdf;
+    try { const L = await import(PDFJS + "pdf.min.mjs"); L.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; pdf = await L.getDocument({ data: await f.arrayBuffer(), cMapUrl: PDFJS.replace("legacy/build/", "cmaps/"), cMapPacked: true, standardFontDataUrl: PDFJS.replace("legacy/build/", "standard_fonts/"), isEvalSupported: false }).promise; }
+    catch (e) { throw conAviso(e.name === "PasswordException" ? "el PDF tiene contraseña" : "no se puede leer el PDF"); }
+    if (pdf.numPages > MAX_PAG) throw conAviso(`el PDF tiene ${pdf.numPages} páginas y el máximo son ${MAX_PAG}`);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      est(`Preparando página ${n} de ${pdf.numPages}…`);
+      const p = await pdf.getPage(n), u = p.getViewport({ scale: 1 }); let d = null;
+      for (let lado = 1700; !d && lado > 700; lado *= 0.8) {
+        const vp = p.getViewport({ scale: lado / Math.max(u.width, u.height) }), c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        await p.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff" }).promise; d = aJpeg(c);
+      }
+      if (!d) throw conAviso(`la página ${n} pesa demasiado`);
+      p.cleanup(); yield d;
+    }
+    pdf.destroy();
+  }
+}
+window.subirDocumento = async (files, m, est) => {
+  const t = Date.now(), id = "d" + t.toString(36), ref = i => fs.doc(fdb, "compartidos", id + "-p" + i); let n = 0;
+  est("Preparando el documento…");
+  try {
+    for await (const d of paginasDe(files, est)) {
+      if (n >= MAX_PAG) throw conAviso(`el máximo son ${MAX_PAG} páginas`);
+      await fs.setDoc(ref(n), { d, i: n, de: id, premium: m.premium, asig: m.asig }); n++;
+    }
+    if (!n) throw conAviso("no hay ninguna página");
+    est("Publicando…");
+    const b = fs.writeBatch(fdb);
+    b.set(fs.doc(fdb, "compartidos", id), { titulo: m.titulo, asig: m.asig, cat: "Apuntes", paginas: [], np: n, premium: m.premium, t });
+    b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [id]: { titulo: m.titulo, asig: m.asig, tri: m.tri, tema: m.tema, tipo: "doc", cat: "Apuntes", nota: n + (n === 1 ? " página" : " páginas"), url: "apuntes/#" + id, premium: m.premium, nuevo: true, borrado: false, pub: t } } }, { merge: true });
+    await b.commit();
+  } catch (e) { for (let i = 0; i <= n; i++) fs.deleteDoc(ref(i)).catch(() => {}); throw e; }   // no se quedan páginas sueltas
+};
 S.admin = modoAdmin();
 document.addEventListener("admin1b", e => { S.admin = !!e.detail; const era = S.esAdmin; S.esAdmin = !!window.__esAdmin1b; if (S.esAdmin && route().startsWith("mipanel")) cargarMiPanel(); if (era !== S.esAdmin || (S.esAdmin && !quitarRep)) verReportes(); render(); if (!$("#ficha").hidden) admDecorar(); });
 function aplicar() {
@@ -101,7 +148,7 @@ document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m =
 function primerNombre() { const u = (S.amigos || {})[S.uid] || {}; return String(u.nombre || S.nombreCompleto || "").trim().split(/\s+/)[0] || ""; }
 window.entrarGoogle = () => gEntrar().catch(e => toast("No se pudo entrar (" + (e.code || "error") + ")."));
 window.salirPortal = async () => { try { sessionStorage.removeItem("dentro"); } catch (e) {} await gSalir(); location.hash = ""; location.reload(); };
-const RUTAS_VIVAS = ["amigos", "resumen", "perfil", "companeros", "apuntes"];
+const RUTAS_VIVAS = ["amigos", "resumen", "perfil", "companeros", "apuntes", "documentos"];
 alCambiarSesion(async user => {
   quitar.forEach(f => f()); quitar = [];
   if (!user) {

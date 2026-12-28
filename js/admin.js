@@ -2,7 +2,7 @@
 // (parte del antiguo script de index.html; los archivos js/ se cargan en orden y comparten las variables)
 // ---------- modo administrador: editar, borrar y añadir exámenes y materiales ----------
 const ADM_CAMPOS={temas:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["titulo","Título del tema","text"],["nota","Nota (qué entra, páginas…)","area"]],examenes:[["asig","Asignatura","asig"],["titulo","Título","text"],["fecha","Fecha","date"],["alcance","Qué entra","area"],["horas","Horas de estudio (aprox.)","num"],["hecho","Ya hecho","check"]],
-  recursos:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["tema","Tema","tema"],["titulo","Título","text"],["nota","Descripción corta","text"],["para","Para qué sirve (sale al tocar el icono)","area"],["icono","Icono: un emoji o hasta 4 letras (vacío = automático)","text"],["url","Enlace (https://… o carpeta del portal, p. ej. verbos/)","text"],["premium","⭐ Documento premium: solo lo abre quien tenga el permiso","check"]]};
+  recursos:[["asig","Asignatura","asig"],["tri","Trimestre","tri"],["tema","Tema","tema"],["titulo","Título","text"],["nota","Descripción corta","text"],["para","Para qué sirve (sale al tocar el icono)","area"],["icono","Icono: un emoji o hasta 4 letras (vacío = automático)","text"],["url","Enlace (https://… o carpeta del portal, p. ej. verbos/)","text"],["premium","Premium o estándar","prem"]]};
 function admDecorar(){document.querySelectorAll(".admx").forEach(x=>x.remove());document.body.classList.toggle("modo-adm",!!S.admin);if(!S.admin)return;
   const pon=(sel,tipo,attr)=>document.querySelectorAll(sel).forEach(el=>{const id=el.getAttribute(attr);const b=document.createElement("span");b.className="admx";
     b.innerHTML=`${tipo!=="examenes"?`<button type="button" data-admmove="${tipo}:${esc(id)}:-1" title="Subir">↑</button><button type="button" data-admmove="${tipo}:${esc(id)}:1" title="Bajar">↓</button>`:""}<button type="button" data-admedit="${tipo}:${esc(id)}" title="Editar">✏️</button><button type="button" data-admdel="${tipo}:${esc(id)}" title="Borrar para todos">🗑</button>`;el.append(b)});
@@ -17,6 +17,7 @@ function admZona(){document.querySelector(".adm-zona")?.remove();if(!S.admin||ro
   const n=pendientesAcc().length,nr=(S.reportes||[]).length,nb=(S.borradosEx||[]).length+(S.borradosRec||[]).length+(S.borradosTem||[]).length;
   const z=document.createElement("div");z.className="adm-zona";
   z.innerHTML=`<a class="adm-acc" href="#solicitudes"><b>🔑 Accesos</b><span>${n?"Quieren entrar en 1 BACH":"Solicitudes y permisos de cada persona"}</span>${n?`<em>${n} por revisar</em>`:""}<i aria-hidden="true">→</i></a>
+    <a class="adm-acc" href="#documentos"><b>⭐ Documentos</b><span>Subir y elegir cuáles son premium</span><i aria-hidden="true">→</i></a>
     <details class="adm-bar" ${admAbierta?"open":""}><summary><b>🛠 Administrador</b><span>Añadir exámenes, material y temas</span>${nr?`<em>🚩 ${nr}</em>`:""}<i aria-hidden="true">▾</i></summary><div class="adm-bar-c"><p>En Clase, mantén pulsado un elemento para editarlo, moverlo o borrarlo. Lo que cambies lo ven todos al momento.</p><button type="button" data-admnew="examenes">+ Añadir examen</button><button type="button" data-admnew="recursos">+ Añadir material</button><button type="button" data-admnew="temas">+ Añadir tema</button><button type="button" data-admreportes>🚩 Reportes${nr?` (${nr})`:""}</button><button type="button" data-admexpulsados>🚫 Expulsados y bloqueos</button><button type="button" data-admpush>🔔 Push</button>${nb?`<button type="button" data-admpapelera>🗑 Borrados (${nb})</button>`:""}</div></details>`;
   const c=document.querySelector("#view .mp-head"),t=document.querySelector("#view .admtabs");
   if(c)c.after(z);else if(t)t.after(z);else $("#view").prepend(z)}
@@ -56,18 +57,18 @@ function admForm(tipo,id){const nuevo=!id,o=nuevo?{asig:route()!=="resumen"&&AN[
     if(t==="tri")return `<label>${l}<select name="${k}">${[1,2,3].map(n=>`<option value="${n}" ${n==v?"selected":""}>${n}.º</option>`).join("")}</select></label>`;
     if(t==="tema")return `<label>${l}<select name="${k}"><option value="">(sin tema)</option>${temasDe2(o.asig||"ingles").map(x=>`<option value="${esc(x.id)}" ${x.id===v?"selected":""}>${esc(x.titulo)}</option>`).join("")}</select></label>`;
     if(t==="area")return `<label>${l}<textarea name="${k}" rows="3">${esc(v)}</textarea></label>`;
+    if(t==="prem")return elegirPremium(nuevo?null:!!o[k]);
     if(t==="check")return `<label class="chk"><input type="checkbox" name="${k}" ${v?"checked":""}> ${l}</label>`;
     return `<label>${l}<input name="${k}" type="${t==="num"?"number":t==="date"?"date":"text"}" ${t==="num"?'step="0.5" min="0"':""} value="${esc(v)}"></label>`};
   admModal(`<h2>${nuevo?"Añadir":"Editar"} ${tipo==="examenes"?"examen":tipo==="temas"?"tema":"material"}</h2><form id="admForm" data-tipo="${tipo}" data-id="${esc(id||"")}">${ADM_CAMPOS[tipo].map(campo).join("")}
     <div class="adm-b"><button type="submit" class="btn-p" style="--cf:var(--accent)">Guardar</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`)}
 async function admGuardar(form){const tipo=form.dataset.tipo,id=form.dataset.id||("n"+Date.now().toString(36)),c={};
-  for(const [k,,t] of ADM_CAMPOS[tipo]){const el=form.elements[k];if(!el)continue;c[k]=t==="check"?el.checked:t==="num"?(el.value===""?null:Number(el.value)):t==="tri"?Number(el.value):el.value.trim()}
+  for(const [k,,t] of ADM_CAMPOS[tipo]){const el=form.elements[k];if(!el)continue;c[k]=t==="check"?el.checked:t==="prem"?el.value==="1":t==="num"?(el.value===""?null:Number(el.value)):t==="tri"?Number(el.value):el.value.trim()}
   if(!c.titulo){toast("Pon un título.");return}
   if(tipo==="recursos"&&c.url&&!/^https:\/\//.test(c.url)&&!INTERNO.test(c.url)){toast("El enlace tiene que empezar por https:// o ser una carpeta del portal (p. ej. verbos/).");return}
   if(!form.dataset.id)c.nuevo=true;c.borrado=false;
-  // un documento de «Mi panel» lleva el candado también en Firebase, que es lo que impide leerlo
-  const comp=tipo==="recursos"&&/^apuntes\/#([A-Za-z0-9_-]+)$/.exec(c.url||"");
-  try{if(comp)await acceso1b.marcarPremium(comp[1],c.premium);await window.guardarCambio(tipo,id,c);admCerrar();toast("Guardado. Ya lo ven todos.")}catch(e){toast("No se ha podido guardar ("+(e.code||"error")+").")}}
+  // un documento de compartidos/ lleva el candado y la asignatura también allí, que es lo que miran las reglas
+  try{if(tipo==="recursos")await window.ponerPremium({id,...c},c.premium,c);else await window.guardarCambio(tipo,id,c);admCerrar();toast("Guardado. Ya lo ven todos.")}catch(e){toast("No se ha podido guardar ("+(e.code||"error")+").")}}
 document.addEventListener("click",ev=>{if(!ev.target.closest)return;
   const mv=ev.target.closest("[data-admmove]");if(mv){ev.preventDefault();ev.stopImmediatePropagation();admMover(...mv.dataset.admmove.split(":"));return}
   const ed=ev.target.closest("[data-admedit]"),dl=ev.target.closest("[data-admdel]"),nw=ev.target.closest("[data-admnew]"),pp=ev.target.closest("[data-admpapelera]"),rs=ev.target.closest("[data-admrest]");

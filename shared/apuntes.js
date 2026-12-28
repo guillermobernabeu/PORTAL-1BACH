@@ -2,7 +2,7 @@
 // Cualquiera sube fotos de sus apuntes, la IA (Gemini, a través del Worker de Cloudflare) los pasa a limpio,
 // el administrador los aprueba y todos pueden darles 👍 y proponer mejoras. Puntos y niveles por colaborar.
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, fs, auth, enviarPush } from "./fb.js?v=1798482466";
+import { db, fs, auth, enviarPush, acceso } from "./fb.js?v=1798483384";
 
 const CONVERSOR = "https://apuntes-1bach1.maison-ichie.workers.dev";
 const MAX_FOTOS = 10;
@@ -10,7 +10,7 @@ const PTS = { apunte: 50, util: 5, mejora: 20, topeDia: 3 };
 const NIVELES = [[0, "🌱", "Novato"], [100, "📗", "Colaborador"], [300, "🎓", "Experto"], [700, "🏆", "Leyenda"]];
 const H = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const AP = window.AP = { lista: [], mios: [], pend: [], uid: null, borrador: null };
-const rerender = () => { const r = route(); if (r === "apuntes" || r.startsWith("apunte-") || r === "resumen") render(); };
+const rerender = () => { const r = route(); if (r === "documentos" || r === "apuntes" || r.startsWith("apunte-") || r === "resumen") render(); };
 
 // ---------- librerías para mostrar Markdown y fórmulas (se cargan solo cuando hacen falta) ----------
 let libs = null;
@@ -49,6 +49,34 @@ onAuthStateChanged(auth, suscribir);
 document.addEventListener("admin1b", verPendientes);
 const todos = () => { const m = new Map(); [...AP.lista, ...AP.mios, ...AP.pend].forEach(a => m.set(a.id, a)); return [...m.values()]; };
 
+// ---------- premium ----------
+// El texto y las fotos de un apunte premium no pueden estar en apuntes/{id}, que lo lee toda la clase: pasan a compartidos/apm-{id}
+// (las fotos, a sus páginas -pN), que solo se abre con el permiso. El apunte se queda sin texto y con premium: true, así sigue saliendo con su candado.
+// Las mejoras propuestas llevan el apunte entero, así que su texto también se guarda allí. Al volver a estándar, las fotos se quedan donde están, sin candado.
+const apm = (id, i) => fs.doc(db, "compartidos", "apm-" + id + (i === undefined ? "" : "-p" + i));
+AP.ponerPremium = async (id, v, extra = {}) => {
+  const ref = fs.doc(db, "apuntes", id), s = await fs.getDoc(ref); if (!s.exists()) throw new Error("ya no existe");
+  const a = s.data(), b = fs.writeBatch(db), mej = (await fs.getDocs(fs.collection(db, "apuntes", id, "mejoras"))).docs, mref = m => fs.doc(db, "apuntes", id, "mejoras", m);
+  if (v && !a.cerrado) {
+    const fotos = (await fs.getDocs(fs.collection(db, "apuntes", id, "fotos"))).docs.sort((x, y) => x.data().i - y.data().i), np = fotos.length || a.nfc || 0, c = { premium: true, asig: a.asig };
+    b.set(apm(id), { ...c, titulo: a.titulo, paginas: [], np, md: a.md, mej: Object.fromEntries(mej.map(m => [m.id, m.data().md || ""])), t: Date.now() });
+    if (fotos.length) fotos.forEach((f, i) => { b.set(apm(id, i), { ...c, d: f.data().d, i }); b.delete(fs.doc(db, "apuntes", id, "fotos", f.id)); });
+    else for (let i = 0; i < np; i++) b.set(apm(id, i), c, { merge: true });
+    mej.forEach(m => b.update(mref(m.id), { md: "" }));
+    b.update(ref, { ...extra, premium: true, cerrado: true, md: "", nfc: np });
+  } else if (!v && a.cerrado) {
+    const g = await fs.getDoc(apm(id)); if (!g.exists()) throw new Error("falta su contenido");
+    await acceso.marcarPremium(b, "apm-" + id, false);
+    mej.forEach(m => { const t = (g.data().mej || {})[m.id]; if (t) b.update(mref(m.id), { md: t }); });
+    b.update(ref, { ...extra, premium: false, cerrado: false, md: g.data().md });
+  } else b.update(ref, { ...extra, premium: !!v });
+  await b.commit();
+};
+const sinPermiso = a => a.premium && !acceso.puede("premium");
+const mdCerrado = {};   // texto de los apuntes premium ya abiertos
+async function textoDe(a) { if (!a.cerrado) return a.md; return mdCerrado[a.id] || (mdCerrado[a.id] = (await fs.getDoc(apm(a.id))).data().md); }
+document.addEventListener("acceso1b", () => { for (const k in mdCerrado) delete mdCerrado[k]; rerender(); });
+
 // ---------- puntos y niveles (se calculan de los apuntes aprobados: nadie puede inventárselos) ----------
 const dia = t => new Date(t || 0).toDateString();
 AP.puntos = (uid) => {
@@ -69,7 +97,7 @@ const nomA = a => (typeof NOM !== "undefined" && NOM[a]) || a;
 const fecha = t => new Date(t || 0).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 function tarjeta(a) {
   const u = (a.utiles || []).length;
-  return `<a class="ap-c" href="#apunte-${H(a.id)}"><span class="ap-k" data-a="${H(a.asig)}">${H(nomA(a.asig))}${a.tema ? " · " + H(a.tema) : ""}</span><b>${H(a.titulo)}</b>
+  return `<a class="ap-c" href="#apunte-${H(a.id)}"><span class="ap-k" data-a="${H(a.asig)}">${H(nomA(a.asig))}${a.tema ? " · " + H(a.tema) : ""}</span><b>${a.premium ? (sinPermiso(a) ? "🔒 " : "⭐ ") : ""}${H(a.titulo)}</b>
     <span class="ap-m">${avatar(a.autor, 20)} ${H(nombreDe(a.autor) || "Alguien")} · ${fecha(a.aprobadoT || a.t)}${u ? ` · 👍 ${u}` : ""}${(a.colaboradores || []).length ? ` · ✏️ ${(a.colaboradores || []).length}` : ""}${a.estado === "pendiente" ? ' · <i class="ap-p">⏳ Pendiente de aprobar</i>' : a.estado === "rechazado" ? ' · <i class="ap-r">No aprobado</i>' : ""}</span></a>`;
 }
 function vistaLista() {
@@ -114,20 +142,20 @@ function vistaApunte(id) {
    ${a.estado === "rechazado" ? `<div class="ap-aviso ap-no">No se ha aprobado${a.motivo ? ": " + H(a.motivo) : ""}.</div>` : ""}
    <article class="sheet ap-doc"><header class="ap-dh"><span class="ap-k" data-a="${H(a.asig)}">${H(nomA(a.asig))}${a.tema ? " · " + H(a.tema) : ""}</span><h2>${H(a.titulo)}</h2>
      <span class="ap-m">${avatar(a.autor, 22)} <b data-perfil="${H(a.autor)}">${H(nombreDe(a.autor) || "Alguien")}</b>${col.length ? ` · mejorado por ${col.map(c => H((nombreDe(c) || "alguien").split(" ")[0])).join(", ")}` : ""} · ${fecha(a.aprobadoT || a.t)}</span></header>
-    <div class="ap-md" id="apMd"></div>
-    <div class="ap-acc">${a.estado === "aprobado" ? `<button type="button" class="ap-util${yoUtil ? " on" : ""}" data-aputil="${H(a.id)}" ${mio ? "disabled title=\"No puedes darte 👍 a ti mismo\"" : ""}>👍 Útil · ${(a.utiles || []).length}</button><button type="button" class="btn-sec" data-apmejorar="${H(a.id)}">✏️ Proponer mejora</button>` : ""}
-     <button type="button" class="btn-sec" data-apfotos="${H(a.id)}">📷 Ver fotos originales</button>
-     ${S.esAdmin && a.estado !== "aprobado" ? `<button type="button" class="btn-p" style="--cf:#167a3a" data-apaprobar="${H(a.id)}">✅ Aprobar</button>` : ""}
+    ${sinPermiso(a) ? `<div class="prem">${acceso.tarjetaPremium(a.titulo)}</div>` : `<div class="ap-md" id="apMd"></div>`}
+    <div class="ap-acc">${a.estado === "aprobado" ? `<button type="button" class="ap-util${yoUtil ? " on" : ""}" data-aputil="${H(a.id)}" ${mio ? "disabled title=\"No puedes darte 👍 a ti mismo\"" : ""}>👍 Útil · ${(a.utiles || []).length}</button>${a.premium ? "" : `<button type="button" class="btn-sec" data-apmejorar="${H(a.id)}">✏️ Proponer mejora</button>`}` : ""}
+     ${sinPermiso(a) ? "" : `<button type="button" class="btn-sec" data-apfotos="${H(a.id)}">📷 Ver fotos originales</button>`}
+     ${S.esAdmin && a.estado !== "aprobado" ? `<button type="button" class="btn-p" style="--cf:#167a3a" data-apaprobar="${H(a.id)}">✅ Aprobar como estándar</button><button type="button" class="btn-sec" data-apaprobar="${H(a.id)}" data-premium>⭐ Aprobar como premium</button>` : ""}
      ${S.esAdmin && a.estado === "pendiente" ? `<button type="button" class="btn-sec" data-aprechazar="${H(a.id)}">Rechazar</button>` : ""}
      ${S.esAdmin || (mio && a.estado !== "aprobado") ? `<button type="button" class="btn-sec" data-apborrar="${H(a.id)}">🗑 Borrar</button>` : ""}</div>
     <div id="apFotosV"></div></article>
-   <section class="sheet" id="apMejoras"><header><h2>✏️ Mejoras propuestas</h2></header><div class="empty">Cargando…</div></section></div>`;
+   ${a.premium ? "" : `<section class="sheet" id="apMejoras"><header><h2>✏️ Mejoras propuestas</h2></header><div class="empty">Cargando…</div></section>`}</div>`;
 }
 AP.pintarMd = pintarMd;
 AP.html = (r) => r === "apuntes" ? vistaLista() : r === "subir-apunte" ? vistaSubir() : vistaApunte(r.slice(7));
 AP.montar = (r) => {
   if (r === "subir-apunte" && AP.borrador && AP.borrador.fase === "md") pintarMd(document.getElementById("apPrev"), AP.borrador.md);
-  if (r.startsWith("apunte-")) { const a = todos().find(x => x.id === r.slice(7)); if (a) { pintarMd(document.getElementById("apMd"), a.md); verMejoras(a); } }
+  if (r.startsWith("apunte-")) { const a = todos().find(x => x.id === r.slice(7)); if (a && !sinPermiso(a)) textoDe(a).then(t => pintarMd(document.getElementById("apMd"), t)).catch(() => { const e = document.getElementById("apMd"); if (e) e.textContent = "No se ha podido cargar el apunte."; }); if (a && !a.premium) verMejoras(a); }
 };
 
 // ---------- mejoras ----------
@@ -135,7 +163,7 @@ let quitarMej = null;
 function verMejoras(a) {
   if (quitarMej) quitarMej();
   quitarMej = fs.onSnapshot(fs.collection(db, "apuntes", a.id, "mejoras"), s => {
-    const el = document.getElementById("apMejoras"); if (!el) { quitarMej(); quitarMej = null; return; }
+    const el = document.getElementById("apMejoras"); if (!el) { if (quitarMej) quitarMej(); quitarMej = null; return; }
     const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => m.estado === "pendiente").sort((x, y) => x.t - y.t), puede = S.esAdmin || a.autor === AP.uid;
     el.innerHTML = `<header><h2>✏️ Mejoras propuestas</h2><span class="note">${puede ? "Acéptala si mejora el apunte: quien la propone gana +" + PTS.mejora : "Si ves algo mal o que falta, propón una mejora"}</span></header>` +
       (L.length ? L.map(m => `<div class="ap-mej"><div class="ap-m">${avatar(m.autor, 22)} <b>${H(nombreDe(m.autor) || "Alguien")}</b> · ${fecha(m.t)}</div>${m.nota ? `<p>${H(m.nota)}</p>` : ""}
@@ -203,12 +231,13 @@ document.addEventListener("click", async ev => {
   if (q("[data-apconvertir]")) { ev.preventDefault(); convertir(); return; }
   if ((el = q("[data-aputil]"))) { const a = AP.lista.find(x => x.id === el.dataset.aputil); if (!a) return; const ya = (a.utiles || []).includes(AP.uid);
     fs.updateDoc(fs.doc(db, "apuntes", a.id), { utiles: ya ? fs.arrayRemove(AP.uid) : fs.arrayUnion(AP.uid) }).catch(e => toast("No se ha podido (" + (e.code || "error") + "). ")); return; }
-  if ((el = q("[data-apfotos]"))) { const id = el.dataset.apfotos; try { const s = await fs.getDocs(fs.collection(db, "apuntes", id, "fotos")); const urls = s.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d);
+  if ((el = q("[data-apfotos]"))) { const id = el.dataset.apfotos; try { const nfc = (todos().find(x => x.id === id) || {}).nfc; const L = nfc ? await Promise.all(Array.from({ length: nfc }, (_, i) => fs.getDoc(apm(id, i)))) : (await fs.getDocs(fs.collection(db, "apuntes", id, "fotos"))).docs; const urls = L.map(d => d.data()).sort((a, b) => a.i - b.i).map(x => x.d);
       if (!urls.length) { toast("Este apunte no tiene fotos."); return; } const a = todos().find(x => x.id === id) || {}; abrirVisor(`${nomA(a.asig)} · ${a.titulo || "Apunte"}`, "Fotos originales", urls); } catch (e) { toast("No se han podido cargar las fotos."); } return; }
-  if ((el = q("[data-apaprobar]"))) { const ap = todos().find(x => x.id === el.dataset.apaprobar); fs.updateDoc(fs.doc(db, "apuntes", el.dataset.apaprobar), { estado: "aprobado", aprobadoT: Date.now(), motivo: "" }).then(() => { toast("Aprobado: ya lo ve toda la clase."); if (ap) enviarPush({ tipo: "apunte", a: [ap.autor], extra: ap.titulo, url: "#apunte-" + ap.id }); }).catch(e => toast("No se ha podido (" + (e.code || "error") + ").")); return; }
+  if ((el = q("[data-apaprobar]"))) { const ap = todos().find(x => x.id === el.dataset.apaprobar); const prem = "premium" in el.dataset; AP.ponerPremium(el.dataset.apaprobar, prem, { estado: "aprobado", aprobadoT: Date.now(), motivo: "" }).then(() => { toast(prem ? "Aprobado: solo lo abren los usuarios premium." : "Aprobado: ya lo ve toda la clase."); if (ap) enviarPush({ tipo: "apunte", a: [ap.autor], extra: ap.titulo, url: "#apunte-" + ap.id }); }).catch(e => toast("No se ha podido (" + (e.code || "error") + ").")); return; }
   if ((el = q("[data-aprechazar]"))) { admModal(`<h2>Rechazar apunte</h2><form id="apRechF" data-id="${H(el.dataset.aprechazar)}" class="ap-form"><label class="rep-l">Motivo (lo verá el autor)<textarea name="m" rows="3" maxlength="300"></textarea></label><div class="adm-b"><button class="btn-p" style="--cf:#d4231c">Rechazar</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`); return; }
   if ((el = q("[data-apborrar]"))) { if (!el.dataset.c) { el.dataset.c = 1; el.textContent = "¿Seguro? Pulsa otra vez"; return; }
-    fs.deleteDoc(fs.doc(db, "apuntes", el.dataset.apborrar)).then(() => { toast("Borrado."); location.hash = "apuntes"; }).catch(e => toast("No se ha podido (" + (e.code || "error") + ").")); return; }
+    const bid = el.dataset.apborrar, nfc = (todos().find(x => x.id === bid) || {}).nfc;
+    fs.deleteDoc(fs.doc(db, "apuntes", bid)).then(() => { if (nfc !== undefined) { fs.deleteDoc(apm(bid)).catch(() => {}); for (let i = 0; i < nfc; i++) fs.deleteDoc(apm(bid, i)).catch(() => {}); } toast("Borrado."); location.hash = "apuntes"; }).catch(e => toast("No se ha podido (" + (e.code || "error") + ").")); return; }
   if ((el = q("[data-apmejorar]"))) { const a = todos().find(x => x.id === el.dataset.apmejorar); if (!a) return;
     admModal(`<h2>✏️ Proponer mejora</h2><p>Corrige o completa el apunte. Si el autor o el administrador la acepta, ganas +${PTS.mejora} puntos.</p><form id="apMejF" data-id="${H(a.id)}" class="ap-form"><label class="rep-l">Qué cambias (resumen corto)<input name="nota" maxlength="200" required placeholder="p. ej. Corrijo la fórmula del ejercicio 3"></label><label class="rep-l">Apunte completo con tu mejora<textarea name="md" rows="14">${H(a.md)}</textarea></label><div class="adm-b"><button class="btn-p" style="--cf:var(--accent)">Enviar mejora</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`); return; }
   if ((el = q("[data-apaceptar]"))) { const [aid, mid] = el.dataset.apaceptar.split(":"), m = (AP.mejoras || []).find(x => x.id === mid); if (!m) return;
