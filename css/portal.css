@@ -664,8 +664,6 @@ button.pts{background:none;border:0;cursor:pointer;padding:4px 6px;border-radius
 .bloq-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:34px 18px;border:1px dashed var(--rule);border-radius:16px}
 .bloq-c .bloq-i{font-size:40px;line-height:1}.bloq-c b{font-size:17px}.bloq-c p{margin:0;white-space:pre-wrap}
 .bloq-tag{font-size:13px;font-weight:700;color:#b3261e;background:rgba(212,35,28,.08);border-radius:999px;padding:5px 12px;align-self:center}
-.bloq-op{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;cursor:pointer}
-.bloq-op input{width:18px;height:18px}
 #bloqForm{display:flex;flex-direction:column;gap:10px}
 
 .admtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}

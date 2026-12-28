@@ -10,9 +10,12 @@ const puedeAsig=id=>!window.acceso1b||acceso1b.puedeAsig(id);
 const sinRk=()=>!!S.uid&&!puedeAcc("ranking");
 const pendientesAcc=()=>Object.entries(S.accesos||{}).filter(([,d])=>d.estado==="pendiente").sort((a,b)=>(a[1].t||0)-(b[1].t||0));
 // ficha de una persona; quien estaba antes de las solicitudes no tiene documento propio hasta que se le cambia algo
-function accDe(id){const d=(S.accesos||{})[id],u=(S.amigos||{})[id]||{};
-  if(d)return {...d,nombre:nombreDe(id)||d.nombre||"Sin nombre"};
-  return {estado:u.baneado?"expulsado":"aceptado",chat:true,ranking:u.sinRanking!==true,premium:false,asigNo:[],nombre:nombreDe(id)||"Sin nombre",foto:u.fotoGoogle||"",antes:true}}
+function accDe(id){const d=(S.accesos||{})[id],u=(S.amigos||{})[id]||{},sin=((S.bloqueos||{})[id]||{}).chat?{chat:false}:{};   // bloqueo de chat de antes, hasta que se pasa a la ficha
+  if(d)return {...d,...sin,nombre:nombreDe(id)||d.nombre||"Sin nombre"};
+  return {estado:u.baneado?"expulsado":"aceptado",chat:true,ranking:u.sinRanking!==true,premium:false,asigNo:[],nombre:nombreDe(id)||"Sin nombre",foto:u.fotoGoogle||"",antes:true,...sin}}
+// lo que tiene quitado, en corto (lista de Compañeros y perfil; solo lo ve el administrador)
+function marcasAcc(id){const d=accDe(id);if(d.estado!=="aceptado")return [d.estado==="expulsado"?"🚫 Expulsado":d.estado==="denegado"?"🚫 Denegado":"⏳ Pide acceso"];
+  return [d.chat?"":"🔇 Sin chat",d.chat&&((S.bloqueos||{})[id]||{}).privados?"🔇 Sin privados":"",d.ranking?"":"🏆 Sin ranking",(d.asigNo||[]).length?`📚 ${cuantasAsig(d.asigNo)} asignaturas`:""].filter(Boolean)}
 function avatarAcc(id,px){const d=(S.accesos||{})[id]||{};if((S.amigos||{})[id])return avatar(id,px);
   return /^https:\/\//.test(d.foto||"")?`<img class="ava" src="${esc(d.foto)}" alt="" referrerpolicy="no-referrer" style="width:${px}px;height:${px}px">`:`<span class="ava av0" style="width:${px}px;height:${px}px;font-size:${Math.round(px*.42)}px">${esc((d.nombre||"?")[0].toUpperCase())}</span>`}
 const cuantasAsig=no=>no.length?`${ASIG.length-no.length} de ${ASIG.length}`:"Todas";
@@ -37,7 +40,7 @@ function filaAcc(id){const d=accDe(id);
   return `<li><button type="button" class="ac-f" data-acabrir="${esc(id)}">${avatarAcc(id,42)}<span class="ac-n"><b>${esc(d.nombre)}</b>${d.correo?`<small>${esc(d.correo)}</small>`:""}</span>${d.estado==="aceptado"?`<span class="ac-m">${PERM.map(([k,n])=>`<i class="${d[k]?"on":""}" title="${n.slice(n.indexOf(" ")+1)}: ${d[k]?"sí":"no"}">${n.split(" ")[0]}</i>`).join("")}${(d.asigNo||[]).length?`<i class="on ac-na" title="Asignaturas: ${cuantasAsig(d.asigNo)}">📚 ${ASIG.length-d.asigNo.length}/${ASIG.length}</i>`:""}</span>`:`<span class="ac-e">${d.estado==="expulsado"?"Expulsado":"Denegado"}</span>`}</button></li>`}
 function abrirAcceso(id){const d=accDe(id),den=d.estado!=="aceptado";
   admModal(`<div class="ac-h">${avatarAcc(id,54)}<div><b>${esc(d.nombre)}</b><span>${esc(d.correo||"")}</span><span>${d.estado==="expulsado"?"Expulsado":den?"Sin acceso":d.premium?"Usuario premium":"Usuario estándar"}</span></div></div>
-   <form id="accForm" data-u="${esc(id)}">${interruptores(id,den?PERM_NUEVO:d)}<div class="ac-b"><button type="submit" class="ac-si">${den?"Dar acceso":"Guardar"}</button>${den?"":`<button type="button" class="ac-no" data-expulsar="${esc(id)}">Expulsar</button>`}<button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`)}
+   <form id="accForm" data-u="${esc(id)}">${interruptores(id,den?PERM_NUEVO:d)}${d.chat&&((S.bloqueos||{})[id]||{}).privados?`<p class="note">Tiene un bloqueo antiguo solo de mensajes privados. Al guardar se quita y cuenta lo que marques aquí.</p>`:""}<div class="ac-b"><button type="submit" class="ac-si">${den?"Dar acceso":"Guardar"}</button>${den?"":`<button type="button" class="ac-no" data-expulsar="${esc(id)}">Expulsar</button>`}<button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`)}
 async function guardarAcc(id,estado,p){const d=accDe(id);
   try{await acceso1b.guardar(id,{estado,nombre:d.nombre,foto:d.foto||"",chat:estado==="aceptado"&&!!p.chat,ranking:estado==="aceptado"&&!!p.ranking,premium:estado==="aceptado"&&!!p.premium,asigNo:p.asigNo||[]});
     delete S.accBor[id];admCerrar();toast(estado==="aceptado"?(d.estado==="aceptado"?"Permisos guardados.":`${d.nombre.split(" ")[0]} ya puede entrar.`):"Acceso denegado.");return true}
@@ -52,7 +55,7 @@ function avisoSolicitudes(){let a=document.getElementById("accAviso");const P=S.
 addEventListener("hashchange",avisoSolicitudes);
 let quitarAcc=null;
 document.addEventListener("admin1b",()=>{if(!window.__esAdmin1b){if(quitarAcc){quitarAcc();quitarAcc=null}S.accesos={};avisoSolicitudes();return}
-  if(quitarAcc)return;quitarAcc=acceso1b.escuchar(m=>{S.accError=false;S.accesos=m;S.esAdmin=true;avisoSolicitudes();if(route()==="mipanel"&&S.loaded){admTabs("mipanel");admZona()}else if(route()==="solicitudes"||S.loaded&&route()==="resumen")render()},()=>{S.accError=true;quitarAcc=null;if(route()==="solicitudes")render()})});
+  if(quitarAcc)return;quitarAcc=acceso1b.escuchar(m=>{S.accError=false;S.accesos=m;S.esAdmin=true;S.accListos=true;window.pasarAntiguos&&pasarAntiguos();avisoSolicitudes();if(route()==="mipanel"&&S.loaded){admTabs("mipanel");admZona()}else if(route()==="solicitudes"||S.loaded&&route()==="resumen")render()},()=>{S.accError=true;quitarAcc=null;if(route()==="solicitudes")render()})});
 document.addEventListener("acceso1b",()=>{if(S.loaded)render()});
 
 // ---------- documentos premium ----------

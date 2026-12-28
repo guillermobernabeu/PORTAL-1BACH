@@ -173,7 +173,8 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
   A.guardar = async (uid, d) => {
     await fs.setDoc(fs.doc(db, "accesos", uid), { ...d, resuelto: Date.now() }, { merge: true });
     const r = fs.doc(db, "usuarios", uid), ya = (await fs.getDoc(r)).exists(), dentro = d.estado === "aceptado", quien = { sinRanking: !dentro || d.ranking !== true, baneado: !dentro };
-    if (dentro) await fs.deleteDoc(fs.doc(db, "baneos", uid));   // expulsiones de antes de las solicitudes
+    // lo que manda es la ficha: se borran la expulsión y el bloqueo de antes, si los había
+    await Promise.all(["baneos", "bloqueos"].map(c => fs.deleteDoc(fs.doc(db, c, uid))));
     if (ya) await fs.setDoc(r, quien, { merge: true });
     else if (dentro) await fs.setDoc(r, { nombreGoogle: d.nombre || "Sin nombre", fotoGoogle: d.foto || "", visto: Date.now(), ...quien });
   };

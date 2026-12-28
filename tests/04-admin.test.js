@@ -51,7 +51,7 @@ module.exports = {
     await A.abrir(q, "#ingles"); await A.mantener(q, '[data-app="p-idioms"]');
     assert.ok(!(await A.hay(q, ".admx")), "un alumno no los tiene");
   },
-  "expulsar y readmitir desde el perfil; bloquear acciones": async (A, ctx) => {
+  "expulsar, readmitir y quitar el chat desde el perfil": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() });
     await A.abrir(p, "#companeros");
     assert.ok(/Gonzalo/.test(await A.texto(p, ".co-l")));
@@ -60,13 +60,32 @@ module.exports = {
     await p.fill("#banForm textarea", "Fuera por insultar"); await p.click("#banForm button[type=submit]"); await p.waitForTimeout(500);
     let d = await A.datos(p); assert.equal(d.accesos.u2.estado, "expulsado"); assert.equal(d.accesos.u2.motivo, "Fuera por insultar"); assert.equal(d.usuarios.u2.baneado, true);
     await A.abrir(p, "#mipanel"); await p.click(".adm-bar summary"); await p.click("[data-admexpulsados]"); await p.waitForTimeout(300);
-    assert.ok(/Gonzalo/.test(await A.texto(p, "#adm")));
-    await p.click("[data-readmitir=u2]"); await p.waitForTimeout(300); await p.click("#accForm [type=submit]"); await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => location.hash), "#solicitudes");
+    await A.abrir(p, "#companeros"); assert.ok(/Expulsado/.test(await A.texto(p, '.co-it[data-perfil="u2"]')));
+    await p.click('.co-it[data-perfil="u2"]'); await p.click("[data-readmitir=u2]"); await p.waitForTimeout(300); await p.click("#accForm [type=submit]"); await p.waitForTimeout(500);
     d = await A.datos(p); assert.ok(d.accesos.u2.estado === "aceptado" && d.usuarios.u2.baneado === false);
     await A.abrir(p, "#companeros");
     await p.evaluate(() => document.querySelector('.co-it[data-perfil="u3"]').click()); await p.waitForTimeout(300);
-    await p.click("[data-bloquear=u3]"); await p.waitForTimeout(300); await p.check("#bloqForm input[name=chat]"); await p.click("#bloqForm button[type=submit]"); await p.waitForTimeout(500);
-    d = await A.datos(p); assert.equal(d.bloqueos.u3.chat, true);
+    assert.ok(!(await A.hay(p, "[data-bloquear]")), "un solo sitio para los permisos");
+    await p.click("#pfm [data-acabrir=u3]"); await p.waitForTimeout(500); await p.click('#accForm label:has([name="chat"])'); await p.click("#accForm [type=submit]"); await p.waitForTimeout(500);
+    d = await A.datos(p); assert.equal(d.accesos.u3.chat, false); assert.equal(d.accesos.u3.estado, "aceptado");
+    assert.ok(/Sin chat/.test(await A.texto(p, '.co-it[data-perfil="u3"]')), "se ve en la lista sin recargar");
+  },
+  "los bloqueos y expulsiones de antes pasan solos a los permisos nuevos": async (A, ctx) => {
+    const datos = base(); datos.bloqueos = { u2: { chat: true, motivo: "Por spam", t: 1 }, u3: { privados: true, t: 1 } };
+    datos.usuarios.u7 = { nombreGoogle: "Vieja Expulsada", baneado: true, visto: 1 }; datos.baneos = { u7: { motivo: "Por insultar", t: 1 } }; datos.usuarios.u2.sinRanking = true;
+    datos.chat = { m1: { uid: "u3", texto: "mensaje secreto", t: 5 } };
+    const p = await A.pagina(ctx, { usuario: U.admin, datos }); await A.abrir(p, "#companeros", 2500);
+    let d = await A.datos(p); const f = d.accesos.u2, e = d.accesos.u7;
+    assert.deepEqual([f.estado, f.chat, f.ranking, f.premium, (d.bloqueos || {}).u2], ["aceptado", false, false, false, undefined], "se queda sin chat y con lo demás como estaba");
+    assert.deepEqual([e.estado, e.motivo, d.baneos.u7, d.usuarios.u7.baneado], ["expulsado", "Por insultar", undefined, true]);
+    assert.equal(d.bloqueos.u3.privados, true, "el de solo privados sigue valiendo"); assert.ok(!d.accesos.u3);
+    assert.ok(/Sin chat/.test(await A.texto(p, '.co-it[data-perfil="u2"]')) && /Sin privados/.test(await A.texto(p, '.co-it[data-perfil="u3"]')));
+    // y desde la ficha se cambia de verdad: al guardar, el bloqueo antiguo desaparece
+    await p.click('.co-it[data-perfil="u3"]'); await p.click("#pfm [data-acabrir=u3]"); await p.waitForTimeout(500); assert.ok(/bloqueo antiguo solo de mensajes privados/.test(await A.texto(p, "#accForm")));
+    await p.click("#accForm [type=submit]"); await p.waitForTimeout(400); d = await A.datos(p); assert.ok(!d.bloqueos.u3 && d.accesos.u3.chat === true);
+    // la persona bloqueada, con los datos ya pasados
+    const g = await A.pagina(ctx, { usuario: U.gon, datos: d }); await A.abrir(g, "#chat"); assert.ok(!(await g.content()).includes("mensaje secreto") && !(await A.hay(g, "#chatform")) && !(await A.hay(g, '[data-go="chat"]')));
   },
   "Compañeros está dentro de Clase y solo lo ve el administrador": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p);

@@ -14,7 +14,7 @@ Añadir una prueba: exporta funciones `async (A, ctx) => {...}` desde un archivo
 
 ```sh
 mkdir -p /tmp/reglas && cp -r tests firestore.rules /tmp/reglas/ && cd /tmp/reglas
-npm init -y && npm i firebase @firebase/rules-unit-testing firebase-tools
+npm init -y && npm i firebase @firebase/rules-unit-testing && npm i --legacy-peer-deps firebase-tools@14   # la 14 funciona con Java 21; las últimas piden Java 25
 npx firebase emulators:exec --only firestore --project demo-1bach "node tests/reglas/reglas.mjs"
 ```
 
