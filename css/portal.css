@@ -316,18 +316,24 @@ body.con-splash .wrap{visibility:hidden;opacity:0}
 @media (prefers-reduced-motion:no-preference){.splash{transition:opacity .45s ease}.splash .in{animation:subir .7s ease both}.entrar{transition:transform .15s ease}.entrar:hover{transform:scale(1.04)}}
 @keyframes subir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-/* app instalada en el móvil: el cuadro de Don Quijote y Sancho de fondo y como pantalla de carga */
-.app-movil .wallpaper{background:#c9c7c1 url("../fondo-movil.jpg") 41% 50%/cover no-repeat}
-.app-movil .wallpaper::after{background:none}
-.app-movil .onphoto,.app-movil .recos-t{color:#1f1a1a;text-shadow:0 1px 10px rgba(255,255,255,.55)}
-.app-movil .onphoto .eyebrow{color:#3d3636}
-.app-movil .brand h1 span,.app-movil .splash h1,.app-movil .splash h1 span{color:#a3161b}
-.app-movil .splash{place-items:start center;padding-top:15vh}
-.app-movil .splash h1{font-size:min(23vw,120px);white-space:nowrap;text-shadow:none}
-.app-movil .splash :is(.eyebrow,.hola,.sub,#entrar){display:none}
-.app-movil .splash .tecla{color:#1f1a1a}
-.app-movil .con-splash .claude-ov{display:none}
-.app-movil .recos-t{align-self:flex-start;width:fit-content;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.78);text-shadow:none}
+/* teléfono: el cuadro de Don Quijote y Sancho de fondo; al entrar, pantalla de carga y después (.lista) el saludo */
+.en-movil .wallpaper{background:#c9c7c1 url("../fondo-movil.jpg") 41% 50%/cover no-repeat}
+.en-movil .wallpaper::after{background:none}
+.en-movil .onphoto{color:#1f1a1a;text-shadow:0 1px 10px rgba(255,255,255,.55)}
+.en-movil .onphoto .eyebrow{color:#3d3636}
+.en-movil .recos-t{align-self:flex-start;width:fit-content;padding:3px 12px;border-radius:999px;color:#1f1a1a;background:rgba(255,255,255,.78);text-shadow:none}
+.en-movil .brand h1 span,.en-movil .splash h1,.en-movil .splash h1 span{color:#a3161b}
+.en-movil .splash{place-items:stretch center;padding-top:max(11vh,calc(env(safe-area-inset-top,0px) + 40px));padding-bottom:max(9vh,calc(env(safe-area-inset-bottom,0px) + 56px))}
+.en-movil .splash .in{gap:6px;animation:none}
+.en-movil .splash h1{font-size:min(23vw,120px);white-space:nowrap;text-shadow:none;margin-bottom:10px}
+.en-movil .splash .eyebrow{display:none}
+.en-movil .splash :is(.hola,.sub){margin:0;color:#1f1a1a;text-shadow:0 0 8px #dcdad5,0 0 16px #dcdad5}
+.en-movil .splash .hola{font-size:23px;line-height:1.2}
+.en-movil .splash .tecla{color:#1f1a1a;margin:0}
+.en-movil .splash #entrar{order:1;margin-top:auto;background:#a3161b;color:#fff;box-shadow:0 8px 24px rgba(60,10,12,.35)}
+.en-movil .splash.lista :is(.hola,.sub,#entrar),.en-movil .con-splash:has(.splash.lista) .claude-ov{transition:opacity .5s ease,visibility .5s}
+.en-movil .splash:not(.lista) :is(.hola,.sub,#entrar),.en-movil .con-splash:has(.splash:not(.lista)) .claude-ov{opacity:0;visibility:hidden}
+.en-movil .con-splash .claude-ov{top:auto;left:auto;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px))}
 
 /* portada: asignaturas en bloques */
 .home{display:flex;flex-direction:column;gap:22px}

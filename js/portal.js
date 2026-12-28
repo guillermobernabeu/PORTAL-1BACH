@@ -161,10 +161,11 @@ function listo() {
   const valido = volver && /^\/[\w\-./%#?=&]*$/.test(volver) && !volver.startsWith("//");
   if (S.uid && valido) { location.replace(volver); return; }
   let ya = false; try { ya = sessionStorage.getItem("dentro") === "1"; } catch (e) {}
+  const tel = document.documentElement.classList.contains("en-movil");
+  const saluda = () => { document.getElementById("splash").classList.add("lista"); if (!tel) setTimeout(() => document.getElementById("entrar")?.focus(), 50); };
   if (ya || (!S.uid && valido)) entrar();
-  // en la app del móvil es una pantalla de carga: se quita sola (con un mínimo para que no sea un parpadeo)
-  else if (document.documentElement.classList.contains("app-movil")) setTimeout(entrar, Math.max(0, 1800 - performance.now()));
-  else setTimeout(() => document.getElementById("entrar")?.focus(), 50);
+  // en el teléfono hay dos pasos: pantalla de carga (con un mínimo para que no sea un parpadeo) y saludo con «Empezar»
+  else setTimeout(saluda, tel ? Math.max(0, 1500 - performance.now()) : 0);
   if (!S.uid && valido) setTimeout(() => window.pideCuenta && window.pideCuenta(), 500);
 }
 document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m = document.getElementById("splmsg"); if (m) m.textContent = "No se pudo entrar (" + (e.code || "error") + "). Inténtalo otra vez."; });
