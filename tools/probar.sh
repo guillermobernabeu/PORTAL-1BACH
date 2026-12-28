@@ -4,5 +4,5 @@
 cd "$(dirname "$0")/.." || exit 1
 command -v node >/dev/null || { echo "Hace falta Node.js"; exit 1; }
 node -e "require('playwright')" 2>/dev/null || { echo "Hace falta Playwright: npm i playwright && npx playwright install chromium"; exit 1; }
-for f in js/*.js shared/*.js cloudflare/*.js; do node --check "$f" || exit 1; done
+for f in sw.js js/*.js shared/*.js cloudflare/*.js; do node --check "$f" || exit 1; done
 exec node tests/run.js "$@"
