@@ -1,4 +1,4 @@
-// 1 BACH · Documentos (dentro de «Mi panel»): estrella para hacer cualquier documento premium o estándar, y subir PDF o fotos
+// 1 BACH · Documentos (dentro de «Mi panel»): estrella para hacer cualquier documento premium o estándar, y subir PDF, fotos o apuntes interactivos
 // Al tocar la estrella el cambio se guarda en Firebase y llega al momento a todos. Quién lo puede abrir lo deciden las reglas de Firestore:
 // lo subido desde aquí, lo publicado desde Mi panel y los apuntes de los compañeros quedan cerrados de verdad (compartidos/);
 // lo que está en el repositorio, que es público, solo se bloquea dentro del portal.
@@ -36,7 +36,7 @@ async function tocarEstrella(clave){if(docEsp.has(clave))return;const ap=clave.s
 // ---------- subir un documento ----------
 const docTemas=a=>`<option value="">(sin tema)</option>`+S.temas.filter(t=>t.asig===a).map(t=>`<option value="${esc(t.id)}">${esc(t.titulo)}</option>`).join("");
 function docForm(){admModal(`<h2>Subir documento</h2><form id="docForm" class="dc-form">
-   <label class="rep-l">Archivo (un PDF, o fotos en orden)<input type="file" name="f" accept="application/pdf,image/*" multiple required></label>
+   <label class="rep-l">Archivo (un PDF, fotos en orden o unos apuntes interactivos .html)<input type="file" name="f" accept="application/pdf,image/*,text/html,.html,.htm" multiple required></label>
    <label class="rep-l">Título<input name="titulo" maxlength="140" required></label>
    <div class="ca-2"><label class="rep-l">Asignatura<select name="asig" required><option value="">Elige…</option>${ASIG.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join("")}</select></label>
    <label class="rep-l">Trimestre<select name="tri">${[1,2,3].map(n=>`<option value="${n}" ${n===triActual()?"selected":""}>${n}.º</option>`).join("")}</select></label></div>
@@ -59,4 +59,6 @@ document.addEventListener("click",ev=>{const q=s=>ev.target.closest&&ev.target.c
 document.addEventListener("submit",ev=>{if(ev.target.id==="docForm"){ev.preventDefault();docEnviar(ev.target)}});
 document.addEventListener("change",ev=>{const f=ev.target.form;if(!f||f.id!=="docForm")return;
   if(ev.target.name==="asig")f.elements.tema.innerHTML=docTemas(ev.target.value);
-  if(ev.target.name==="f"&&ev.target.files[0]&&!f.elements.titulo.value)f.elements.titulo.value=ev.target.files[0].name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,140)});
+  if(ev.target.name==="f"&&ev.target.files[0]&&!f.elements.titulo.value)f.elements.titulo.value=ev.target.files[0].name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,140);
+  // una página web ya trae su título
+  if(ev.target.name==="f"&&ev.target.files[0]&&/\.html?$/i.test(ev.target.files[0].name))ev.target.files[0].slice(0,4000).text().then(t=>{const x=/<title>([^<]+)/i.exec(t);if(x&&f.isConnected)f.elements.titulo.value=new DOMParser().parseFromString(x[1],"text/html").body.textContent.trim().slice(0,140)})});

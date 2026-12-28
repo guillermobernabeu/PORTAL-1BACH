@@ -50,7 +50,9 @@ class Arnes {
       const resp = typeof this.worker.respuesta === "function" ? this.worker.respuesta(pet) : this.worker.respuesta;
       r.fulfill({ status: resp.status || 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, body: JSON.stringify(resp.body || resp) });
     });
-    const errores = []; ctx.on("page", p => p.on("pageerror", e => errores.push(e.message)));
+    const errores = []; ctx.on("page", p => p.on("pageerror", e => {
+      // lo provoca Playwright (serviceWorkers: "block") dentro de un marco aislado, no el portal
+      if (!/'serviceWorker' property.*sandboxed/.test(e.message)) errores.push(e.message); }));
     ctx.errores = errores; return ctx;
   }
   // Página con datos semilla: usuario (null = sin sesión), colecciones de Firestore y otros valores de localStorage.
