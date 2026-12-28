@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798485040";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798487240";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -161,7 +161,11 @@ function listo() {
   const valido = volver && /^\/[\w\-./%#?=&]*$/.test(volver) && !volver.startsWith("//");
   if (S.uid && valido) { location.replace(volver); return; }
   let ya = false; try { ya = sessionStorage.getItem("dentro") === "1"; } catch (e) {}
-  if (ya || (!S.uid && valido)) entrar(); else setTimeout(() => document.getElementById("entrar")?.focus(), 50);
+  const tel = document.documentElement.classList.contains("en-movil");
+  const saluda = () => { document.getElementById("splash").classList.add("lista"); if (!tel) setTimeout(() => document.getElementById("entrar")?.focus(), 50); };
+  if (ya || (!S.uid && valido)) entrar();
+  // en el teléfono hay dos pasos: pantalla de carga (con un mínimo para que no sea un parpadeo) y saludo con «Empezar»
+  else setTimeout(saluda, tel ? Math.max(0, 1500 - performance.now()) : 0);
   if (!S.uid && valido) setTimeout(() => window.pideCuenta && window.pideCuenta(), 500);
 }
 document.getElementById("gbtn").onclick = () => gEntrar().catch(e => { const m = document.getElementById("splmsg"); if (m) m.textContent = "No se pudo entrar (" + (e.code || "error") + "). Inténtalo otra vez."; });

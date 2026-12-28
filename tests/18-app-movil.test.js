@@ -17,7 +17,7 @@ module.exports = {
   "el navegador encuentra el manifest y el icono (tienen que ir en el <head>)": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: null, datos: {} }); await A.abrir(p);
     const c = await ctx.newCDPSession(p), m = await c.send("Page.getAppManifest");
-    assert.ok(m.url.endsWith("/manifest.webmanifest"), "sin manifest no se puede instalar"); assert.deepEqual(m.errors, []);
+    assert.ok(m.url.endsWith("/manifest-pc.webmanifest"), "sin manifest no se puede instalar"); assert.deepEqual(m.errors, []);
     assert.ok(await A.hay(p, "head link[rel=apple-touch-icon]"));
   },
   "inicio: el aviso lleva a los pasos del móvil que se usa": async (A, ctx) => {
@@ -59,5 +59,22 @@ module.exports = {
     const q = base(); q.clase = d.clase; q.usuarios.u2.push = false;   // las apagó a propósito: no se insiste
     p = await A.pagina(ctx, { usuario: U.gon, datos: q }); await A.abrir(p); assert.ok(!(await A.hay(p, ".amis [data-pushon]")));
     A.worker.respuesta = { texto: "# Apunte de prueba\n\nTexto." };
+  },
+  "teléfono: cuadro de fondo, pantalla de carga y después el saludo; en el ordenador, todo igual aunque se instale": async (A) => {
+    const AND = "Mozilla/5.0 (Linux; Android 14) Chrome/143 Mobile", PC = "Mozilla/5.0 (Windows NT 10.0) Chrome/143";
+    const mirar = async (tipo, app) => { const ctx = await A.contexto({ movil: tipo === AND }); await movil(ctx, tipo, app);
+      try { const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await p.goto(A.url + "/", { waitUntil: "domcontentloaded" });
+        const ver = () => p.evaluate(() => ({ fondo: getComputedStyle(document.querySelector(".wallpaper")).backgroundImage, saludo: ["#hola", ".splash .sub", "#entrar", ".claude-ov"].map(s => getComputedStyle(document.querySelector(s)).visibility).join(), manifest: document.querySelector('link[rel="manifest"]').getAttribute("href") }));
+        const carga = await ver(); await p.waitForTimeout(3000); const r = await ver(); const hola = await A.texto(p, "#hola");
+        await p.click("#entrar"); await p.waitForTimeout(700); return { ...r, carga: carga.saludo, hola, dentro: await p.evaluate(() => document.getElementById("splash").hidden) }; } finally { await ctx.close(); } };
+    const [app, web, pc] = await Promise.all([mirar(AND, true), mirar(AND, false), mirar(PC, true)]), si = "visible,visible,visible,visible";
+    for (const x of [app, web]) { assert.ok(/fondo-movil\.jpg/.test(x.fondo)); assert.equal(x.carga, "hidden,hidden,hidden,hidden", "mientras carga, solo 1 BACH"); assert.equal(x.saludo, si); assert.ok(/¡Hola, Gonzalo! Buen/.test(x.hola)); assert.equal(x.manifest, "manifest.webmanifest"); assert.ok(x.dentro); }
+    assert.ok(/\/fondo\.jpg/.test(pc.fondo)); assert.equal(pc.saludo, si); assert.equal(pc.carga, si); assert.equal(pc.manifest, "manifest-pc.webmanifest"); assert.ok(pc.dentro);
+  },
+  "el icono pequeño de las notificaciones es una silueta con fondo transparente": async (A, ctx) => {
+    const sw = require("fs").readFileSync(require("path").join(__dirname, "../sw.js"), "utf8"), f = sw.match(/badge: "\.\/([^"]+)"/)[1];
+    const p = await A.pagina(ctx, { usuario: null, datos: {} });
+    const r = await p.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 96, 96).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] < 20) n++; return n / 9216; }, "/" + f);
+    assert.ok(r > .3 && r < .9, "transparente: " + r);
   },
 };
