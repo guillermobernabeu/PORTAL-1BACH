@@ -42,17 +42,21 @@ function renderPerfil(){const lista=clasificacion("hoy"),pos=lista.findIndex(x=>
 
 
 // ---------- notificaciones push (en el perfil; instalar la app está en js/instalar.js) ----------
+async function probarAvisos(antes=""){const r=await window.push1b.enviar({tipo:"prueba"});toast(r&&r.enviados?antes+"Te llegará una prueba en unos segundos.":antes+((r&&r.error)||"No se ha podido enviar la prueba. Desactiva las notificaciones en tu perfil y vuelve a activarlas."))}
+async function activarAvisos(){const ok=await window.push1b.pedir(),e=window.push1b.estado();render();
+  if(ok)return probarAvisos("¡Activadas! ");
+  toast(e.permiso==="denied"?"Has bloqueado las notificaciones. En tu perfil te explicamos cómo permitirlas.":e.permiso!=="granted"?"Tienes que aceptar el permiso para recibirlas.":"No se han podido activar"+(e.error?": "+e.error:"")+".")}
 function pushHTML(){const e=window.push1b?window.push1b.estado():{soportado:false};
   const push=!e.soportado?`<span class="note">Este navegador no admite notificaciones${esIOS()&&!yaInstalada()?" hasta que instales 1 BACH en la pantalla de inicio":""}.</span>`
     :!e.configurado?`<span class="note">Las notificaciones push se activarán en cuanto el administrador las configure.</span>`
-    :e.permiso==="denied"?`<span class="note">Tienes las notificaciones bloqueadas en el navegador. Actívalas en los ajustes del sitio.</span>`
+    :e.permiso==="denied"?`<span class="note">Tienes las notificaciones bloqueadas en el navegador. ${esIOS()?"Actívalas en Ajustes → Notificaciones → 1 BACH y vuelve a abrir la app.":esAndroid()&&yaInstalada()?"Mantén pulsado el icono de 1 BACH, entra en «Información de la aplicación» → Notificaciones y actívalas.":"Actívalas en los ajustes del sitio."}</span>`
     :e.activo?`<span class="ok-p">🔔 Notificaciones activadas</span><button class="btn-sec" data-pushprueba>Enviarme una prueba</button><button class="btn-sec" data-pushoff>Desactivar</button>`
     :`<button class="btn-p" style="--cf:var(--accent)" data-pushon>🔔 Activar notificaciones${e.otro?" aquí":""}</button><span class="note">${e.otro?"Ahora te llegan en otro dispositivo. Si las activas aquí, dejarán de llegarte en el otro. ":""}Exámenes de mañana${sinChat()?"":", menciones, privados"}${sinRk()?" y apuntes aprobados":", apuntes aprobados y adelantos en el ranking"}, aunque tengas el portal cerrado.</span>`;
   const inst=yaInstalada()?`<span class="note">📲 Tienes 1 BACH instalada como app.</span>`:`<a class="btn-sec" href="#app">📲 Descargar la app móvil</a>`;
   return `<div class="push-c">${push}${inst}</div>`}
 document.addEventListener("click",async ev=>{if(!ev.target.closest)return;
-  if(ev.target.closest("[data-pushon]")){ev.preventDefault();const ok=await window.push1b.pedir();toast(ok?"¡Notificaciones activadas!":"No se han podido activar.");render();return}
-  if(ev.target.closest("[data-pushprueba]")){ev.preventDefault();const r=await window.push1b.enviar({tipo:"prueba"});toast(r&&r.enviados?"Enviada. Te llegará en unos segundos.":(r&&r.error)||"No se ha podido enviar. Desactiva las notificaciones y vuelve a activarlas.");return}
+  if(ev.target.closest("[data-pushon]")){ev.preventDefault();await activarAvisos();return}
+  if(ev.target.closest("[data-pushprueba]")){ev.preventDefault();await probarAvisos();return}
   if(ev.target.closest("[data-pushoff]")){ev.preventDefault();await window.push1b.quitar();toast("Notificaciones desactivadas.");render();return}
   if(ev.target.closest("[data-admpush]")){ev.preventDefault();const e=window.push1b?window.push1b.estado():{};
     admModal(`<h2>🔔 Notificaciones push</h2><p>Pega la clave pública VAPID de Firebase (Configuración del proyecto → Cloud Messaging → Certificados push web → Generar par de claves). Con ella, cada compañero podrá activar las notificaciones desde su perfil.</p><form id="vapidForm" class="ap-form"><label class="rep-l">Clave VAPID<input name="k" autocomplete="off" spellcheck="false" value="${esc((window.__pushCfg1b||{}).vapid||"")}" placeholder="B…"></label><p class="note">Para que se envíen hace falta además el secreto FIREBASE_SA en Cloudflare.${e.configurado?" ✅ Clave guardada.":""}</p><div class="adm-b"><button type="submit" class="btn-p" style="--cf:var(--accent)">Guardar</button><button type="button" class="btn-sec" data-admcerrar>Cancelar</button></div></form>`);return}});

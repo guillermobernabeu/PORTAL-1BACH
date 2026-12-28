@@ -253,9 +253,9 @@ document.getElementById("volver").addEventListener("click", e => { try { if (doc
 }
 </script>
 <script type="module">
-import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1798484691";
+import { alCambiarSesion, guardarProgreso, exigirCuenta, copiaEnLaNube } from "../shared/fb.js?v=1798485040";
 exigirCuenta();
-import { iniciarLateral } from "../shared/lateral.js?v=1798484691";
+import { iniciarLateral } from "../shared/lateral.js?v=1798485040";
 copiaEnLaNube("ef", () => ["ef_test_v1"]);
 let ult = "", t = null;
 function enviar() { const k = EF.hechas() + "/" + EF.total; if (k === ult) return; ult = k; guardarProgreso("ef", EF.hechas(), EF.total); }

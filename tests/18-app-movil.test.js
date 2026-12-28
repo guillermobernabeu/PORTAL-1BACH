@@ -43,4 +43,21 @@ module.exports = {
     await movil(ctx, "iPhone Instagram"); const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p, "#app");
     assert.ok(/dentro de otra app.*Safari/.test(await A.texto(p, ".app-ojo")));
   },
+  "app instalada: el inicio ofrece activar las notificaciones, manda una prueba y el botón se va": async (A, ctx) => {
+    await movil(ctx, "iPhone", true);
+    await ctx.addInitScript(() => { navigator.serviceWorker.register = async () => ({}); let per = "default"; Object.defineProperty(Notification, "permission", { get: () => per }); Notification.requestPermission = async () => (per = window.__no ? "denied" : "granted"); });
+    const d = base(); d.clase = { config: { vapid: "Bclave" } };
+    let p = await A.pagina(ctx, { usuario: U.gon, datos: d }); await A.abrir(p);
+    A.worker.peticiones.length = 0; A.worker.respuesta = { ok: true, enviados: 1 };
+    await p.click(".amis [data-pushon]", { timeout: 4000 }); await p.waitForTimeout(700);
+    assert.equal((await A.datos(p)).usuarios.u2.pushToken, "fcm-token-prueba");
+    assert.ok(A.worker.peticiones.some(x => x.cuerpo && x.cuerpo.tipo === "prueba")); assert.ok(!(await A.hay(p, ".amis [data-pushon]"))); await p.close();
+    p = await A.pagina(ctx, { usuario: U.gon, datos: d }); await A.abrir(p); await p.evaluate(() => { window.__no = true; });
+    await p.click(".amis [data-pushon]", { timeout: 4000 }); await p.waitForTimeout(500);
+    assert.ok(/bloqueadas/.test(await A.texto(p, ".amis"))); await p.click('.amis a[href="#perfil"]', { timeout: 4000 }); await p.waitForTimeout(400);
+    assert.ok(/Ajustes → Notificaciones/.test(await A.texto(p, ".push-c"))); await p.close();
+    const q = base(); q.clase = d.clase; q.usuarios.u2.push = false;   // las apagó a propósito: no se insiste
+    p = await A.pagina(ctx, { usuario: U.gon, datos: q }); await A.abrir(p); assert.ok(!(await A.hay(p, ".amis [data-pushon]")));
+    A.worker.respuesta = { texto: "# Apunte de prueba\n\nTexto." };
+  },
 };
