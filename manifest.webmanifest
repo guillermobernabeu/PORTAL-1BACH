@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "1 BACH · Portal de la clase",
+  "name": "1 BACH",
   "short_name": "1 BACH",
   "description": "Portal de estudio de 1.º de Bachillerato: exámenes, apuntes, vocabulario, chat y ranking de la clase.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#141a2e",
+  "background_color": "#c9c7c1",
   "theme_color": "#141a2e",
   "icons": [
     {

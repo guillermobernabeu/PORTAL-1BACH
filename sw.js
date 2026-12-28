@@ -5,7 +5,7 @@
 const VERSION = "1798485040";                       // la cambia tools/version.sh en cada subida
 const CACHE = "1bach-" + VERSION;
 const RAIZ = new URL("./", self.location).pathname;
-const PRECARGA = ["./", "./index.html", "./css/portal.css?v=1798485040", "./data/clase.json", "./fondo.jpg", "./manifest.webmanifest", "./iconos/icono-192.png", "./iconos/icono-96.png",
+const PRECARGA = ["./", "./index.html", "./css/portal.css?v=1798485040", "./data/clase.json", "./fondo.jpg", "./manifest.webmanifest", "./iconos/icono-192.png", "./iconos/icono-96.png", "./iconos/aviso-96.png",
   "./vocabulary/", "./vocabulary/lista.html", "./vocabulary/palabras.js?v=1798485040", "./vocabulary/plurales.js?v=1798485040", "./verbos/", "./afijos/", "./wordformation/", "./apuntes/", "./geologia/", "./lengua/", "./formulacion/", "./formulacion/motor.js?v=1798485040", "./formulacion/juego.js?v=1798485040"];
 const CACHEABLE = (u) => u.origin === self.location.origin
   || /^https:\/\/(www\.gstatic\.com\/firebasejs|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//.test(u.href);
@@ -46,7 +46,8 @@ self.addEventListener("push", (e) => {
   const n = d.notification || {}, extra = d.data || {};
   const titulo = n.title || extra.title || "1 BACH", cuerpo = n.body || extra.body || "";
   e.waitUntil(self.registration.showNotification(titulo, {
-    body: cuerpo, icon: "./iconos/icono-192.png", badge: "./iconos/icono-96.png", tag: extra.tag || "1bach", renotify: !!extra.tag,
+    // badge: Android solo usa la silueta (blanco sobre transparente); con una foto sale un cuadrado blanco
+    body: cuerpo, icon: "./iconos/icono-192.png", badge: "./iconos/aviso-96.png", tag: extra.tag || "1bach", renotify: !!extra.tag,
     data: { url: extra.url || n.click_action || "./" }, lang: "es", vibrate: [80, 40, 80],
   }));
 });

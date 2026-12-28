@@ -60,4 +60,20 @@ module.exports = {
     p = await A.pagina(ctx, { usuario: U.gon, datos: q }); await A.abrir(p); assert.ok(!(await A.hay(p, ".amis [data-pushon]")));
     A.worker.respuesta = { texto: "# Apunte de prueba\n\nTexto." };
   },
+  "app del móvil: cuadro de fondo y pantalla de carga que se quita sola; en el navegador y en el ordenador, todo igual": async (A) => {
+    const AND = "Mozilla/5.0 (Linux; Android 14) Chrome/143 Mobile", PC = "Mozilla/5.0 (Windows NT 10.0) Chrome/143";
+    const mirar = async (tipo, app) => { const ctx = await A.contexto({ movil: tipo === AND }); await movil(ctx, tipo, app);
+      try { const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await p.goto(A.url + "/"); await p.waitForTimeout(700);
+        const r = await p.evaluate(() => ({ fondo: getComputedStyle(document.querySelector(".wallpaper")).backgroundImage, boton: getComputedStyle(document.getElementById("entrar")).display, color: document.querySelector('meta[name="theme-color"]').content }));
+        await p.waitForTimeout(2300); return { ...r, dentro: await p.evaluate(() => document.getElementById("splash").hidden) }; } finally { await ctx.close(); } };
+    const [app, web, pc] = await Promise.all([mirar(AND, true), mirar(AND, false), mirar(PC, true)]);
+    assert.ok(/fondo-movil\.jpg/.test(app.fondo)); assert.equal(app.boton, "none"); assert.ok(app.dentro, "la pantalla de carga se quita sola");
+    for (const x of [web, pc]) { assert.ok(/\/fondo\.jpg/.test(x.fondo)); assert.notEqual(x.boton, "none"); assert.equal(x.color, "#141a2e"); assert.ok(!x.dentro, "sigue esperando a «Empezar»"); }
+  },
+  "el icono pequeño de las notificaciones es una silueta con fondo transparente": async (A, ctx) => {
+    const sw = require("fs").readFileSync(require("path").join(__dirname, "../sw.js"), "utf8"), f = sw.match(/badge: "\.\/([^"]+)"/)[1];
+    const p = await A.pagina(ctx, { usuario: null, datos: {} });
+    const r = await p.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d"); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 96, 96).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] < 20) n++; return n / 9216; }, "/" + f);
+    assert.ok(r > .3 && r < .9, "transparente: " + r);
+  },
 };
