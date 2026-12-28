@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as fs from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { crearAcceso } from "./acceso.js?v=1798483845";
+import { crearAcceso } from "./acceso.js?v=1798484863";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDD6se-GS7Auxxuunj9FDo1JpP929mvWyc",
@@ -252,7 +252,7 @@ export async function enviarPush(m) {
 export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo, otro: pushOtro, mirado: pushMirado, quitado: pushQuitado, error: pushError });
 let regSW = null;
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register(new URL("../sw.js?v=1798483845", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
+  navigator.serviceWorker.register(new URL("../sw.js?v=1798484863", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
 }
 async function activarPush(u, previo) {   // previo: token ya guardado (solo al renovar en silencio)
   if (!("Notification" in window) || !("PushManager" in window) || !pushCfg || !pushCfg.vapid || Notification.permission !== "granted") return;
