@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798403596";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798479192";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -21,6 +21,7 @@ window.guardarBloqueo = (uid, d) => Object.keys(d).length ? fs.setDoc(fs.doc(fdb
 // puente para el código clásico (perfil y barra del administrador)
 window.push1b = { pedir: pedirPush, quitar: quitarPush, estado: pushEstado, enviar: enviarPush,
   guardarVapid: (k) => fs.setDoc(fs.doc(fdb, "clase", "config"), { vapid: String(k || "").trim() }, { merge: true }) };
+window.guardarAppMovil = () => fs.setDoc(fs.doc(fdb, "usuarios", S.uid), { appMovil: true }, { merge: true });
 document.addEventListener("push1b", () => { if (route() === "perfil") render(); });
 window.reportar = (a, motivo, msg) => fs.addDoc(fs.collection(fdb, "reportes"), { de: S.uid, a, motivo, msg, t: Date.now() });
 window.descartarReporte = (id) => fs.deleteDoc(fs.doc(fdb, "reportes", id));
