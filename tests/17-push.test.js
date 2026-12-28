@@ -18,8 +18,10 @@ async function conWorker(docs, fn) {
     url = String(url);
     if (url.includes("/jwk/")) return json({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256" }] });
     if (url.includes("oauth2.googleapis.com")) return json({ access_token: "t" });
-    if (url.includes("messages:send")) { enviados.push(JSON.parse(o.body).message); return json({}); }
+    if (url.includes("messages:send")) { const m = JSON.parse(o.body).message; if (m.token === "tok-malo") return json({ error: { message: "Permiso denegado" } }, 403); enviados.push(m); return json({}); }
     const ruta = decodeURIComponent(url.split("/documents/")[1].split("?")[0]);
+    // como el Firestore de verdad: un nombre de campo con guiones o puntos va entre comillas invertidas
+    for (const k of new URL(url).searchParams.getAll("updateMask.fieldPaths")) if (!/^([a-zA-Z_]\w*|`(?:[^`\\]|\\.)+`)(\.([a-zA-Z_]\w*|`(?:[^`\\]|\\.)+`))*$/.test(k)) return json({ error: { code: 400, message: `Invalid property path "${k}".` } }, 400);
     if (o.method === "PATCH") { const c = JSON.parse(o.body).fields; docs[ruta] = { ...docs[ruta], ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.integerValue ? Number(v.integerValue) : v.stringValue ?? v.booleanValue])) }; return json({}); }
     if (ruta.includes("/")) return docs[ruta] ? json(aFS(docs[ruta])) : json({}, 404);
     return json({ documents: Object.keys(docs).filter(k => k.startsWith(ruta + "/")).map(k => ({ name: k, ...aFS(docs[k]) })) });
@@ -57,6 +59,9 @@ module.exports = {
   }),
   "prueba: cada uno se la envía solo a sí mismo": () => conWorker(ALUMNOS(), async (pedir, env) => {
     assert.equal((await pedir("gon", { tipo: "prueba", a: ["adm"] })).enviados, 1); assert.deepEqual(env.map(m => m.token), ["tok-gon"]);
+  }),
+  "prueba: si Google la rechaza, se dice el motivo": () => conWorker({ "usuarios/mal": { nombre: "Mal", pushToken: "tok-malo", push: true } }, async (pedir) => {
+    const r = await pedir("mal", { tipo: "prueba" }); assert.equal(r.enviados, 0); assert.ok(/Permiso denegado/.test(r.error));
   }),
   "sin acceso aceptado no se avisa a nadie, y los avisos de chat solo llegan a quien tiene chat": () => conWorker({ ...ALUMNOS(), "usuarios/sin": { nombre: "Sin", pushToken: "tok-sin", push: true }, "accesos/sin": { estado: "aceptado", chat: false }, "accesos/pen": { estado: "pendiente" }, "usuarios/fue": { pushToken: "tok-fue" }, "accesos/fue": { estado: "denegado", chat: true } }, async (pedir, env) => {
     for (const id of ["pen", "fue", "nadie"]) assert.equal((await pedir(id, { tipo: "adelanto", a: ["gon"] })).estado, 403, id);

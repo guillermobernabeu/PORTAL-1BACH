@@ -91,7 +91,9 @@ const docDeFS = (m) => { const o = {}; for (const k in (m.fields || {})) o[k] = 
 const aFS = (x) => x === null || x === undefined ? { nullValue: null } : typeof x === "string" ? { stringValue: x } : typeof x === "boolean" ? { booleanValue: x } : typeof x === "number" ? (Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x }) : Array.isArray(x) ? { arrayValue: { values: x.map(aFS) } } : { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, aFS(v)])) } };
 async function fsGet(env, ruta) { const r = await fetch(`${FS}/${ruta}`, { headers: { Authorization: "Bearer " + await tokenServicio(env) } }); if (r.status === 404) return null; const d = await r.json(); if (!r.ok) throw new Error(d.error?.message || "Firestore " + r.status); return docDeFS(d); }
 async function fsList(env, coleccion) { const out = []; let tok = ""; do { const r = await fetch(`${FS}/${coleccion}?pageSize=300${tok ? "&pageToken=" + tok : ""}`, { headers: { Authorization: "Bearer " + await tokenServicio(env) } }); const d = await r.json(); if (!r.ok) throw new Error(d.error?.message || "Firestore " + r.status); (d.documents || []).forEach(x => out.push({ id: x.name.split("/").pop(), ...docDeFS(x) })); tok = d.nextPageToken || ""; } while (tok); return out; }
-async function fsSet(env, ruta, datos, merge = true) { const campos = Object.keys(datos); const q = merge ? "?" + campos.map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&") : ""; const r = await fetch(`${FS}/${ruta}${q}`, { method: "PATCH", headers: { Authorization: "Bearer " + await tokenServicio(env), "Content-Type": "application/json" }, body: JSON.stringify({ fields: aFS(datos).mapValue.fields }) }); if (!r.ok) throw new Error("Firestore " + r.status + " " + (await r.text()).slice(0, 200)); }
+// un campo con guiones (las fechas de cupos/) tiene que ir entre comillas invertidas: sin ellas Firestore responde 400
+const campoFS = (k) => /^[a-zA-Z_][a-zA-Z_0-9]*$/.test(k) ? k : "`" + k.replace(/[\\`]/g, "\\$&") + "`";
+async function fsSet(env, ruta, datos, merge = true) { const campos = Object.keys(datos); const q = merge ? "?" + campos.map(k => "updateMask.fieldPaths=" + encodeURIComponent(campoFS(k))).join("&") : ""; const r = await fetch(`${FS}/${ruta}${q}`, { method: "PATCH", headers: { Authorization: "Bearer " + await tokenServicio(env), "Content-Type": "application/json" }, body: JSON.stringify({ fields: aFS(datos).mapValue.fields }) }); if (!r.ok) throw new Error("Firestore " + r.status + " " + (await r.text()).slice(0, 200)); }
 async function fsAdd(env, coleccion, datos) { const r = await fetch(`${FS}/${coleccion}`, { method: "POST", headers: { Authorization: "Bearer " + await tokenServicio(env), "Content-Type": "application/json" }, body: JSON.stringify({ fields: aFS(datos).mapValue.fields }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error?.message || "Firestore " + r.status); return d.name.split("/").pop(); }
 
 // ---------- notificaciones push (FCM HTTP v1) ----------
@@ -106,20 +108,21 @@ const TEXTOS = {
   prueba: () => ({ title: "🔔 Notificación de prueba", body: "¡Funciona! Así te llegarán los avisos de 1 BACH.", url: "#perfil" }),
   aviso: (de, x) => ({ title: "📢 1 BACH", body: x || "", url: "#" }),
 };
-async function enviarFCM(env, token, n, url, tag, urgencia = "normal") {
+async function enviarFCM(env, token, n, url, tag, urgencia = "normal", fallos = []) {
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROYECTO}/messages:send`, { method: "POST", headers: { Authorization: "Bearer " + await tokenServicio(env), "Content-Type": "application/json" },
     body: JSON.stringify({ message: { token, data: { title: n.title, body: n.body, url, tag: tag || "1bach" }, webpush: { headers: { TTL: "86400", Urgency: urgencia } } } }) });
   if (r.ok) return true;
   const d = await r.json().catch(() => ({}));
-  return d.error?.details?.some(x => x.errorCode === "UNREGISTERED") ? "caducado" : false;
+  if (d.error?.details?.some(x => x.errorCode === "UNREGISTERED")) return "caducado";
+  fallos.push(String(d.error?.message || "error " + r.status).slice(0, 160)); return false;
 }
-async function pushA(env, uids, n, url, tag, urgencia) {
+async function pushA(env, uids, n, url, tag, urgencia, fallos) {
   let enviados = 0;
   for (const uid of uids) {
     const u = await fsGet(env, "usuarios/" + uid).catch(() => null);
     if (!u || !u.pushToken || u.push === false || u.baneado) continue;
     const ficha = await fsGet(env, "accesos/" + uid); if (ficha && ficha.estado !== "aceptado") continue;   // se le ha quitado el acceso
-    const ok = await enviarFCM(env, u.pushToken, n, url, tag, urgencia);
+    const ok = await enviarFCM(env, u.pushToken, n, url, tag, urgencia, fallos);
     if (ok === "caducado") await fsSet(env, "usuarios/" + uid, { push: false }).catch(() => {});
     else if (ok) enviados++;
   }
@@ -150,7 +153,8 @@ async function rutaPush(req, env, origen) {
   if (m.tipo === "solicitud") return responder({ ok: true, enviados: await avisarSolicitud(req, env, uid) }, 200, origen);
   if (m.tipo === "prueba") {   // cada uno solo se la puede mandar a sí mismo
     if (!(await cupo(env, uid, "prueba", 10))) return responder({ error: "Ya has hecho 10 pruebas hoy." }, 429, origen);
-    const n = TEXTOS.prueba(); return responder({ ok: true, enviados: await pushA(env, [uid], n, n.url, "prueba", "high") }, 200, origen);
+    const n = TEXTOS.prueba(), fallos = [], enviados = await pushA(env, [uid], n, n.url, "prueba", "high", fallos);
+    return responder({ ok: true, enviados, ...(fallos.length ? { error: "Google no ha aceptado el envío: " + fallos[0] } : {}) }, 200, origen);
   }
   if (!(await puedePasar(req, env, uid))) return denegado(origen);
   let a = [...new Set((m.a || []).filter(x => typeof x === "string" && x !== uid))].slice(0, 40); if (!a.length) return responder({ ok: true, enviados: 0 }, 200, origen);
