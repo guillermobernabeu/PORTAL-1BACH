@@ -2,7 +2,7 @@
 // y la posición de cada palabra en quimica/cajas.json (para resaltar lo que se busca).
 // Uso: node tools/manual/generar.js   (hace falta Playwright, la fuente Inter y "npm i sharp")
 const fs = require("fs"), path = require("path"), sharp = require("sharp"), { chromium } = require("playwright");
-const Q = path.resolve(__dirname, "../../quimica"), { html } = require("./contenido.js?v=1798480860");
+const Q = path.resolve(__dirname, "../../quimica"), { html } = require("./contenido.js?v=1798481665");
 const CSS = `
 *{box-sizing:border-box}body{margin:0;font:14px/1.6 Inter,sans-serif;color:#1d2430;background:#fff;font-feature-settings:"calt","kern"}
 .pag{position:relative;width:794px;height:1123px;padding:72px 57px 0;overflow:hidden;background:#fff}.cab{position:absolute;left:57px;right:57px;top:31px;display:flex;justify-content:space-between;align-items:center;color:#6f7885;font-size:14.5px}.cab b{font-size:13.5px;color:#b8142d;border:1.5px solid #b8142d;border-radius:99px;padding:1px 11px}.num{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#6f7885}

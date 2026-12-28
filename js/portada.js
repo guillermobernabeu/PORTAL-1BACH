@@ -1,17 +1,17 @@
 // 1 BACH · Portada: pestañas del admin, compañeros, novedades, recomendaciones, resumen
 // (parte del antiguo script de index.html; los archivos js/ se cargan en orden y comparten las variables)
 // ---------- portal del administrador: Mi panel · Clase · Compañeros ----------
-function cargarApuntes(){if(window.__apCargando)return;window.__apCargando=1;import("../shared/apuntes.js?v=1798480860").then(()=>render()).catch(()=>{window.__apCargando=0})}
-function cargarPrep(){if(window.__prCargando)return;window.__prCargando=1;import("../shared/prep.js?v=1798480860").then(()=>render()).catch(()=>{window.__prCargando=0;toast("No se ha podido abrir.")})}
-function cargarMiPanel(){if(!S.esAdmin||window.__mpCargando)return;window.__mpCargando=1;import("../shared/mipanel.js?v=1798480860").then(()=>render()).catch(()=>{window.__mpCargando=0;toast("No se ha podido abrir tu panel.")})}
+function cargarApuntes(){if(window.__apCargando)return;window.__apCargando=1;import("../shared/apuntes.js?v=1798481665").then(()=>render()).catch(()=>{window.__apCargando=0})}
+function cargarPrep(){if(window.__prCargando)return;window.__prCargando=1;import("../shared/prep.js?v=1798481665").then(()=>render()).catch(()=>{window.__prCargando=0;toast("No se ha podido abrir.")})}
+function cargarMiPanel(){if(!S.esAdmin||window.__mpCargando)return;window.__mpCargando=1;import("../shared/mipanel.js?v=1798481665").then(()=>render()).catch(()=>{window.__mpCargando=0;toast("No se ha podido abrir tu panel.")})}
 function admTabs(r){document.querySelector(".admtabs")?.remove();if(!S.esAdmin||!S.uid)return;const v=$("#view"),a=r.startsWith("mipanel")?"mp":r==="companeros"?"co":r==="solicitudes"?"so":"cl",n=pendientesAcc().length;
   v.insertAdjacentHTML("afterbegin",`<nav class="admtabs" aria-label="Portal del administrador"><a href="#mipanel" aria-current="${a==="mp"}">🗂 Mi panel</a><a href="#" data-go="resumen" aria-current="${a==="cl"}">👥 Clase</a><a href="#companeros" aria-current="${a==="co"}">🧑‍🤝‍🧑 Compañeros</a><a href="#solicitudes" aria-current="${a==="so"}">🔑 Accesos${n?` (${n})`:""}</a></nav>`)}
 function renderCompaneros(){if(!S.esAdmin)return `<div class="sheet"><b>Esto es solo para el administrador.</b></div>`;
-  const us=S.amigos||{},bl=S.bloqueos||{},L=Object.keys(us).filter(id=>id!==S.uid).sort((a,b)=>(us[b].visto||0)-(us[a].visto||0));
+  const us=S.amigos||{},L=Object.keys(us).filter(id=>id!==S.uid).sort((a,b)=>(us[b].visto||0)-(us[a].visto||0));
   return `<div class="vista"><button class="back" data-go="resumen">← Inicio</button><section class="sheet"><header><h2>🧑‍🤝‍🧑 Compañeros</h2><span class="note">${L.length} en la clase · ${L.filter(id=>enLinea(us[id])).length} conectados ahora</span></header>
-   <ul class="co-l">${L.map(id=>{const u=us[id],p=(S.rank||{})[id]||{},b=bl[id]||{},marcas=[u.baneado?"🚫 Expulsado":"",b.chat?"🔇 Sin chat":"",b.privados?"🔇 Sin privados":""].filter(Boolean);
+   <ul class="co-l">${L.map(id=>{const u=us[id],p=(S.rank||{})[id]||{},marcas=marcasAcc(id);
      return `<li class="co-it" data-perfil="${esc(id)}" role="button" tabindex="0">${avatar(id,44)}<div class="co-t"><b>${esc(nombreDe(id)||"Sin nombre")}</b><span class="${enLinea(u)?"on":""}">${enLinea(u)?"● conectado ahora":"última vez "+new Date(u.visto||0).toLocaleDateString("es-ES")}</span>${marcas.length?`<span class="co-m">${marcas.join(" · ")}</span>`:""}</div><div class="co-p"><b>${puntosHoy(p)}</b><small>hoy</small></div><div class="co-p"><b>${puntosSemana(p)}</b><small>semana</small></div></li>`}).join("")||'<li class="empty">Todavía no ha entrado nadie.</li>'}</ul>
-   <p class="note" style="margin:0">Toca a alguien para ver su perfil, escribirle, bloquearle acciones o expulsarle.</p></section></div>`}
+   <p class="note" style="margin:0">Toca a alguien para ver su perfil, escribirle, cambiar lo que puede usar o expulsarle.</p></section></div>`}
 function renderNovedades(){if(!S.uid)return "";const lim=Date.now()-14*864e5;
   const L=[...((window.AP&&AP.lista)||[]).map(x=>["apuntes",{...x,pub:x.aprobadoT,nota:"de "+(nombreDe(x.autor)||"un compañero")}]),...S.recursos.map(x=>["recursos",x]),...S.examenes.map(x=>["examenes",x]),...S.temas.map(x=>["temas",x])].filter(([,x])=>x.pub&&x.pub>lim).sort((a,b)=>b[1].pub-a[1].pub).slice(0,6);
   if(!L.length)return "";

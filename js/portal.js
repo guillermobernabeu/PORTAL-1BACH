@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798480860";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798481665";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -17,7 +17,22 @@ function mezclar(base, cb) {
   return [out, borr];
 }
 fs.onSnapshot(fs.doc(fdb, "clase", "cambios"), snap => { cambios = (snap.exists() && snap.data()) || {}; aplicar(); }, () => {});
-window.guardarBloqueo = (uid, d) => Object.keys(d).length ? fs.setDoc(fs.doc(fdb, "bloqueos", uid), { ...d, t: Date.now() }) : fs.deleteDoc(fs.doc(fdb, "bloqueos", uid));
+// Los bloqueos y expulsiones de antes de las solicitudes pasan a la ficha de cada persona (accesos/{uid}), que es donde se cambian ahora.
+// Lo hace solo el portal del administrador al abrirse. Un bloqueo únicamente de mensajes privados no tiene equivalente: sigue valiendo hasta que se guarde su ficha.
+let pasando = false;
+window.pasarAntiguos = async () => {
+  if (pasando || !S.esAdmin || S.accError || !S.accListos || !S.bloqListos || !Object.keys(S.amigos || {}).length) return;
+  const ids = Object.keys(S.amigos).filter(id => id !== S.uid && ((S.bloqueos[id] || {}).chat || (S.amigos[id].baneado && !S.accesos[id]))); if (!ids.length) return;
+  pasando = true; const hechos = [];
+  for (const id of ids) { const d = accDe(id), quien = { nombre: d.nombre, foto: d.foto || "" };
+    try {
+      if (d.estado === "expulsado") { const b = await fs.getDoc(fs.doc(fdb, "baneos", id)); await acceso.guardar(id, { ...quien, estado: "expulsado", motivo: d.motivo || (b.exists() && b.data().motivo) || "", expulsado: d.expulsado || Date.now(), chat: false, ranking: false, premium: false }); }
+      else if (d.estado === "aceptado") await acceso.guardar(id, { ...quien, estado: "aceptado", chat: false, ranking: d.ranking === true, premium: d.premium === true, asigNo: d.asigNo || [] });
+      else await fs.deleteDoc(fs.doc(fdb, "bloqueos", id));   // pendiente o denegado: ya no puede ver nada
+      hechos.push(d.nombre);
+    } catch (e) { console.warn("bloqueo antiguo sin pasar", e.code || e); } }
+  if (hechos.length) { toast("Bloqueos antiguos pasados a Permisos: " + hechos.join(", ")); setTimeout(() => { pasando = false; pasarAntiguos(); }, 3000); }   // si algo falla, se reintenta la próxima vez que se abra
+};
 // puente para el código clásico (perfil y barra del administrador)
 window.push1b = { pedir: pedirPush, quitar: quitarPush, estado: pushEstado, enviar: enviarPush,
   guardarVapid: (k) => fs.setDoc(fs.doc(fdb, "clase", "config"), { vapid: String(k || "").trim() }, { merge: true }) };
@@ -32,10 +47,9 @@ window.expulsar = async (uid, motivo) => {
   try { await acceso.guardar(uid, { estado: "expulsado", nombre: d.nombre, foto: d.foto || "", motivo, expulsado: Date.now(), chat: false, ranking: false, premium: false }); return; }
   catch (e) { if (e.code !== "permission-denied") throw e; }
   await fs.setDoc(fs.doc(fdb, "baneos", uid), { motivo, t: Date.now() }); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: true }, { merge: true }); };
-window.readmitir = async (uid) => { await fs.deleteDoc(fs.doc(fdb, "baneos", uid)); await fs.setDoc(fs.doc(fdb, "usuarios", uid), { baneado: false }, { merge: true }); };
 let quitarRep = null, quitarBloq = null;
-function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (quitarBloq) { quitarBloq(); quitarBloq = null; } if (!S.esAdmin) { S.reportes = []; S.bloqueos = {}; return; }
-  quitarBloq = fs.onSnapshot(fs.collection(fdb, "bloqueos"), snap => { const b = {}; snap.docs.forEach(d => b[d.id] = d.data()); S.bloqueos = b; }, () => { S.bloqueos = {}; });
+function verReportes() { if (quitarRep) { quitarRep(); quitarRep = null; } if (quitarBloq) { quitarBloq(); quitarBloq = null; } if (!S.esAdmin) { S.reportes = []; S.bloqueos = {}; S.bloqListos = false; return; }
+  quitarBloq = fs.onSnapshot(fs.collection(fdb, "bloqueos"), snap => { const b = {}; snap.docs.forEach(d => b[d.id] = d.data()); S.bloqueos = b; S.bloqListos = true; pasarAntiguos(); if (["companeros", "solicitudes"].includes(route())) render(); }, () => { S.bloqueos = {}; });
   quitarRep = fs.onSnapshot(fs.collection(fdb, "reportes"), snap => { S.reportes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.t || 0) - (a.t || 0)); if (S.admin) { document.querySelector(".adm-bar")?.remove(); admDecorar(); } }, () => { S.reportes = []; }); }
 window.guardarCambios = (tipo, mapa) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: mapa }, { merge: true });
 window.guardarCambio = (tipo, id, campos) => fs.setDoc(fs.doc(fdb, "clase", "cambios"), { [tipo]: { [id]: campos } }, { merge: true });
@@ -100,7 +114,7 @@ alCambiarSesion(async user => {
   listo();
   quitar.push(fs.onSnapshot(fs.doc(fdb, "progreso", user.uid), snap => { prog = snap.data() || {}; aplicar(); }, () => aplicar()));
   quitar.push(alCambiarClase(us => {
-    S.amigos = us; S.conectados = Object.values(us).filter(conectado).length;
+    S.amigos = us; S.conectados = Object.values(us).filter(conectado).length; if (S.esAdmin) pasarAntiguos();
     S.nombre = primerNombre(); actualizarSplash(); contarChat();
     if (RUTAS_VIVAS.includes(route())) render(); else if (route() === "chat") pintarChat(); else if (route().startsWith("privado")) pintarTabsChat();
   }));
