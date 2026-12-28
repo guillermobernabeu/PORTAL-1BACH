@@ -71,6 +71,14 @@ module.exports = {
     for (const x of [app, web]) { assert.ok(/fondo-movil\.jpg/.test(x.fondo)); assert.equal(x.carga, "hidden,hidden,hidden,hidden", "mientras carga, solo 1 BACH"); assert.equal(x.saludo, si); assert.ok(/¡Hola, Gonzalo! Buen/.test(x.hola)); assert.equal(x.manifest, "manifest.webmanifest"); assert.ok(x.dentro); }
     assert.ok(/\/fondo\.jpg/.test(pc.fondo)); assert.equal(pc.saludo, si); assert.equal(pc.carga, si); assert.equal(pc.manifest, "manifest-pc.webmanifest"); assert.ok(pc.dentro);
   },
+  "arranque de Android: el conejo es el icono y el cuadro sale en la pantalla de carga, con el borde liso del mismo color": async (A, ctx) => {
+    const m = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../manifest.webmanifest"), "utf8"));
+    // Chrome elige por tamaño entre los «maskable»: el mediano para el icono y el grande para la pantalla de carga
+    const mk = m.icons.filter(i => i.purpose === "maskable"); assert.deepEqual(mk.map(i => i.sizes), ["432x432", "1024x1024"]); assert.equal(m.name, "1 BACH");
+    const p = await A.pagina(ctx, { usuario: null, datos: {} });
+    const r = await p.evaluate(async us => Promise.all(us.map(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d"); x.drawImage(i, 0, 0); const n = i.width - 1; return { w: i.width, h: i.height, borde: [[0, 0], [n >> 1, 0], [0, n >> 1], [n, n >> 1], [n >> 1, n]].map(([a, b]) => "#" + [...x.getImageData(a, b, 1, 1).data].slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("")) }; })), mk.map(i => "/" + i.src));
+    assert.deepEqual(r.map(x => [x.w, x.h]), [[432, 432], [1024, 1024]]); assert.ok(r[1].borde.every(c => c === m.background_color), r[1].borde.join());
+  },
   "el icono pequeño de las notificaciones es una silueta con fondo transparente": async (A, ctx) => {
     const sw = require("fs").readFileSync(require("path").join(__dirname, "../sw.js"), "utf8"), f = sw.match(/badge: "\.\/([^"]+)"/)[1];
     const p = await A.pagina(ctx, { usuario: null, datos: {} });

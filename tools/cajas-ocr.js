@@ -1,7 +1,7 @@
 // Busca dónde está cada palabra en las páginas de apuntes que solo existen como imagen (quimica/p/*.webp)
 // y lo guarda en quimica/cajas.json, para que el buscador pueda resaltarlas. El manual no pasa por aquí: lo hace tools/manual/generar.js.
 // Uso: npm i tesseract.js @tesseract.js-data/spa sharp && node tools/cajas-ocr.js [prefijo de página, p. ej. uni-]
-const fs = require("fs"), path = require("path"), sharp = require("sharp"), { createWorker } = require("tesseract.js?v=1798487240");
+const fs = require("fs"), path = require("path"), sharp = require("sharp"), { createWorker } = require("tesseract.js?v=1798487964");
 const Q = path.resolve(__dirname, "../quimica"), LANG = path.join(path.dirname(require.resolve("@tesseract.js-data/spa/package.json")), "4.0.0_best_int");
 const P = JSON.parse(fs.readFileSync(Q + "/paginas.json")).filter(p => p.d !== "manual" && p.f.startsWith(process.argv[2] || ""));
 const vale = (w) => w.confidence >= 40 && /[\p{L}\p{N}]{2}|^[\p{L}\p{N}]$/u.test(w.text);
