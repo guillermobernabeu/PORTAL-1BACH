@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798483384";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798483845";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -60,6 +60,16 @@ window.ponerPremium = async (r, v, campos = {}) => {
   if (comp) await acceso.marcarPremium(b, comp, v, campos.asig);
   b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [r.id]: { ...campos, premium: !!v } } }, { merge: true });
   await b.commit();
+};
+// Retirar un material de la clase: deja de salir y su contenido se cierra, pero no se borra, así se puede recuperar entero.
+window.retirarRec = async (r) => {
+  const b = fs.writeBatch(fdb), comp = compDe(r); if (comp) await acceso.marcarPremium(b, comp, true, "", true);
+  b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [r.id]: { borrado: true } } }, { merge: true }); await b.commit();
+};
+window.recuperarRec = async (r) => {
+  const b = fs.writeBatch(fdb), comp = compDe(r);
+  if (comp && !await acceso.marcarPremium(b, comp, r.premium, "", false)) throw conAviso("Sus páginas ya no están: vuelve a publicarlo desde Mi panel.");
+  b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [r.id]: { borrado: false } } }, { merge: true }); await b.commit();
 };
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/", MAX_PAG = 80, MAX_B = 450000;   // un documento de Firestore admite 1 MB
 const conAviso = t => Object.assign(new Error(t), { aviso: t });

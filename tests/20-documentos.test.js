@@ -65,4 +65,17 @@ module.exports = {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: { ...base(), apuntes: { a1: { autor: "u3", asig: "mates", titulo: "Derivadas", md: "secreto", estado: "pendiente", t: 1, utiles: [], colaboradores: [] } } } });
     await A.abrir(p, "#apunte-a1"); await p.click("[data-apaprobar][data-premium]"); await p.waitForTimeout(500); const d = await A.datos(p); assert.deepEqual([d.apuntes.a1.estado, d.apuntes.a1.premium, d.apuntes.a1.md, d.compartidos["apm-a1"].md], ["aprobado", true, "", "secreto"]);
   },
+  "Mi panel separa lo que está en Clase de lo que no, y lo retirado vuelve entero": async (A, ctx) => {
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: { ...base(), compartidos: { doc1: { titulo: "Resumen", asig: "fyq", paginas: [], np: 1, premium: false }, "doc1-p0": { d: "x", premium: false } }, clase: { cambios: { recursos: { doc1: { nuevo: true, titulo: "Resumen subido", asig: "fyq", tri: 1, tipo: "doc", url: "apuntes/#doc1", premium: false } } } } } });
+    await A.abrir(p, "#mipanel-fyq", 2500); const si = ".mp-si", no = ".mp-no"; assert.ok(/Resumen subido/.test(await A.texto(p, si)), "lo publicado se ve sin la clave");
+    const panel = () => p.evaluate(() => { MP.D = { fallos: [], vocab: [], pag: { a: { f: "x", k: "k" } }, examenes: [{ id: "gq", asig: "fyq", titulo: "Global de Química", fecha: "2026-12-01", paginas: ["a"] }], temas: [{ id: "q1", asig: "fyq", titulo: "Formulación inorgánica", tri: 1, apuntes: ["a"] }], recursos: [{ id: "rr", asig: "fyq", titulo: "Resumen privado", tipo: "doc", paginas: ["a"] }, { id: "otro", asig: "fyq", titulo: "Mismo juego", tipo: "app", url: "https://guillermobernabeu.github.io/PORTAL-1BACH/formulacion/" }] }; MP.estado = "listo"; render(); }); await panel();
+    const enPanel = await p.evaluate(() => [...document.querySelectorAll(".mp-si .con-s b")].map(b => b.textContent).sort()); await p.evaluate(() => { location.hash = "fyq"; }); await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#as-apps .app-i,#as-docs .app-i")].map(b => b.title).sort()), enPanel, "cuadra con Clase"); await p.evaluate(() => { location.hash = "mipanel-fyq"; }); await p.waitForTimeout(300);
+    let t = await A.texto(p, no); assert.ok(/Resumen privado/.test(t) && /Apuntes: Formulación inorgánica/.test(t) && !/Global de Química|Mismo juego/.test(t), t); assert.ok(/Global de Química/.test(await A.texto(p, si)));
+    const ret = async k => { await p.click(`[data-mpretirar="${k}"]`); await p.click(`[data-mpretirar="${k}"]`); await p.waitForTimeout(300); }; await ret("temas:q1"); await ret("recursos:doc1"); let d = await A.datos(p);
+    assert.deepEqual([d.compartidos.doc1.premium, d.compartidos.doc1.retirado, d.compartidos["doc1-p0"].premium, d.clase.cambios.recursos.doc1.borrado], [true, true, true, true], "retirado: cerrado pero sin borrar");
+    assert.ok(/Lo retiraste/.test(await A.texto(p, no))); await p.click('[data-mpvolver="temas:q1"]'); await p.waitForTimeout(300); assert.ok(/Formulación inorgánica/.test(await A.texto(p, si)));
+    await A.abrir(p, "#mipanel"); await p.click(".adm-bar summary"); await p.click("[data-admpapelera]"); await p.click('[data-admrest="recursos:doc1"]'); await p.waitForTimeout(300); d = await A.datos(p);
+    assert.deepEqual([d.compartidos.doc1.premium, d.compartidos.doc1.retirado, d.compartidos["doc1-p0"].premium, d.clase.cambios.recursos.doc1.borrado], [false, false, false, false]);
+  },
 };
