@@ -55,8 +55,8 @@ module.exports = {
   },
   "premium: cerrado con su aviso en el icono y en el enlace directo; con permiso se abre": async (A, ctx) => {
     let p = await A.pagina(ctx, { usuario: LUC, datos: con(ficha(), PREM) }); await A.abrir(p, "#ingles");
-    await p.click('[data-app="p-verbos"]'); assert.ok(/No eres usuario premium.*no tienes acceso/.test(await A.texto(p, "#adm"))); assert.ok(await p.evaluate(() => document.querySelector("#ficha").hidden));
-    await p.goto(A.url + "/verbos/"); await p.waitForTimeout(1500); assert.ok(/No eres usuario premium/.test(await A.texto(p, "#prem1b")));
+    await p.click('[data-app="p-verbos"]'); assert.ok(/Documento premium.*Solicita tu acceso al administrador/s.test(await A.texto(p, "#adm"))); assert.ok(await p.evaluate(() => document.querySelector("#ficha").hidden));
+    await p.goto(A.url + "/verbos/"); await p.waitForTimeout(1500); assert.ok(/Documento premium/.test(await A.texto(p, "#prem1b")));
     await p.close(); p = await A.pagina(ctx, { usuario: LUC, datos: con(ficha({ premium: true }), PREM) }); await A.abrir(p, "#ingles");
     await p.click('[data-app="p-verbos"]'); assert.ok(/Eres un usuario premium: tienes acceso a todo tipo de documentos/.test(await A.texto(p, "#ficha")));
     await p.goto(A.url + "/verbos/"); await p.waitForTimeout(1200); assert.ok(!(await A.hay(p, "#prem1b")));

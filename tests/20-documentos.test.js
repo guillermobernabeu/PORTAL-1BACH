@@ -1,4 +1,4 @@
-// Documentos de Mi panel: estrella premium/estándar, subir un PDF o fotos y apuntes de compañeros.
+// Documentos de Mi panel: estrella premium/estándar, subir un PDF, fotos o apuntes interactivos y apuntes de compañeros.
 const assert = require("assert"), fs = require("fs"), path = require("path"); const { U, base } = require("./harness");
 const FOTO = path.join(__dirname, "fixtures", "apunte.jpg"), PDF = path.join(__dirname, "..", "mates", "tema4-trigonometria.pdf");
 const HAYPDF = fs.existsSync(path.join(__dirname, "libs", "node_modules", "pdfjs-dist"));
@@ -21,10 +21,10 @@ module.exports = {
   },
   "quien lo tiene abierto lo ve cerrarse y abrirse sin recargar": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.gon, datos: con(false) }); await p.goto(A.url + "/quimica/#tema1"); await p.waitForTimeout(1500); assert.ok(!(await A.hay(p, "#prem1b")));
-    await servidor(p, "clase", "cambios", { recursos: { "p-fyq-ap-t1": { premium: true } } }); await p.waitForTimeout(300); assert.ok(/No eres usuario premium/.test(await A.texto(p, "#prem1b")));
+    await servidor(p, "clase", "cambios", { recursos: { "p-fyq-ap-t1": { premium: true } } }); await p.waitForTimeout(300); assert.ok(/Solicita tu acceso al administrador/.test(await A.texto(p, "#prem1b")));
     await p.evaluate(() => { location.hash = "tema2"; }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1b")), "el otro tema es estándar");
     await p.evaluate(() => { location.hash = "tema1-p3"; }); await p.waitForTimeout(300); assert.ok(await A.hay(p, "#prem1b"), "también al ir a una de sus páginas");
-    await servidor(p, "accesos", "u2", { premium: true }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1b")), "al hacerle premium se abre");
+    await servidor(p, "accesos", "u2", { premium: true }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1b")), "al hacerle premium se abre"); assert.ok(await A.hay(p, "#prem1bm"), "con marco dorado"); await p.evaluate(() => { location.hash = "tema2"; }); await p.waitForTimeout(300); assert.ok(!(await A.hay(p, "#prem1bm")), "el estándar, sin marco");
   },
   "subir fotos como premium: candado en el documento y en cada página": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#documentos");
@@ -45,6 +45,18 @@ module.exports = {
     await p.waitForFunction(() => document.querySelector("#adm").hidden || /No se ha podido/.test(document.querySelector("#docEst").textContent), null, { timeout: 90000 });
     const x = await p.evaluate(() => document.querySelector("#docEst")?.textContent || "bien"); assert.equal(x, "bien");
   },
+  "apuntes interactivos: se suben enteros, van cerrados, se abren aislados y recuerdan lo marcado": async (A, ctx) => {
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Límites &amp; más</title></head><body><button id="b">0</button><p id="s"></p><script>const v=()=>{b.textContent=localStorage.getItem("n")||0};v();b.onclick=()=>{localStorage.setItem("n",+b.textContent+1);history.replaceState(null,"","#x");v()};try{s.textContent=parent.document.title}catch(e){s.textContent="aislado ñ"}</` + `script><!--${require("crypto").randomBytes(700000).toString("base64")}--></body></html>`;
+    const archivo = { name: "mates_interactivos.html", mimeType: "text/html", buffer: Buffer.from(html) };
+    const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#documentos"); await p.click("[data-docsubir]"); await p.setInputFiles("#docForm [name=f]", archivo); await p.waitForTimeout(200);
+    assert.equal(await p.inputValue("#docForm [name=titulo]"), "Límites & más"); await p.click("[data-admcerrar]"); await subir(A, p, [archivo], "Límites", true);
+    const d = await A.datos(p), id = Object.keys(d.clase.cambios.recursos)[0], c = d.compartidos; assert.deepEqual([c[id].web, c[id].np, c[id].premium, c[id + "-p0"].premium, c[id + "-p1"].premium, d.clase.cambios.recursos[id].nota], [true, 2, true, true, true, "Apuntes interactivos"]); assert.ok(c[id + "-p0"].d.length <= 700000);
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: { ...d, accesos: { u2: ficha(false) } } }); await q.goto(A.url + "/apuntes/#" + id); await q.waitForTimeout(1500); assert.ok(await A.hay(q, "#prem1b"));
+    await servidor(q, "accesos", "u2", { premium: true }); await q.waitForSelector("iframe", { timeout: 8000 }); const w = q.frameLocator("iframe");
+    assert.equal(await w.locator("#s").textContent(), "aislado ñ"); await w.locator("#b").click(); await w.locator("#b").click(); assert.equal(await w.locator("#b").textContent(), "2");
+    await q.waitForTimeout(200); assert.equal(await q.evaluate(id => localStorage.getItem("web1b_" + id), id), '{"n":"2"}');
+    await servidor(q, "accesos", "u2", { premium: false }); await q.waitForTimeout(400); assert.ok(await A.hay(q, "#prem1b"), "si deja de ser premium, se cierra");
+  },
   "un PDF que no se puede leer avisa y no deja nada a medias": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: U.admin, datos: base() }); await A.abrir(p, "#documentos"); await p.click("[data-docsubir]");
     await p.setInputFiles("#docForm [name=f]", { name: "roto.pdf", mimeType: "application/pdf", buffer: Buffer.from("nada") }); await p.selectOption("#docForm [name=asig]", "mates"); await p.click('#docForm .dc-e label:has([value="0"])'); await p.click("#docForm [type=submit]"); await p.waitForTimeout(1500);
@@ -55,7 +67,7 @@ module.exports = {
     const p = await A.pagina(ctx, { usuario: U.admin, datos }); await A.abrir(p, "#documentos"); await p.click('[data-estrella="ap:a1"]'); await p.waitForTimeout(400); let d = await A.datos(p);
     assert.ok(!/secret|foto/.test(JSON.stringify([d.apuntes, d["apuntes/a1/fotos"], d["apuntes/a1/mejoras"]]))); assert.ok(Object.keys(d.compartidos).length === 3 && Object.values(d.compartidos).every(x => x.premium && x.asig === "mates"));
     await A.abrir(p, "#apunte-a1"); assert.ok(/Texto secreto/.test(await A.texto(p, "#apMd")));
-    const q = await A.pagina(ctx, { usuario: U.gon, datos: { ...d, accesos: { u2: ficha(false) } } }); await A.abrir(q, "#apunte-a1"); const t = await A.texto(q, "#view"); assert.ok(/No eres usuario premium/.test(t) && !/secreto/.test(t)); assert.ok(!(await A.hay(q, "[data-apfotos]")));
+    const q = await A.pagina(ctx, { usuario: U.gon, datos: { ...d, accesos: { u2: ficha(false) } } }); await A.abrir(q, "#apunte-a1"); const t = await A.texto(q, "#view"); assert.ok(/Solicita tu acceso al administrador/.test(t) && !/secreto/.test(t)); assert.ok(!(await A.hay(q, "[data-apfotos]")));
     await servidor(q, "accesos", "u2", { premium: true }); await q.waitForTimeout(500); assert.ok(/Texto secreto/.test(await A.texto(q, "#apMd")), "con permiso se lee");
     await p.evaluate(d => { localStorage.st = JSON.stringify(d); }, d); await A.abrir(p, "#documentos"); await p.click('[data-estrella="ap:a1"]'); await p.waitForTimeout(400); d = await A.datos(p);
     assert.equal(d.apuntes.a1.md, "# Texto secreto"); assert.equal(d["apuntes/a1/mejoras"].m.md, "mejora secreta"); assert.deepEqual([d.compartidos["apm-a1-p1"].premium, d.compartidos["apm-a1-p1"].d, d.apuntes.a1.nfc], [false, "data:,foto1", 2]);

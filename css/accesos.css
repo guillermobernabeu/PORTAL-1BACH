@@ -25,6 +25,10 @@
 .acc-aviso em{flex:none;font-style:normal;font-weight:800;background:#ffd75e;color:#2a1d00;border-radius:999px;padding:8px 14px}
 .prem{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:8px 4px}.prem .prem-i{font-size:46px;line-height:1}.prem h2{font-size:23px!important;line-height:1.2}
 .app-lock .ico{filter:grayscale(.75) brightness(.8)}.app-cand{position:absolute;top:-6px;left:calc(50% - 42px);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#141a2e;border:2px solid #fff;font-size:12px;line-height:1}
+/* lo premium, remarcado en dorado: el icono, su ficha y el aviso de quien no tiene acceso */
+.app-prem.app-lock .ico{filter:none}.app-prem.app-lock .ico>*{opacity:.35}
+.app-prem .ico{box-shadow:0 0 0 3px var(--sheet),0 0 0 6px #d9a21b}.app-prem .app-cand{background:#7a5200;border-color:#ffe08a}
+.ficha.dorado,.adm-c:has(>.prem),.sheet:has(>.prem){border:4px solid #d9a21b;box-shadow:0 0 0 1px #ffe08a,0 18px 60px rgba(217,162,27,.35)}
 .fa-prem{margin:0;padding:10px 14px;border-radius:12px;background:#fff1cf;color:#5a3d00;font-weight:700}
 /* asignaturas dentro de los permisos */
 .ac-as{border-top:1px solid var(--rule)}.ac-as summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:7px 0;cursor:pointer;list-style:none}.ac-as summary::-webkit-details-marker{display:none}

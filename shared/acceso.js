@@ -144,7 +144,10 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
     });
   });
   // ---------- documentos premium ----------
-  A.tarjetaPremium = (titulo) => `<div class="prem-i" aria-hidden="true">🔒</div><h2 id="premT">No eres usuario premium</h2><p>${titulo ? `«${H(titulo)}» es un documento premium` : "Estos son documentos premium"} y no tienes acceso.</p><p>Para abrirlo tienes que hacerte premium: pídeselo al administrador.</p>`;
+  A.tarjetaPremium = (titulo) => `<div class="prem-i" aria-hidden="true">🔒</div><h2 id="premT">Documento premium</h2>${titulo ? `<p>${H(titulo)}</p>` : ""}<p><b>Solicita tu acceso al administrador</b> para poder abrirlo.</p>`;
+  // quien sí puede abrirlo ve la página con un marco dorado alrededor
+  const marco = (si) => { let m = document.getElementById("prem1bm"); if (!si) { if (m) m.remove(); return; } if (m) return;
+    m = document.createElement("div"); m.id = "prem1bm"; m.setAttribute("aria-hidden", "true"); m.style.cssText = "position:fixed;inset:0;z-index:2147480000;pointer-events:none;border:4px solid #d9a21b;box-shadow:inset 0 0 0 1px #ffe08a"; document.body.append(m); };
   // páginas del portal abiertas con el enlace directo: si es premium sale el candado; si es de una asignatura quitada, se vuelve al inicio sin decir nada.
   // Se queda escuchando: si el administrador cambia un documento mientras está abierto, se cierra o se abre al momento.
   let base = null, cb = {}, quitarCb = null, cerrado = false;
@@ -165,6 +168,7 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
       const deAqui = L.filter(r => !r.borrado && r.url && [ruta, ruta + h].includes(String(r.url).replace(/index\.html/, "")));
       if (deAqui.length && deAqui.every(r => !A.puedeAsig(r.asig))) { location.replace(RAIZ.href); return; }
       const r = deAqui.find(r => r.premium), puesto = document.getElementById("prem1b");
+      marco(r && A.permisos.premium);
       if (r && !A.permisos.premium) { cerrado = true; A.bloqueoPremium(r.titulo); }
       else if (cerrado) { cerrado = false; if (puesto) puesto.remove(); if (recargar && ruta === "apuntes/") location.reload(); }   // su contenido no se había podido cargar
     } catch (e) {}
@@ -172,7 +176,7 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
   A.bloqueoPremium = (titulo) => {
     if (document.getElementById("prem1b")) return;
     const d = document.createElement("div"); d.id = "prem1b"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "premT");
-    d.innerHTML = `<style>#prem1b{position:fixed;inset:0;z-index:2147481000;display:grid;place-items:center;padding:20px;background:#0b1022;font:16px/1.5 system-ui,sans-serif}#prem1b>div{width:min(420px,100%);background:#fff;color:#14182b;border-radius:20px;padding:28px 24px;text-align:center}#prem1b .prem-i{font-size:44px;line-height:1}#prem1b h2{margin:12px 0 8px;font-size:23px;line-height:1.2}#prem1b p{margin:0 0 12px}#prem1b a{display:inline-block;margin-top:6px;font-weight:700;text-decoration:none;border-radius:999px;padding:12px 24px;background:#14182b;color:#fff}</style><div>${A.tarjetaPremium(titulo)}<a href="${H(RAIZ.href)}">Volver al inicio</a></div>`;
+    d.innerHTML = `<style>#prem1b{position:fixed;inset:0;z-index:2147481000;display:grid;place-items:center;padding:20px;background:#0b1022;font:16px/1.5 system-ui,sans-serif}#prem1b>div{width:min(420px,100%);background:#fff;border:4px solid #d9a21b;box-shadow:0 0 0 1px #ffe08a,0 18px 60px rgba(217,162,27,.35);color:#14182b;border-radius:20px;padding:28px 24px;text-align:center}#prem1b .prem-i{font-size:44px;line-height:1}#prem1b h2{margin:12px 0 8px;font-size:23px;line-height:1.2}#prem1b p{margin:0 0 12px}#prem1b a{display:inline-block;margin-top:6px;font-weight:700;text-decoration:none;border-radius:999px;padding:12px 24px;background:#14182b;color:#fff}</style><div>${A.tarjetaPremium(titulo)}<a href="${H(RAIZ.href)}">Volver al inicio</a></div>`;
     document.body.append(d); d.querySelector("a").focus();
   };
 

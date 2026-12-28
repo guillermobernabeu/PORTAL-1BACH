@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798483845";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798484691";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -94,19 +94,29 @@ async function* paginasDe(files, est) {
     pdf.destroy();
   }
 }
+// Apuntes interactivos: una página web (.html) entera, comprimida y repartida en trozos que caben en un documento de Firestore.
+const esWeb = f => f.type === "text/html" || /\.html?$/i.test(f.name), TROZO = 700000, MAX_TROZOS = 12;
+async function* trozosDe(f) {
+  if (!window.CompressionStream) throw conAviso("este navegador es antiguo: actualízalo o súbelo desde otro");
+  const u = new Uint8Array(await new Response(f.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let b = ""; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode(...u.subarray(i, i + 32768));
+  b = btoa(b); if (b.length > TROZO * MAX_TROZOS) throw conAviso("el archivo pesa demasiado");
+  for (let i = 0; i < b.length; i += TROZO) yield b.slice(i, i + TROZO);
+}
 window.subirDocumento = async (files, m, est) => {
+  const web = files.some(esWeb); if (web && files.length > 1) throw conAviso("los apuntes interactivos van de uno en uno");
   const t = Date.now(), id = "d" + t.toString(36), ref = i => fs.doc(fdb, "compartidos", id + "-p" + i); let n = 0;
   est("Preparando el documento…");
   try {
-    for await (const d of paginasDe(files, est)) {
+    for await (const d of web ? trozosDe(files[0]) : paginasDe(files, est)) {
       if (n >= MAX_PAG) throw conAviso(`el máximo son ${MAX_PAG} páginas`);
       await fs.setDoc(ref(n), { d, i: n, de: id, premium: m.premium, asig: m.asig }); n++;
     }
     if (!n) throw conAviso("no hay ninguna página");
     est("Publicando…");
     const b = fs.writeBatch(fdb);
-    b.set(fs.doc(fdb, "compartidos", id), { titulo: m.titulo, asig: m.asig, cat: "Apuntes", paginas: [], np: n, premium: m.premium, t });
-    b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [id]: { titulo: m.titulo, asig: m.asig, tri: m.tri, tema: m.tema, tipo: "doc", cat: "Apuntes", nota: n + (n === 1 ? " página" : " páginas"), url: "apuntes/#" + id, premium: m.premium, nuevo: true, borrado: false, pub: t } } }, { merge: true });
+    b.set(fs.doc(fdb, "compartidos", id), { titulo: m.titulo, asig: m.asig, cat: "Apuntes", paginas: [], np: n, premium: m.premium, t, ...(web ? { web: true } : {}) });
+    b.set(fs.doc(fdb, "clase", "cambios"), { recursos: { [id]: { titulo: m.titulo, asig: m.asig, tri: m.tri, tema: m.tema, tipo: "doc", cat: "Apuntes", nota: web ? "Apuntes interactivos" : n + (n === 1 ? " página" : " páginas"), url: "apuntes/#" + id, premium: m.premium, nuevo: true, borrado: false, pub: t } } }, { merge: true });
     await b.commit();
   } catch (e) { for (let i = 0; i <= n; i++) fs.deleteDoc(ref(i)).catch(() => {}); throw e; }   // no se quedan páginas sueltas
 };
