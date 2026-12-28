@@ -70,9 +70,10 @@ module.exports = {
     await p.fill("#repForm textarea", "Insulta"); await p.click("#repForm button[type=submit]"); await p.waitForTimeout(500);
     const d2 = await A.datos(p); const r = Object.values(d2.reportes)[0];
     assert.equal(r.de, "u2"); assert.equal(r.a, "u3"); assert.equal(r.motivo, "Insulta");
+    await p.close();   // si no, su copia de los datos puede pisar la de la página siguiente
     const q = await A.pagina(ctx, { usuario: U.admin, datos: d2 });
     await A.abrir(q, "#mipanel");
-    assert.ok(/🚩 1/.test(await A.texto(q, ".adm-bar summary")), "se ve sin desplegar");
+    await q.waitForFunction(() => /🚩 1/.test(document.querySelector(".adm-bar summary")?.innerText || ""), null, { timeout: 5000 });   // se ve sin desplegar
     await q.click(".adm-bar summary");
     assert.ok(/Reportes \(1\)/.test(await A.texto(q, ".adm-bar")));
     await q.click("[data-admreportes]"); await q.waitForTimeout(300);
