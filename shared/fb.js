@@ -238,6 +238,8 @@ onAuthStateChanged(auth, async (u) => {
 // Cada persona recibe los avisos en UN dispositivo (usuarios/{uid}.pushToken). Abrir el portal en otro (p. ej. el ordenador) no se lo quita:
 // solo cambia al pulsar «Activar» o al abrir la app instalada.
 let pushCfg = null, pushListo = false, pushOtro = false;
+let pushMirado = false, pushQuitado = false, pushError = "";   // ya se sabe cómo está · lo apagó la persona · por qué falló al activar
+const avisoPush = () => document.dispatchEvent(new CustomEvent("push1b", { detail: pushListo }));
 const PUSH_MIO = "push1b_token";
 const comoApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 export async function enviarPush(m) {
@@ -247,26 +249,27 @@ export async function enviarPush(m) {
     return await r.json();
   } catch (e) {}
 }
-export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo, otro: pushOtro });
+export const pushEstado = () => ({ soportado: "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, permiso: "Notification" in window ? Notification.permission : "denied", configurado: !!(pushCfg && pushCfg.vapid), activo: pushListo, otro: pushOtro, mirado: pushMirado, quitado: pushQuitado, error: pushError });
 let regSW = null;
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register(new URL("../sw.js?v=1798483845", import.meta.url).href).then(r => { regSW = r; }).catch(() => {});
 }
 async function activarPush(u, previo) {   // previo: token ya guardado (solo al renovar en silencio)
   if (!("Notification" in window) || !("PushManager" in window) || !pushCfg || !pushCfg.vapid || Notification.permission !== "granted") return;
+  pushError = "";
   try {
     const reg = regSW || await navigator.serviceWorker.ready;
     const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
-    if (!(await isSupported())) return;
+    if (!(await isSupported())) { pushError = "este navegador no las admite"; return; }
     const tok = await getToken(getMessaging(app), { vapidKey: pushCfg.vapid, serviceWorkerRegistration: reg });
-    if (!tok) return;
+    if (!tok) { pushError = "sin respuesta del servidor"; return; }
     let mio = ""; try { mio = localStorage.getItem(PUSH_MIO) || ""; } catch (e) {}
     if (previo && previo !== tok && previo !== mio && !comoApp()) { pushOtro = true; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); return; }
     try { localStorage.setItem(PUSH_MIO, tok); } catch (e) {}
     pushOtro = false;
     if (previo !== tok) await fs.setDoc(fs.doc(db, "usuarios", u.uid), { pushToken: tok, push: true }, { merge: true });   // si ya estaba guardado no se reescribe
-    pushListo = true; document.dispatchEvent(new CustomEvent("push1b", { detail: true }));
-  } catch (e) { console.warn("push", e); }
+    pushListo = true; pushQuitado = false; document.dispatchEvent(new CustomEvent("push1b", { detail: true }));
+  } catch (e) { pushError = String(e.code || e.message || e).slice(0, 120); console.warn("push", e); }
 }
 // pedir permiso desde un botón (hay que llamarla en un clic)
 export async function pedirPush() {
@@ -277,18 +280,20 @@ export async function pedirPush() {
 }
 export async function quitarPush() {
   const u = auth.currentUser; if (!u) return;
-  try { await fs.setDoc(fs.doc(db, "usuarios", u.uid), { push: false, pushToken: fs.deleteField() }, { merge: true }); try { localStorage.removeItem(PUSH_MIO); } catch (e) {} pushListo = false; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); } catch (e) {}
+  try { await fs.setDoc(fs.doc(db, "usuarios", u.uid), { push: false, pushToken: fs.deleteField() }, { merge: true }); try { localStorage.removeItem(PUSH_MIO); } catch (e) {} pushListo = false; pushQuitado = true; document.dispatchEvent(new CustomEvent("push1b", { detail: false })); } catch (e) {}
 }
 let quitarCfg = null;
 onAuthStateChanged(auth, (u) => {
   if (quitarCfg) { quitarCfg(); quitarCfg = null; }
-  pushListo = false; pushOtro = false; if (!u) return;
+  pushListo = false; pushOtro = false; pushMirado = false; pushQuitado = false; if (!u) return;
   quitarCfg = fs.onSnapshot(fs.doc(db, "clase", "config"), async (s) => {
     pushCfg = s.exists() ? s.data() : {}; window.__pushCfg1b = pushCfg;
     // si ya había aceptado antes, se renueva el token en silencio
     try { const yo = await fs.getDoc(fs.doc(db, "usuarios", u.uid)); const d = yo.exists() ? yo.data() : null;
       // push:false con token = había caducado (lo marca el Worker): se renueva. push:false sin token = lo desactivó la persona.
-      if (d && (d.push !== false || d.pushToken) && Notification.permission === "granted") activarPush(u, d.push === false ? "" : d.pushToken); } catch (e) {}
+      if (d && (d.push !== false || d.pushToken) && Notification.permission === "granted") await activarPush(u, d.push === false ? "" : d.pushToken);
+      else pushQuitado = !!d && d.push === false && !d.pushToken; } catch (e) {}
+    pushMirado = true; avisoPush();
   }, () => {});
 });
 // ---------- expulsión: mensaje en el centro de la pantalla ----------

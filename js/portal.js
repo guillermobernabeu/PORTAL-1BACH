@@ -37,7 +37,7 @@ window.pasarAntiguos = async () => {
 window.push1b = { pedir: pedirPush, quitar: quitarPush, estado: pushEstado, enviar: enviarPush,
   guardarVapid: (k) => fs.setDoc(fs.doc(fdb, "clase", "config"), { vapid: String(k || "").trim() }, { merge: true }) };
 window.guardarAppMovil = () => fs.setDoc(fs.doc(fdb, "usuarios", S.uid), { appMovil: true }, { merge: true });
-document.addEventListener("push1b", () => { if (route() === "perfil") render(); });
+document.addEventListener("push1b", () => { if (route() === "perfil" || (route() === "resumen" && yaInstalada())) render(); });
 window.reportar = (a, motivo, msg) => fs.addDoc(fs.collection(fdb, "reportes"), { de: S.uid, a, motivo, msg, t: Date.now() });
 window.descartarReporte = (id) => fs.deleteDoc(fs.doc(fdb, "reportes", id));
 // Expulsar: sale al momento y puede volver a pedir acceso, que pasa otra vez por el administrador.
