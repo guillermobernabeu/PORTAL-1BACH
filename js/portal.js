@@ -1,7 +1,7 @@
 // 1 BACH · Conexión con Firebase (módulo; antes dentro de index.html)
 // Conexión del panel con Firebase: datos de la clase (data/clase.json) para cualquiera con el enlace;
 // con cuenta de Google, además: progreso propio, amigos, ranking, perfil y chat.
-import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798482259";
+import { db as fdb, fs, entrar as gEntrar, salir as gSalir, alCambiarSesion, alCambiarClase, conectado, modoAdmin, enviarPush, pedirPush, quitarPush, pushEstado, acceso } from "../shared/fb.js?v=1798482466";
 let datos = null, prog = {}, quitar = [];
 try { datos = await (await fetch("data/clase.json", { cache: "no-store" })).json(); }
 catch (e) { S.error = "No se pudieron leer los datos del curso."; render(); }
@@ -65,6 +65,8 @@ function aplicar() {
   const suya = x => puedeAsig(x.asig);
   S.temas = tms.filter(suya).map(t => ({ ...t, ...(pt[t.id] || {}) }));
   S.examenes = exs.filter(suya).map(e => { const x = pp[e.id] ? { ...e, practica: pp[e.id] } : { ...e }; if (caducado(x)) x.hecho = true; return x; });
+  // entregas y otras fechas del calendario: pasan a hechas al acabar su día
+  S.eventos = mezclar([], cambios.eventos || {})[0].filter(suya).map(e => ({ ...e, evento: true, hecho: !!e.fecha && dias(e.fecha) < 0 }));
   firmaCad = S.examenes.filter(e => e.hecho).map(e => e.id).join();
   S.recursos = recs.filter(r => suya(r) && !oc[r.id]);
   S.ocultos = recs.filter(r => suya(r) && oc[r.id]);

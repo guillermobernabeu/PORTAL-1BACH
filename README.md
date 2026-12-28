@@ -5,6 +5,7 @@ Portal de estudio de 1.º de Bachillerato: https://guillermobernabeu.github.io/P
 - `index.html` + `css/portal.css` + `js/*.js` (se cargan en orden y comparten variables; `js/portal.js` es el módulo de Firebase).
 - `shared/`: `fb.js` (Firebase, ranking, avisos, push), `lateral.js` (paneles de las apps), `apuntes.js` (📚 apuntes de la clase),
   `mipanel.js` (Mi panel cifrado del administrador), `prep.js` + `prediccion.js` (🎯 mapa de qué entra y exámenes de prueba con IA).
+- Calendario: `js/calendario.js` (el de Clase, solo de lectura) y `js/calendario-admin.js` (el editable de Mi panel). Los exámenes se guardan en `clase/cambios.examenes` y las entregas y otras fechas en `clase/cambios.eventos`.
 - Apps de Inglés: `vocabulary/`, `verbos/`, `afijos/`, `wordformation/`. Visor de apuntes compartidos: `apuntes/`.
 - `quimica/`: apuntes de Química (cada página es una imagen; `paginas.json` es el texto y `cajas.json` dónde está cada palabra, para resaltarla).
   El manual de formulación se edita en `tools/manual/contenido.js` y se genera con `node tools/manual/generar.js`; para las demás páginas, `tools/cajas-ocr.js`.

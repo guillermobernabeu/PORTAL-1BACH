@@ -1,7 +1,7 @@
 // Mi panel: el proyecto 1 BACH completo de Guillermo, solo para el administrador.
 // Los datos y las páginas están cifrados (AES-GCM) en el repositorio público: sin la clave no se pueden leer.
 // Cada página tiene su propia clave; al publicar un documento solo se comparten las claves de sus páginas.
-import { db, fs, auth } from "./fb.js?v=1798482259";
+import { db, fs, auth } from "./fb.js?v=1798482466";
 
 const BASE = new URL("../", import.meta.url).href;
 const b64d = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -79,19 +79,23 @@ function cabecera(titulo, extra) {
 }
 MP.html = (r) => {
   if (!S.esAdmin) return `<div class="sheet"><b>Esto es solo para el administrador.</b></div>`;
-  if (MP.estado === "sin") { MP.iniciar(); return `<div class="sheet"><span class="muted">Abriendo tu panel…</span></div>`; }
-  if (MP.estado === "cargando") return `<div class="sheet"><span class="muted">Descifrando tu panel…</span></div>`;
-  if (MP.estado === "clave") return `<div class="vista"><section class="sheet mp-clave"><header><h2>🗂 Mi panel</h2></header>
-    <p>Tu panel está guardado cifrado para que nadie más pueda verlo. Pega la clave que te dio Claude (solo hace falta una vez: después se recuerda en todos tus dispositivos).</p>
+  const a = r.startsWith("mipanel-") ? r.slice(8) : "";
+  // el calendario de la clase no está cifrado: se puede cambiar aunque no se haya puesto la clave
+  const inicio = () => cabecera("🗂 Mi panel") + (window.calAdmin ? calAdmin.html() : "");
+  if (MP.estado !== "listo") {
+    if (MP.estado === "sin") MP.iniciar();
+    return (a ? cabecera("🗂 " + H(nombreA(a)), true) : inicio()) + (MP.estado === "clave" ? `<section class="sheet mp-clave"><header><h2>🔑 Tus documentos</h2></header>
+    <p>Tus documentos están guardados cifrados para que nadie más pueda verlos. Para abrirlos, pega la clave que te dio Claude (solo hace falta una vez: después se recuerda en todos tus dispositivos). Lo demás de Mi panel funciona sin ella.</p>
     <form id="mpClaveF"><input name="k" autocomplete="off" spellcheck="false" placeholder="Clave del panel" aria-label="Clave del panel"><button class="btn-p" style="--cf:var(--accent)">Abrir</button></form>
-    ${MP.error ? `<p class="mp-err">${H(MP.error)}</p>` : ""}</section></div>`;
-  const D = MP.D, a = r.startsWith("mipanel-") ? r.slice(8) : "";
+    ${MP.error ? `<p class="mp-err">${H(MP.error)}</p>` : ""}</section>` : `<div class="sheet"><span class="muted">Abriendo tus documentos…</span></div>`) + `</div>`;
+  }
+  const D = MP.D;
   if (!a) {
     const prox = D.examenes.filter(pendiente).sort((x, y) => x.fecha.localeCompare(y.fecha));
     const tiles = ASIG.map(s => { const n = D.recursos.filter(x => x.asig === s.id).length + D.temas.filter(x => x.asig === s.id).length, pe = prox.find(e => e.asig === s.id);
       return `<a class="tile" data-a="${s.id}" href="#mipanel-${s.id}"><b>${H(s.n)}</b><span class="cuando">${pe ? `Examen ${dias(pe.fecha) === 0 ? "hoy" : `en ${dias(pe.fecha)} días`}` : `${n} cosas`}</span></a>`; }).join("");
     const npub = ["examenes", "temas", "recursos"].reduce((s, t) => s + D[t].filter(x => pubDe(t, x.id)).length, 0);
-    return cabecera("🗂 Mi panel") + `<section class="sheet"><header><h2>Asignaturas</h2><span class="note">${D.recursos.length} materiales · ${D.examenes.length} exámenes · ${Object.keys(D.pag).length} páginas · ${npub} publicados en la clase</span></header><div class="tiles mp-tiles">${tiles}</div></section>
+    return inicio() + `<section class="sheet"><header><h2>Asignaturas</h2><span class="note">${D.recursos.length} materiales · ${D.examenes.length} exámenes · ${Object.keys(D.pag).length} páginas · ${npub} publicados en la clase</span></header><div class="tiles mp-tiles">${tiles}</div></section>
       <section class="sheet"><header><h2>Próximos exámenes</h2></header><ul class="mp-l">${prox.map(filaExamen).join("") || '<li class="empty">No hay exámenes próximos.</li>'}</ul></section>
       <p class="note" style="text-align:center"><a href="https://claude.ai/artifact/Np3XpCt8KZ7UtnWXBBqbsE" target="_blank" rel="noopener">Abrir mi panel original en Claude ↗</a> (para practicar con Claude y añadir cosas nuevas)</p></div>`;
   }
