@@ -1,4 +1,4 @@
-// 1 BACH · Descargar la app móvil: aviso en el inicio y página con los pasos (#app)
+// 1 BACH · Descargar la app móvil: botón en el inicio y página con los pasos (#app)
 // (parte del antiguo script de index.html; los archivos js/ se cargan en orden y comparten las variables)
 const URL_APP="https://guillermobernabeu.github.io/PORTAL-1BACH/";
 let instalarEv=null;addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();instalarEv=ev;if(["perfil","resumen","app"].includes(route()))render()});
@@ -16,7 +16,7 @@ function apuntarApp(){if(apuntando||!S.uid||!miFicha()||miFicha().appMovil||!win
 addEventListener("appinstalled",()=>{instalarEv=null;apuntarApp();toast("¡App instalada! Ábrela desde el icono nuevo.");if(["perfil","resumen","app"].includes(route()))render()});
 function renderBajarApp(){if(yaInstalada())apuntarApp();
   if(!S.uid||!miFicha()||tieneApp())return "";
-  return `<a class="bajar-app" href="#app"><img src="iconos/icono-96.png" alt="" width="46" height="46"><span><b>Descarga la app móvil</b><small>Ten 1 BACH en tu móvil y recibe los avisos. Te explicamos cómo.</small></span><span class="bajar-go" aria-hidden="true">→</span></a>`}
+  return `<a class="amigos-btn bajar-app" href="#app">📲 Descarga la app móvil</a>`}
 function renderApp(){const t=S.appTab||(esIOS()?"ios":esAndroid()?"android":"pc");
   if(yaInstalada())return `<div class="vista"><button class="back" data-go="resumen">← Inicio</button><section class="sheet"><header><h2>📲 App móvil</h2></header><p>✅ Ya estás usando la app. Para recibir los avisos, actívalos en <a href="#perfil">tu perfil</a>.</p></section></div>`;
   const li=(...L)=>`<ol class="app-pasos">${L.map(x=>`<li><span>${x}</span></li>`).join("")}</ol>`;
