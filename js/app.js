@@ -111,7 +111,8 @@ document.addEventListener("click",async ev=>{
   const dt=ev.target.closest("[data-det]");if(dt){abrirFicha(dt.dataset.det);return}
   const cm=ev.target.closest("[data-calmov]");if(cm){irPar(calPar+Number(cm.dataset.calmov));return}
   if(ev.target.closest("[data-calhoy]")){irPar(parActual());return}
-  const dd=ev.target.closest("[data-dia]");if(dd){const ev2=porDia()[dd.dataset.dia]||[],pen=ev2.find(e=>!e.hecho&&AN[e.asig]),hec=ev2.find(e=>e.hecho&&hojas(e).length);
+  const dd=ev.target.closest("[data-dia]");if(dd){const ev2=porDia()[dd.dataset.dia]||[];if(ev2.some(esEvento)){verDia(dd.dataset.dia);return}
+    const pen=ev2.find(e=>!e.hecho&&AN[e.asig]),hec=ev2.find(e=>e.hecho&&hojas(e).length);
     if(pen){abrirFicha(pen.id);return} if(hec){abrirExamen(hec.id);return}
     toast(ev2.map(e=>`${NOM[e.asig]||e.asig}: ${e.titulo}`).join(" · "));return}
   const vf=ev.target.closest("[data-vf]");if(vf){V.f=vf.dataset.vf;document.querySelectorAll("[data-vf]").forEach(b=>b.setAttribute("aria-pressed",b===vf));filtrarVocab();return}

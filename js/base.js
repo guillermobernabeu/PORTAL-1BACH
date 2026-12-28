@@ -9,7 +9,7 @@ const NOM={...AN,global:"Globales"};
 const EST=[["sin","Sin ver"],["visto","Visto"],["repasado","Repasado"],["dominado","Dominado"]];
 const ESTN=Object.fromEntries(EST), PESO={sin:0,visto:.34,repasado:.67,dominado:1};
 const TIPO={chat:"Chat",app:"App",doc:"Doc",archivo:"Archivo",web:"Web"};
-const S={rkModo:(()=>{try{return localStorage.getItem("rkModo")||"hoy"}catch(e){return "hoy"}})(),ocultos:[],temas:[],recursos:[],examenes:[],fallos:[],vocab:[],practica:[],loaded:false,error:null,canWrite:true};
+const S={rkModo:(()=>{try{return localStorage.getItem("rkModo")||"hoy"}catch(e){return "hoy"}})(),ocultos:[],temas:[],recursos:[],examenes:[],eventos:[],fallos:[],vocab:[],practica:[],loaded:false,error:null,canWrite:true};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let tri={}; try{tri=JSON.parse(localStorage.getItem("tri")||"{}")}catch(e){}
