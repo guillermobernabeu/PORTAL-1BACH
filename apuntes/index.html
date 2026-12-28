@@ -21,7 +21,7 @@ figcaption{color:#c9cede;font-size:13px;text-align:center}
 <span class="marca" title="Desarrollado por Guillermo Bernabéu">Bernabéu</span>
 <main id="pags"><div class="msg">Cargando…</div></main>
 <script type="module">
-import { db, fs, alCambiarSesion, exigirCuenta, acceso } from "../shared/fb.js?v=1798483384";
+import { db, fs, alCambiarSesion, exigirCuenta, acceso } from "../shared/fb.js?v=1798483845";
 exigirCuenta();
 const $ = s => document.querySelector(s), H = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b64d = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -40,7 +40,7 @@ alCambiarSesion(async user => {
   if (!/^[A-Za-z0-9_-]+$/.test(id)) { $("#pags").innerHTML = '<div class="msg">Este enlace no es válido.</div>'; return; }
   try {
     const s = await fs.getDoc(fs.doc(db, "compartidos", id));
-    if (!s.exists()) { $("#meta").textContent = ""; $("#pags").innerHTML = '<div class="msg">Este documento ya no está compartido.</div>'; return; }
+    if (!s.exists() || s.data().retirado) { $("#meta").textContent = ""; $("#pags").innerHTML = '<div class="msg">Este documento ya no está compartido.</div>'; return; }
     const d = s.data(), P = d.np ? Array.from({ length: d.np }, (_, i) => ({ n: i })) : d.paginas || [];
     document.title = d.titulo + " · 1 BACH"; $("#tit").textContent = d.titulo;
     $("#meta").textContent = [ASIG[d.asig] || d.asig, d.cat, P.length + (P.length === 1 ? " página" : " páginas")].filter(Boolean).join(" · ");

@@ -188,10 +188,11 @@ export function crearAcceso({ auth, db, fs, onAuthStateChanged, signOut, esCorre
     else if (dentro) await fs.setDoc(r, { nombreGoogle: d.nombre || "Sin nombre", fotoGoogle: d.foto || "", visto: Date.now(), ...quien });
   };
   // añade a una escritura en bloque el candado de un documento de compartidos/ y el de cada una de sus páginas (compartidos/{id}-pN)
-  A.marcarPremium = async (b, id, v, asig) => {
-    const r = fs.doc(db, "compartidos", id), s = await fs.getDoc(r); if (!s.exists()) return;
-    const c = { premium: !!v, ...(asig ? { asig } : {}) }; b.set(r, c, { merge: true });
+  A.marcarPremium = async (b, id, v, asig, retirado) => {
+    const r = fs.doc(db, "compartidos", id), s = await fs.getDoc(r); if (!s.exists()) return false;
+    const c = { premium: !!v, ...(asig ? { asig } : {}), ...(retirado === undefined ? {} : { retirado }) }; b.set(r, c, { merge: true });
     for (let i = 0; i < (s.data().np || 0); i++) b.set(fs.doc(db, "compartidos", id + "-p" + i), c, { merge: true });
+    return true;
   };
   window.acceso1b = window.acceso1b || A;
   return A;
