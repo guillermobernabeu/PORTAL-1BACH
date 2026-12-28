@@ -6,6 +6,14 @@ const movil = (ctx, tipo, app) => ctx.addInitScript(({ tipo, app }) => {
   if (app) Object.defineProperty(navigator, "standalone", { get: () => true });
 }, { tipo, app });
 module.exports = {
+  "inicio en el móvil: Apuntes, Chat y la app; usuario; asignaturas; novedades; ranking": async (A) => {
+    const ctx = await A.contexto({ movil: true });
+    try { const p = await A.pagina(ctx, { usuario: U.gon, datos: base() }); await A.abrir(p);
+      const y = await p.evaluate(() => ['.home a[href="#apuntes"]', '.home .chat-btn', ".bajar-app", ".home .yo", ".home .tiles", ".home .novs", ".home .solo-movil"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left)]; }));
+      for (let i = 1; i < y.length; i++) assert.ok(y[i][0] > y[i - 1][0] || (y[i][0] === y[i - 1][0] && y[i][1] > y[i - 1][1]), "orden: " + JSON.stringify(y));
+      assert.equal(await p.locator('.home [data-go="amigos"]:visible').count(), 1, "un solo botón de ranking a la vista");
+    } finally { await ctx.close(); }
+  },
   "el navegador encuentra el manifest y el icono (tienen que ir en el <head>)": async (A, ctx) => {
     const p = await A.pagina(ctx, { usuario: null, datos: {} }); await A.abrir(p);
     const c = await ctx.newCDPSession(p), m = await c.send("Page.getAppManifest");
